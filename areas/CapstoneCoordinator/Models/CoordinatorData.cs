@@ -35,18 +35,17 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
         {
             get
             {
-                return Status == "under-review" ? "Under Review"
-                    : Status == "submitted" ? "Submitted to Dean"
-                    : Status == "to-submit" ? "Not sent to Dean"
-                    : "—";
+                return Status == "submitted" || Status == "under-review"
+                    ? "Submitted"
+                    : "To be submitted";
             }
         }
         public string DateText
         {
             get
             {
-                return Date.HasValue
-                    ? Date.Value.ToString("MM-dd-yy", CultureInfo.InvariantCulture)
+                return SubmittedAt.HasValue
+                    ? SubmittedAt.Value.ToString("MM-dd-yy", CultureInfo.InvariantCulture)
                     : "-------";
             }
         }
@@ -462,7 +461,8 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
             }
 
             data.Defenses = data.Defenses
-                .OrderBy(d => d.Date)
+                .OrderBy(d => d.Status == "upcoming" ? 0 : d.Status == "ongoing" ? 1 : 2)
+                .ThenBy(d => d.Date)
                 .ThenBy(d => d.Start)
                 .ToList();
 

@@ -1060,3 +1060,9 @@
     .panelist-role.chairman {
         color: #A33F53;
     }
+.dean-defense-pages { gap: 5px; }
+.dean-defense-pages a { min-width: 36px; height: 36px; padding: 0 9px; border: 0; border-radius: 11px; background: #223249; color: #fff; font-size: 14px; font-weight: 700; }
+.dean-defense-pages a:hover, .dean-defense-pages a.active { border: 0; background: #e7edf6; color: #223249; }
+.dean-defense-pages a.pager-arrow { min-width: 40px; background: #17263c; color: #fff; font-size: 20px; }
+.dean-defense-pages a.disabled { opacity: .45; pointer-events: none; }
+.dean-page-ellipsis { padding: 0 3px; color: #223249; font-weight: 700; }

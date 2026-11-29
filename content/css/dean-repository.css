@@ -306,6 +306,11 @@
 .dean-defense-pages { display:flex; align-items:center; gap:6px; }
 .dean-defense-pages a { display:inline-flex; min-width:34px; height:34px; align-items:center; justify-content:center; padding:0 10px; border:1px solid #d8deea; border-radius:8px; background:#fff; color:#405875; font-weight:600; text-decoration:none; }
 .dean-defense-pages a:hover, .dean-defense-pages a.active { border-color:#223249; background:#223249; color:#fff; }
+.dean-defense-pages a, .dean-submission-pages a, .dean-submission-pages strong { min-width:36px; height:36px; padding:0 9px; border:0; border-radius:11px; background:#223249; color:#fff; font-size:14px; font-weight:700; }
+.dean-defense-pages a:hover, .dean-defense-pages a.active, .dean-submission-pages a:hover, .dean-submission-pages a.active, .dean-submission-pages strong { border:0; background:#e7edf6; color:#223249; }
+.dean-defense-pages a.pager-arrow, .dean-submission-pages a.pager-arrow { min-width:40px; background:#17263c; color:#fff; font-size:20px; }
+.dean-defense-pages a.disabled, .dean-submission-pages a.disabled { opacity:.45; pointer-events:none; }
+.dean-page-ellipsis { padding:0 3px; color:#223249; font-weight:700; }
 .dean-submission-record-detail { padding: 24px; }
 .dean-submission-record-detail dl { display: grid; grid-template-columns: 150px minmax(0,1fr); gap: 12px; margin: 0; }
 .dean-submission-record-detail dt { color: #71809a; font-size: 11px; font-weight: 700; }

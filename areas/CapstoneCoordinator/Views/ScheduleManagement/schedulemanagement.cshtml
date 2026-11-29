@@ -5,7 +5,7 @@
     ViewBag.Title = "Manuscript Management";
 }
 
-<link href="@Url.Content("~/Content/css/capstonecoordinator/schedulemanagement.css")?v=4.6" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/capstonecoordinator/schedulemanagement.css")?v=5.1" rel="stylesheet" type="text/css" />
 
 <!-- Header Banner -->
 <div class="dashboard-header">
@@ -76,18 +76,21 @@
                 <th class="column-title adviser-col">ADVISER</th>
                 <th class="column-title type-col">TYPE</th>
                 <th class="column-title date-col">DATE</th>
-                <th class="column-title manuscript-status-col">MANUSCRIPT STATUS</th>
-                <th class="column-title dean-status-col">DEAN STATUS</th>
-                <th class="column-title action-col">ACTION</th>
+                <th class="column-title dean-status-col">STATUS</th>
             </tr>
         </thead>
         <tbody>
             @foreach (var s in Model.Schedules)
             {
-                <tr data-id="@s.Id" data-sy="@s.SchoolYear" data-program="@s.Program" data-section="@s.Section" data-manuscript-status="@(!String.IsNullOrWhiteSpace(s.Title) ? "Submitted" : "Not submitted")" data-dean-status="@s.StatusLabel">
+                var hasManuscript = !String.IsNullOrWhiteSpace(s.Title);
+                var isRosterRow = s.Id != null && s.Id.StartsWith("roster-", StringComparison.OrdinalIgnoreCase);
+                var statusLabel = s.Status == "submitted" || s.Status == "under-review" ? "Submitted" : "To be submitted";
+                <tr class="@(hasManuscript ? "schedule-row-openable" : "")" tabindex="@(hasManuscript ? "0" : null)" role="@(hasManuscript ? "button" : null)" aria-label="@(hasManuscript ? "Open generated schedule for " + s.Title : null)"
+                    data-can-open="@(hasManuscript ? "true" : "false")" data-id="@s.Id" data-has-schedule="@(!isRosterRow ? "true" : "false")" data-manuscript-id="@(isRosterRow ? s.Id.Substring(7) : "")"
+                    data-sy="@s.SchoolYear" data-program="@s.Program" data-section="@s.Section" data-dean-status="@statusLabel">
                     <td class="manuscript-title-cell">@s.Title</td>
                     <td class="author-cell"><div class="manuscript-title-text">@s.Author</div></td>
-                    <td class="section-cell">@s.Section</td>
+                    <td class="section-cell"><span class="program-badge @s.BadgeClass">@s.Badge</span></td>
                     <td class="adviser-cell">@s.Adviser</td>
                     <td class="type-cell">
                         @if (String.IsNullOrWhiteSpace(s.Type))
@@ -101,27 +104,7 @@
                     </td>
                     <td class="date-cell">@s.DateText</td>
                     <td>
-                        <span class="status-badge @(!String.IsNullOrWhiteSpace(s.Title) ? "submitted" : "not-submitted")">@(!String.IsNullOrWhiteSpace(s.Title) ? "Submitted" : "Not submitted")</span>
-                    </td>
-                    <td>
-                        @if (s.Status == "")
-                        {
-                            <span class="status-empty">—</span>
-                        }
-                        else
-                        {
-                            <span class="status-badge @s.Status">@s.StatusLabel</span>
-                        }
-                    </td>
-                    <td class="action-cell">
-                        @if (!String.IsNullOrWhiteSpace(s.Title))
-                        {
-                            <button class="btn-view" type="button" data-id="@s.Id" data-has-schedule="@(!s.Id.StartsWith("roster-", StringComparison.OrdinalIgnoreCase) ? "true" : "false")" data-manuscript-id="@(s.Id.StartsWith("roster-", StringComparison.OrdinalIgnoreCase) ? s.Id.Substring(7) : "")">View</button>
-                        }
-                        else
-                        {
-                            <span class="no-action">&mdash;</span>
-                        }
+                        <span class="status-badge @(statusLabel == "Submitted" ? "submitted" : "to-submit")">@statusLabel</span>
                     </td>
                 </tr>
             }
@@ -137,25 +120,23 @@
 
 @Html.Partial("_ScheduleModal", Model)
 
-<script src="@Url.Content("~/Scripts/capstonecoordinator-app.js")?v=2.5"></script>
+<script src="@Url.Content("~/Scripts/capstonecoordinator-app.js")?v=2.8"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="@Url.Content("~/Scripts/coordinator-schedule-modal.js")?v=1.7"></script>
+<script src="@Url.Content("~/Scripts/coordinator-schedule-modal.js")?v=1.11"></script>
 <script>
     (function () {
-        // each "View" button opens the pop-up of its schedule (the data comes from the database)
+        // Clicking a manuscript row opens its generated schedule; roster rows generate on demand.
         document.getElementById("scheduleTable").addEventListener("click", function (e) {
-            var btn = e.target.closest ? e.target.closest(".btn-view") : null;
-            if (!btn) return;
-            if (btn.getAttribute("data-has-schedule") === "true") {
-                CCSchedule.open(btn.getAttribute("data-id"));
+            var row = e.target.closest ? e.target.closest('tr[data-can-open="true"]') : null;
+            if (!row || row.getAttribute("aria-busy") === "true") return;
+            if (row.getAttribute("data-has-schedule") === "true") {
+                CCSchedule.open(row.getAttribute("data-id"));
                 return;
             }
-            var manuscriptId = btn.getAttribute("data-manuscript-id");
+            var manuscriptId = row.getAttribute("data-manuscript-id");
             if (!manuscriptId) return;
 
-            var originalText = btn.textContent;
-            btn.disabled = true;
-            btn.textContent = "Preparing...";
+            row.setAttribute("aria-busy", "true");
             fetch("@Url.Action("ensureSchedule", "CoordinatorApi", new { area = "CapstoneCoordinator" })?versionId=" + encodeURIComponent(manuscriptId), {
                 method: "GET",
                 credentials: "same-origin",
@@ -179,26 +160,24 @@
                         else window.alert((result && result.message) || "Could not prepare the generated schedule.");
                         return;
                     }
-                    btn.setAttribute("data-id", result.scheduleId);
-                    btn.setAttribute("data-has-schedule", "true");
-                    btn.removeAttribute("data-manuscript-id");
-                    var row = btn.closest("tr");
-                    if (row) {
-                        row.setAttribute("data-id", result.scheduleId);
-                        var dateCell = row.querySelector(".date-cell");
-                        var dateParts = String(result.date || "").split("-");
-                        if (dateCell && dateParts.length === 3)
-                            dateCell.textContent = dateParts[1] + "-" + dateParts[2].slice(0, 2) + "-" + dateParts[0].slice(-2);
-                    }
+                    row.setAttribute("data-id", result.scheduleId);
+                    row.setAttribute("data-has-schedule", "true");
+                    row.removeAttribute("data-manuscript-id");
                     CCSchedule.open(result.scheduleId);
                 }).catch(function (error) {
                     var message = error && error.message ? error.message : "Could not reach the server. Please try again.";
                     if (window.Notice) Notice.error("Schedule unavailable", message);
                     else window.alert(message);
                 }).then(function () {
-                    btn.disabled = false;
-                    btn.textContent = originalText;
+                    row.removeAttribute("aria-busy");
                 });
+        });
+
+        document.getElementById("scheduleTable").addEventListener("keydown", function (e) {
+            if ((e.key === "Enter" || e.key === " ") && e.target.matches('tr[data-can-open="true"]')) {
+                e.preventDefault();
+                e.target.click();
+            }
         });
 
 

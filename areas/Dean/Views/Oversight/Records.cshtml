@@ -72,9 +72,18 @@
         <footer class="dean-submission-pagination">
             <span>Showing @firstRow-@lastRow of @Model.Total</span>
             <div class="dean-submission-pages">
-                @if (Model.PageNumber > 1) { <a href="@Url.Action("Records", "Oversight", new { area = "Dean", q = Model.Query, program = Model.Program, status = Model.Status, adviser = Model.Adviser, batch = Model.Batch, sortBy = Model.SortBy, page = Model.PageNumber - 1, pageSize = Model.PageSize })">‹ Previous</a> } else { <span class="disabled">‹ Previous</span> }
-                <strong>@Model.PageNumber</strong>
-                @if (Model.PageNumber < pageCount) { <a href="@Url.Action("Records", "Oversight", new { area = "Dean", q = Model.Query, program = Model.Program, status = Model.Status, adviser = Model.Adviser, batch = Model.Batch, sortBy = Model.SortBy, page = Model.PageNumber + 1, pageSize = Model.PageSize })">Next ›</a> } else { <span class="disabled">Next ›</span> }
+                <a class="pager-arrow @(Model.PageNumber <= 1 ? "disabled" : "")" href="@Url.Action("Records", "Oversight", new { area = "Dean", q = Model.Query, program = Model.Program, status = Model.Status, adviser = Model.Adviser, batch = Model.Batch, sortBy = Model.SortBy, page = Math.Max(1, Model.PageNumber - 1), pageSize = Model.PageSize })" aria-label="Previous page" aria-disabled="@(Model.PageNumber <= 1)">‹</a>
+                @{ int recordsLastShownPage = 0; }
+                @for (int pageNumber = 1; pageNumber <= pageCount; pageNumber++)
+                {
+                    bool showPage = pageNumber <= 5 || pageNumber == pageCount || Math.Abs(pageNumber - Model.PageNumber) <= 1;
+                    if (!showPage) { continue; }
+                    if (recordsLastShownPage > 0 && pageNumber > recordsLastShownPage + 1) { <span class="dean-page-ellipsis" aria-hidden="true">…</span> }
+                    bool currentPage = pageNumber == Model.PageNumber;
+                    <a class="@(currentPage ? "active" : "")" href="@Url.Action("Records", "Oversight", new { area = "Dean", q = Model.Query, program = Model.Program, status = Model.Status, adviser = Model.Adviser, batch = Model.Batch, sortBy = Model.SortBy, page = pageNumber, pageSize = Model.PageSize })" aria-current="@(currentPage ? "page" : "false")">@pageNumber</a>
+                    recordsLastShownPage = pageNumber;
+                }
+                <a class="pager-arrow @(Model.PageNumber >= pageCount ? "disabled" : "")" href="@Url.Action("Records", "Oversight", new { area = "Dean", q = Model.Query, program = Model.Program, status = Model.Status, adviser = Model.Adviser, batch = Model.Batch, sortBy = Model.SortBy, page = Math.Min(pageCount, Model.PageNumber + 1), pageSize = Model.PageSize })" aria-label="Next page" aria-disabled="@(Model.PageNumber >= pageCount)">›</a>
             </div>
             <label>Rows per Page
                 <select aria-label="Rows per page" onchange="var u=new URL(window.location.href);u.searchParams.set('pageSize',this.value);u.searchParams.set('page','1');window.location.href=u.toString();"><option value="10" @(Model.PageSize == 10 ? "selected" : "")>10</option><option value="25" @(Model.PageSize == 25 ? "selected" : "")>25</option><option value="50" @(Model.PageSize == 50 ? "selected" : "")>50</option></select>

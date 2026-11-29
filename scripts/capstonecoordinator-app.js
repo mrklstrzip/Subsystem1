@@ -16,7 +16,7 @@
             tableId: 'scheduleTable',
             emptyText: 'No schedules found',
             pageSize: 8,
-            filters: { section: true, status: ['Submitted', 'Not submitted', 'Not sent to Dean', 'Submitted to Dean', 'Under Review'], adviser: true }
+            filters: { section: ['SBIS', 'SBCS', 'SBIT'], status: ['Submitted', 'To be submitted'], adviser: true }
         },
         {
             tableId: 'conflictTable',
@@ -180,7 +180,7 @@
                     (state.program === 'all' || info.program === state.program) &&
                     (state.status === 'all' || info.manuscriptStatus === state.status || info.deanStatus === state.status) &&
                     (state.adviser === 'all' || info.adviser === state.adviser) &&
-                    (state.section === 'all' || info.section === state.section);
+                    (state.section === 'all' || info.section === state.section || programCode(info.section) === state.section);
                 if (ok) matchingRows.push(row);
             });
 
@@ -204,21 +204,34 @@
         function renderPagination(totalPages) {
             if (!paginationControls) return;
             paginationControls.innerHTML = '';
-            function addButton(label, page, active, disabled) {
+            function addButton(label, page, active, disabled, arrow) {
                 var button = document.createElement('button');
                 button.type = 'button';
-                button.className = 'schedule-page-link' + (active ? ' active' : '');
+                button.className = 'schedule-page-link' + (active ? ' active' : '') + (arrow ? ' pager-arrow' : '');
                 button.textContent = label;
                 button.disabled = !!disabled;
                 if (active) button.setAttribute('aria-current', 'page');
                 button.setAttribute('data-page', page);
                 paginationControls.appendChild(button);
             }
-            addButton('Previous', Math.max(1, state.page - 1), false, state.page <= 1);
-            var start = Math.max(1, state.page - 2);
-            var end = Math.min(totalPages, state.page + 2);
-            for (var page = start; page <= end; page++) addButton(String(page), page, page === state.page, false);
-            addButton('Next', Math.min(totalPages, state.page + 1), false, state.page >= totalPages);
+            addButton('‹', Math.max(1, state.page - 1), false, state.page <= 1, true);
+            var visible = [];
+            for (var page = 1; page <= totalPages; page++) {
+                if (page <= 5 || page === totalPages || Math.abs(page - state.page) <= 1) visible.push(page);
+            }
+            var previous = 0;
+            visible.forEach(function (page) {
+                if (previous && page > previous + 1) {
+                    var ellipsis = document.createElement('span');
+                    ellipsis.className = 'schedule-page-ellipsis';
+                    ellipsis.setAttribute('aria-hidden', 'true');
+                    ellipsis.textContent = '…';
+                    paginationControls.appendChild(ellipsis);
+                }
+                addButton(String(page), page, page === state.page, false, false);
+                previous = page;
+            });
+            addButton('›', Math.min(totalPages, state.page + 1), false, state.page >= totalPages, true);
         }
 
         if (paginationControls) paginationControls.addEventListener('click', function (event) {

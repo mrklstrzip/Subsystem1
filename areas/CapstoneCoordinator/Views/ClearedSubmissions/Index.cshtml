@@ -1,5 +1,6 @@
-@using Subsystem1.Areas.CapstoneCoordinator.Models
+@using System
 @using System.Collections.Generic
+@using Subsystem1.Areas.CapstoneCoordinator.Models
 @model IList<ClearedSubmission>
 @{
     ViewBag.Title = "Completed Manuscripts";
@@ -9,79 +10,100 @@
     string selectedProgram = ViewBag.Program as string ?? "";
     string selectedStatus = ViewBag.Status as string ?? "";
     string selectedAdviser = ViewBag.Adviser as string ?? "";
+    string selectedSort = ViewBag.Sort as string ?? "recent";
+    int? selectedYear = ViewBag.Year as int?;
     var programs = ViewBag.Programs as IList<string> ?? new List<string>();
     var statuses = ViewBag.Statuses as IList<string> ?? new List<string>();
     var advisers = ViewBag.Advisers as IList<string> ?? new List<string>();
+    var years = ViewBag.Years as IList<int> ?? new List<int>();
+    int resultCount = Model == null ? 0 : Model.Count;
 }
 
-<link href="@Url.Content("~/Content/css/capstonecoordinator/defenseschedule.css")?v=2.7" rel="stylesheet" type="text/css" />
-<link href="@Url.Content("~/Content/css/capstonecoordinator/clearedsubmissions.css")?v=2.3" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/dean-repository.css")?v=1.12" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/capstonecoordinator/clearedsubmissions.css")?v=2.4" rel="stylesheet" type="text/css" />
 
-<div class="dashboard-header">
-    <div class="header-text">
-        <h1 class="page-title">Completed Manuscripts</h1>
-        <p class="welcome-text">View completed manuscripts filed by Administrative Support Staff. No coordinator approval is required.</p>
-    </div>
-    <div class="header-bg-icon"><i class="fa fa-circle-check"></i></div>
-</div>
+<section class="dean-page completed-repository-page">
+    <header class="dean-page-banner">
+        <h1>Completed Manuscripts</h1>
+        <p>Browse filed and cleared capstone manuscripts.</p>
+    </header>
 
-<form method="get" class="completed-manuscripts-filter-bar">
-    <input type="search" name="q" value="@query" placeholder="Search by title, author, adviser or keyword" aria-label="Search manuscripts" />
-    <select name="program" aria-label="Program" onchange="this.form.submit()">
-        <option value="">All Programs</option>
-        @foreach (var value in programs) { <option value="@value" @(String.Equals(selectedProgram, value, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@value</option> }
-    </select>
-    <select name="status" aria-label="Status" onchange="this.form.submit()">
-        <option value="">All Statuses</option>
-        @foreach (var value in statuses) { <option value="@value" @(String.Equals(selectedStatus, value, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@value</option> }
-    </select>
-    <select name="adviser" aria-label="Adviser" onchange="this.form.submit()">
-        <option value="">All Advisers</option>
-        @foreach (var value in advisers) { <option value="@value" @(String.Equals(selectedAdviser, value, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@value</option> }
-    </select>
-    <button type="submit" class="completed-filter-search">Search</button>
-    <a class="completed-archive-toggle" href="@Url.Action("Index", "ClearedSubmissions", new { area = "CapstoneCoordinator", q = query, program = selectedProgram, status = showArchived && String.Equals(selectedStatus, "Archived", StringComparison.OrdinalIgnoreCase) ? "" : selectedStatus, adviser = selectedAdviser, showArchived = !showArchived })">
-        <i class="fa fa-box-archive" aria-hidden="true"></i>
-        @(showArchived ? "Hide Archived" : "Show Archived")
-        @if (archivedCount > 0) { <span class="completed-archive-count">@archivedCount</span> }
-    </a>
-</form>
-
-<div class="schedule-management-card completed-manuscripts-card">
-    <div class="completed-manuscripts-table-wrap">
-        <table class="schedule-table completed-manuscripts-table">
-            <thead>
-                <tr>
-                    <th class="column-title completed-manuscript-col">MANUSCRIPT / GROUP</th>
-                    <th class="column-title completed-program-col">PROGRAM</th>
-                    <th class="column-title completed-repository-col">REPOSITORY STATUS</th>
-                    <th class="column-title completed-action-col" aria-label="Actions">ACTION</th>
-                </tr>
-            </thead>
-            <tbody>
-                @if (Model == null || Model.Count == 0)
+    <form method="get" class="dean-repository-filters">
+        <div class="dean-repo-search dean-repository-filter-bar">
+            <input type="search" name="q" value="@query" placeholder="⌕  Search by title, author, adviser or keyword" aria-label="Search manuscripts" />
+            <select name="program" aria-label="Program">
+                <option value="">All Programs</option>
+                @foreach (var program in programs)
                 {
-                    <tr class="no-results-row"><td colspan="4">Manuscripts appear here after support staff files them in the repository.</td></tr>
+                    <option value="@program" @(String.Equals(selectedProgram, program, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@program</option>
                 }
-                else
+            </select>
+            <select name="status" aria-label="Repository status">
+                <option value="">All Statuses</option>
+                @foreach (var status in statuses)
                 {
-                    foreach (var item in Model)
-                    {
-                        var repositoryStatus = item.IsArchived ? "Archived" : item.IsHistorical ? "Historical" : "Filed";
-                        <tr>
-                            <td data-label="Manuscript / group">
-                                <div class="manuscript-title-text">@item.Title</div>
-                                <span class="program-badge">@(String.IsNullOrWhiteSpace(item.ClearanceGroup) ? "Group not recorded" : item.ClearanceGroup)</span>
-                            </td>
-                            <td data-label="Program" class="author-cell">@item.Program @item.Section</td>
-                            <td data-label="Repository status"><span class="status-badge completed-repository-status">@repositoryStatus</span></td>
-                            <td data-label="Action" class="completed-manuscript-action">
-                                <a class="completed-view-button" href="@Url.Action("ViewManuscript", "ClearedSubmissions", new { area = "CapstoneCoordinator", id = item.Id })">View manuscript <span aria-hidden="true">→</span></a>
-                            </td>
-                        </tr>
-                    }
+                    <option value="@status" @(String.Equals(selectedStatus, status, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@status</option>
                 }
-            </tbody>
-        </table>
-    </div>
-</div>
+            </select>
+            <select name="adviser" aria-label="Adviser">
+                <option value="">All Advisers</option>
+                @foreach (var adviser in advisers)
+                {
+                    <option value="@adviser" @(String.Equals(selectedAdviser, adviser, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@adviser</option>
+                }
+            </select>
+            <select name="year" aria-label="Batch (Academic Year)">
+                <option value="">All Batches</option>
+                @foreach (var year in years)
+                {
+                    <option value="@year" @(selectedYear == year ? "selected" : "")>@year</option>
+                }
+            </select>
+            <select name="sort" aria-label="Sort results">
+                <option value="recent" @(selectedSort == "recent" ? "selected" : "")>Newest Cleared</option>
+                <option value="oldest" @(selectedSort == "oldest" ? "selected" : "")>Oldest Cleared</option>
+                <option value="title" @(selectedSort == "title" ? "selected" : "")>Title A-Z</option>
+            </select>
+            <button type="submit" class="dean-page-btn light">Search</button>
+            <a class="dean-page-btn light dean-archive-toggle" href="@Url.Action("Index", "ClearedSubmissions", new { area = "CapstoneCoordinator", q = query, program = selectedProgram, status = showArchived && String.Equals(selectedStatus, "Archived", StringComparison.OrdinalIgnoreCase) ? "" : selectedStatus, adviser = selectedAdviser, year = selectedYear, sort = selectedSort, showArchived = !showArchived })">
+                <i class="fa fa-box-archive" aria-hidden="true"></i>
+                @(showArchived ? "Hide Archived" : "Show Archived")
+                @if (archivedCount > 0) { <span class="completed-archive-count">@archivedCount</span> }
+            </a>
+        </div>
+    </form>
+
+    <p class="dean-results-count">@resultCount @(resultCount == 1 ? "Manuscript" : "Manuscripts")</p>
+    <section class="completed-repository-results" aria-label="Completed manuscripts">
+        @foreach (var item in Model ?? new List<ClearedSubmission>())
+        {
+            var recordYear = (item.FiledAt ?? item.DisseminatedAt)?.Year;
+            var repositoryStatus = item.IsArchived ? "Archived" : item.IsHistorical || String.Equals(item.Status, "Historical", StringComparison.OrdinalIgnoreCase)
+                ? "Historical"
+                : item.IsFiledImport || String.Equals(item.Status, "Filed", StringComparison.OrdinalIgnoreCase) ? "Filed" : "Disseminated";
+            <article class="dean-result-card">
+                <div class="dean-book-cover @((item.Program ?? "").IndexOf("Computer Science", StringComparison.OrdinalIgnoreCase) >= 0 ? "alt" : "")">
+                    <span>CCS<br />QCU</span>
+                    <strong>@item.Title</strong>
+                    <small>@(recordYear.HasValue ? recordYear.Value.ToString() : "Year not recorded")</small>
+                </div>
+                <div class="dean-result-main">
+                    <h2>@item.Title</h2>
+                    <p class="dean-result-meta"><strong>@(String.IsNullOrWhiteSpace(item.Authors) ? "Author not recorded" : item.Authors)</strong></p>
+                    <p class="dean-result-meta">@item.Program — @(recordYear.HasValue ? recordYear.Value.ToString() : "Year not recorded") · @(String.IsNullOrWhiteSpace(item.Section) ? "Section not recorded" : item.Section)</p>
+                    <p class="dean-result-abstract">Adviser: @(String.IsNullOrWhiteSpace(item.Adviser) ? "Not recorded" : item.Adviser)</p>
+                    <p class="dean-result-abstract">Approved manuscript: @(String.IsNullOrWhiteSpace(item.ApprovedManuscriptName) ? "File not recorded" : item.ApprovedManuscriptName). Reference: @(String.IsNullOrWhiteSpace(item.ClearanceReference) ? "Not recorded" : item.ClearanceReference)</p>
+                </div>
+                <div class="dean-result-foot">
+                    <strong>@repositoryStatus</strong>
+                    <span class="dean-status-pill">@repositoryStatus</span>
+                    <a class="dean-page-btn" style="margin-left:auto" href="@Url.Action("ViewManuscript", "ClearedSubmissions", new { area = "CapstoneCoordinator", id = item.Id })">View Manuscript <span aria-hidden="true">→</span></a>
+                </div>
+            </article>
+        }
+        @if (Model == null || Model.Count == 0)
+        {
+            <div class="dean-empty">No manuscripts match. Try fewer filters or another keyword.</div>
+        }
+    </section>
+</section>

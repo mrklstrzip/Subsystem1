@@ -238,7 +238,7 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
     {
         private static readonly object Gate = new object();
         private static bool indexed;
-        private const int PdfKeywordParserVersion = 3;
+        private const int PdfKeywordParserVersion = 4;
 
         private static int KeywordParserVersion(BsonDocument doc)
         {

@@ -4,7 +4,6 @@
 (function () {
     'use strict';
 
-    var API = '/CapstoneCoordinator/CoordinatorApi/';
     var LOGIN_URL = '/Auth/Login/login';
     var PANEL_SIZE = 3;
     var STATUS_LABELS = { 'to-submit': 'To Submit', 'under-review': 'Under Review', 'submitted': 'Submitted' };
@@ -12,6 +11,7 @@
 
     var overlay = document.getElementById('scheduleModal');
     if (!overlay) return;
+    var API = overlay.getAttribute('data-api-base') || '/CapstoneCoordinator/CoordinatorApi/';
 
     function $(id) { return document.getElementById(id); }
 
@@ -47,7 +47,15 @@
             opts.headers['Content-Type'] = 'application/json';
             opts.body = JSON.stringify(body);
         }
-        return fetch(API + action, opts).then(function (r) { return r.json(); }).then(function (res) {
+        return fetch(API + action, opts).then(function (r) {
+            return r.text().then(function (text) {
+                var res;
+                try { res = JSON.parse(text); }
+                catch (e) { throw new Error('Schedule service returned HTTP ' + r.status + ' without a JSON response.'); }
+                if (!r.ok) throw new Error((res && res.message) || ('Schedule service returned HTTP ' + r.status + '.'));
+                return res;
+            });
+        }).then(function (res) {
             if (res && res.unauthorized) {
                 try { localStorage.removeItem('loggedInUser'); } catch (e) { }
                 window.location.href = LOGIN_URL;
@@ -86,8 +94,12 @@
         var context = canvas.getContext('2d');
         pdfDocument.getPage(pdfPageNumber).then(function (page) {
             var base = page.getViewport({ scale: 1 });
-            var maxWidth = $('pdfCanvasWrap').clientWidth - 24;
-            var viewport = page.getViewport({ scale: Math.min(maxWidth / base.width, 1.5) * pdfZoom });
+            var wrap = $('pdfCanvasWrap');
+            var wrapStyle = window.getComputedStyle(wrap);
+            var horizontalPadding = (parseFloat(wrapStyle.paddingLeft) || 0) + (parseFloat(wrapStyle.paddingRight) || 0);
+            var availableWidth = Math.max(1, wrap.clientWidth - horizontalPadding);
+            var fitScale = availableWidth / base.width;
+            var viewport = page.getViewport({ scale: fitScale * pdfZoom });
             var ratio = window.devicePixelRatio || 1;
             canvas.width = Math.floor(viewport.width * ratio);
             canvas.height = Math.floor(viewport.height * ratio);
@@ -261,11 +273,11 @@
         badge.textContent = STATUS_LABELS[d.status] || d.status;
 
         $('mSubmittedNote').textContent = d.dateSubmitted && d.dateSubmitted !== '-' ? 'Submitted ' + d.dateSubmitted : '';
-        var keywordSource = d.keywordSource === 'pdf' ? 'PDF' : d.keywordSource === 'submission-metadata' ? 'submission metadata' : '';
+        var keywordSource = d.keywordSource === 'pdf' ? 'PDF' : d.keywordSource === 'gemini-pdf' ? 'Gemini PDF keyword list' : d.keywordSource === 'gemini-generated' ? 'Gemini analysis of the full PDF' : d.keywordSource === 'submission-metadata' ? 'submission metadata' : '';
         $('mKeywordNote').textContent = d.keywords
-            ? 'Panel matching terms' + (keywordSource ? ' (' + keywordSource + ')' : '') + ': ' + d.keywords + (d.keywordSource === 'pdf-unavailable' ? ' · PDF keywords could not be extracted; using submission metadata.' : '')
-            : (d.keywordSource === 'pdf-unavailable' ? 'PDF keywords could not be extracted; panel matching uses the title and abstract.' : 'No manuscript keywords were found; panel matching used the title and abstract.');
-        loadManuscript('/CapstoneCoordinator/CoordinatorApi/manuscript?id=' + encodeURIComponent(d.subsystem2Id || d.id || ''));
+            ? d.keywords + (keywordSource ? ' · Source: ' + keywordSource : '') + (d.keywordSource === 'pdf-unavailable' ? ' · PDF extraction was unavailable; using submission metadata.' : '')
+            : (d.keywordSource === 'pdf-unavailable' ? 'Could not extract keywords from the PDF. Panel matching used the title and abstract.' : 'No manuscript keywords were found. Panel matching used the title and abstract.');
+        loadManuscript(API + 'manuscript?id=' + encodeURIComponent(d.subsystem2Id || d.id || ''));
 
         submitBtn.style.display = d.editable ? '' : 'none';
         setEditing(false);
@@ -282,9 +294,10 @@
             overlay.classList.add('open');
             overlay.setAttribute('aria-hidden', 'false');
             document.body.classList.add('modal-open');
-        }, function () {
+            window.requestAnimationFrame(function () { if (pdfDocument) renderPdfPage(); });
+        }, function (error) {
             busy = false;
-            alert('Could not reach the server. Please check your connection and try again.');
+            alert(error && error.message ? error.message : 'Could not reach the server. Please check your connection and try again.');
         });
     }
 
@@ -380,6 +393,11 @@
     $('pdfZoomOut').addEventListener('click', function () { pdfZoom = Math.max(.5, pdfZoom / 1.2); renderPdfPage(); });
     $('pdfZoomIn').addEventListener('click', function () { pdfZoom = Math.min(3, pdfZoom * 1.2); renderPdfPage(); });
     window.addEventListener('resize', function () { if (pdfDocument && overlay.classList.contains('open')) renderPdfPage(); });
+    if (window.ResizeObserver) {
+        new ResizeObserver(function () {
+            if (pdfDocument && overlay.classList.contains('open')) renderPdfPage();
+        }).observe($('pdfCanvasWrap'));
+    }
 
     window.CCSchedule = { open: open, close: close };
 })();

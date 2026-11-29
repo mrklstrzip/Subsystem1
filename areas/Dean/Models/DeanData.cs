@@ -375,7 +375,11 @@ namespace Subsystem1.Areas.Dean.Models
             if (!string.IsNullOrEmpty(status) && status != "All") q = q.Where(x => x.Status == status);
             if (!string.IsNullOrEmpty(adviser) && adviser != "All") q = q.Where(x => x.Adviser == adviser);
 
-            List<DefenseScheduleItem> filtered = q.ToList();
+            List<DefenseScheduleItem> filtered = q
+                .OrderBy(x => x.Status == "Upcoming" ? 0 : x.Status == "Ongoing" ? 1 : 2)
+                .ThenBy(x => x.Date)
+                .ThenBy(x => x.StartTime)
+                .ToList();
             int safePageSize = Math.Max(1, pageSize);
             int total = filtered.Count;
             int pageCount = total == 0 ? 1 : (int)Math.Ceiling(total / (double)safePageSize);

@@ -2,7 +2,7 @@
 @{
     ViewBag.Title = "DefenseScheduleView";
 }
-<link href="@Url.Content("~/Content/css/Dean.css")?v=1.5" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/Dean.css")?v=1.6" rel="stylesheet" type="text/css" />
 <div class="dashboard-header">
     <div class="header-text">
         <h1 class="page-title">Defense Schedule</h1>
@@ -102,25 +102,22 @@
 @{
     int defenseFirstRow = Model.Total == 0 ? 0 : (Model.Page - 1) * Model.PageSize + 1;
     int defenseLastRow = Math.Min(Model.Page * Model.PageSize, Model.Total);
-    int defenseFirstPage = Math.Max(1, Model.Page - 2);
-    int defenseLastPage = Math.Min(Model.PageCount, Model.Page + 2);
 }
 <footer class="dean-defense-pagination">
     <span>Showing @defenseFirstRow-@defenseLastRow of @Model.Total defenses</span>
     <div class="dean-defense-pages">
-        @if (Model.Page > 1)
+        <a class="pager-arrow @(Model.Page <= 1 ? "disabled" : "")" href="@Url.Action("DefenseScheduleView", "DefenseSchedule", new { area = "Dean", search = Model.Search, program = Model.Program, status = Model.Status, adviser = Model.Adviser, page = Math.Max(1, Model.Page - 1) })" aria-label="Previous page" aria-disabled="@(Model.Page <= 1)">‹</a>
+        @{ int defenseLastShownPage = 0; }
+        @for (int pageNumber = 1; pageNumber <= Model.PageCount; pageNumber++)
         {
-            <a href="@Url.Action("DefenseScheduleView", "DefenseSchedule", new { area = "Dean", search = Model.Search, program = Model.Program, status = Model.Status, adviser = Model.Adviser, page = Model.Page - 1 })">‹ Previous</a>
-        }
-        @for (int pageNumber = defenseFirstPage; pageNumber <= defenseLastPage; pageNumber++)
-        {
+            bool showPage = pageNumber <= 5 || pageNumber == Model.PageCount || Math.Abs(pageNumber - Model.Page) <= 1;
+            if (!showPage) { continue; }
+            if (defenseLastShownPage > 0 && pageNumber > defenseLastShownPage + 1) { <span class="dean-page-ellipsis" aria-hidden="true">…</span> }
             bool isCurrentPage = pageNumber == Model.Page;
-            <a class="@(isCurrentPage ? "active" : "")" href="@Url.Action("DefenseScheduleView", "DefenseSchedule", new { area = "Dean", search = Model.Search, program = Model.Program, status = Model.Status, adviser = Model.Adviser, page = pageNumber })" aria-current="@(isCurrentPage ? "page" : "")">@pageNumber</a>
+            <a class="@(isCurrentPage ? "active" : "")" href="@Url.Action("DefenseScheduleView", "DefenseSchedule", new { area = "Dean", search = Model.Search, program = Model.Program, status = Model.Status, adviser = Model.Adviser, page = pageNumber })" aria-current="@(isCurrentPage ? "page" : "false")">@pageNumber</a>
+            defenseLastShownPage = pageNumber;
         }
-        @if (Model.Page < Model.PageCount)
-        {
-            <a href="@Url.Action("DefenseScheduleView", "DefenseSchedule", new { area = "Dean", search = Model.Search, program = Model.Program, status = Model.Status, adviser = Model.Adviser, page = Model.Page + 1 })">Next ›</a>
-        }
+        <a class="pager-arrow @(Model.Page >= Model.PageCount ? "disabled" : "")" href="@Url.Action("DefenseScheduleView", "DefenseSchedule", new { area = "Dean", search = Model.Search, program = Model.Program, status = Model.Status, adviser = Model.Adviser, page = Math.Min(Model.PageCount, Model.Page + 1) })" aria-label="Next page" aria-disabled="@(Model.Page >= Model.PageCount)">›</a>
     </div>
 </footer>
 
