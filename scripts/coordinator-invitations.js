@@ -17,6 +17,8 @@
 
     var STATUS_TEXT = { pending: 'Pending', accepted: 'Signed up', expired: 'Expired', failed: 'Not sent', revoked: 'Cancelled' };
 
+    var PAGE_SIZE = 8;
+    var page = 1;
     var rows = [];
     var emails = [];          // addresses typed so far (lowercase, no duplicates)
     var taken = {};           // addresses that already have an account (cannot be invited)
@@ -61,6 +63,29 @@
     }
 
     /* ---------- table ---------- */
+    // same pagination bar as Manuscript Management
+    function drawPagination(total) {
+        var bar = $('schedulePagination'), summary = $('schedulePaginationSummary'), controls = $('schedulePaginationControls');
+        if (!bar || !summary || !controls) return;
+        var totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+        page = Math.max(1, Math.min(page, totalPages));
+        var first = total ? (page - 1) * PAGE_SIZE + 1 : 0;
+        var last = Math.min(page * PAGE_SIZE, total);
+        summary.textContent = 'Showing ' + first + '-' + last + ' of ' + total + ' invitations';
+        controls.textContent = '';
+        function add(label, target, active, disabled) {
+            var b = el('button', 'schedule-page-link' + (active ? ' active' : ''), label);
+            b.type = 'button';
+            b.disabled = !!disabled;
+            if (active) b.setAttribute('aria-current', 'page');
+            b.addEventListener('click', function () { page = target; draw(); });
+            controls.appendChild(b);
+        }
+        add('Previous', Math.max(1, page - 1), false, page <= 1);
+        for (var p = Math.max(1, page - 2); p <= Math.min(totalPages, page + 2); p++) add(String(p), p, p === page, false);
+        add('Next', Math.min(totalPages, page + 1), false, page >= totalPages);
+    }
+
     function draw() {
         var q = $('invSearch').value.trim().toLowerCase();
         var st = $('invStatus').value;
@@ -69,6 +94,7 @@
         });
 
         body.textContent = '';
+        drawPagination(list.length);
         if (!list.length) {
             var tr = el('tr', 'empty-row');
             var td = el('td', null, rows.length ? 'No invitations match your search.' : 'No invitations yet. Use "Invite Project Managers" to add students.');
@@ -78,7 +104,7 @@
             return;
         }
 
-        list.forEach(function (r) {
+        list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).forEach(function (r) {
             var tr = el('tr');
 
             var tdMail = el('td');
@@ -158,8 +184,8 @@
         });
     }
 
-    $('invSearch').addEventListener('input', draw);
-    $('invStatus').addEventListener('change', draw);
+    $('invSearch').addEventListener('input', function () { page = 1; draw(); });
+    $('invStatus').addEventListener('change', function () { page = 1; draw(); });
 
     /* ---------- pop-up: chips ---------- */
     var overlay = $('invModal');

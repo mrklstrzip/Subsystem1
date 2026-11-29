@@ -22,23 +22,23 @@
         </div>
         <div class="sa-filter">
             <label>Program</label><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i>
-            <select name="program" onchange="this.form.submit()"><option value="">All</option>@foreach (var entry in Model.Programs) { <option value="@entry.Key" @(String.Equals(Model.Program, entry.Key, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@entry.Key</option> }</select>
+            <select name="program" data-autosubmit><option value="">All</option>@foreach (var entry in Model.Programs) { <option value="@entry.Key" @(String.Equals(Model.Program, entry.Key, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@entry.Key</option> }</select>
         </div>
         <div class="sa-filter">
             <label>Status</label><i class="fa-solid fa-sliders" aria-hidden="true"></i>
-            <select name="status" onchange="this.form.submit()"><option value="">All</option>@foreach (var state in new[] { "Submitted", "Validated", "Disseminated", "Filed", "Returned", "Revision Required" }) { <option value="@state" @(String.Equals(Model.Status, state, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@state</option> }</select>
+            <select name="status" data-autosubmit><option value="">All</option>@foreach (var state in new[] { "Submitted", "Validated", "Disseminated", "Filed", "Returned", "Revision Required" }) { <option value="@state" @(String.Equals(Model.Status, state, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@state</option> }</select>
         </div>
         <div class="sa-filter">
             <label>Adviser</label><i class="fa-solid fa-chalkboard-user" aria-hidden="true"></i>
-            <select name="adviser" onchange="this.form.submit()"><option value="">All</option>@foreach (var adviserName in Model.Advisers) { <option value="@adviserName" @(String.Equals(Model.Adviser, adviserName, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@adviserName</option> }</select>
+            <select name="adviser" data-autosubmit><option value="">All</option>@foreach (var adviserName in Model.Advisers) { <option value="@adviserName" @(String.Equals(Model.Adviser, adviserName, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@adviserName</option> }</select>
         </div>
         <div class="sa-filter">
             <label>Batch (Academic Year)</label><i class="fa-solid fa-calendar-days" aria-hidden="true"></i>
-            <select name="batch" onchange="this.form.submit()"><option value="">All Batches</option>@foreach (var year in Model.Batches) { <option value="@year" @(Model.Batch == year ? "selected" : "")>@year</option> }</select>
+            <select name="batch" data-autosubmit><option value="">All Batches</option>@foreach (var year in Model.Batches) { <option value="@year" @(Model.Batch == year ? "selected" : "")>@year</option> }</select>
         </div>
         <div class="sa-filter">
             <label>Sort By</label><i class="fa-solid fa-arrow-down-wide-short" aria-hidden="true"></i>
-            <select name="sortBy" onchange="this.form.submit()"><option value="recent" @(Model.SortBy == "recent" ? "selected" : "")>Newest Update</option><option value="oldest" @(Model.SortBy == "oldest" ? "selected" : "")>Oldest Update</option><option value="title" @(Model.SortBy == "title" ? "selected" : "")>Title A-Z</option></select>
+            <select name="sortBy" data-autosubmit><option value="recent" @(Model.SortBy == "recent" ? "selected" : "")>Newest Update</option><option value="oldest" @(Model.SortBy == "oldest" ? "selected" : "")>Oldest Update</option><option value="title" @(Model.SortBy == "title" ? "selected" : "")>Title A-Z</option></select>
         </div>
         <a class="dean-submission-reset" href="@Url.Action("Records", "Oversight", new { area = "Dean" })">Reset</a>
         <a class="dean-page-btn light dean-submission-export" href="@Url.Action("ExportRecords", "Oversight", new { area = "Dean", q = Model.Query, program = Model.Program, status = Model.Status, adviser = Model.Adviser, batch = Model.Batch })">Export CSV</a>

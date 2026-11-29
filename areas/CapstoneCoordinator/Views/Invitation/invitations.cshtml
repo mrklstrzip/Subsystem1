@@ -4,6 +4,7 @@
 
 <link href="@Url.Content("~/Content/css/capstonecoordinator/conflictresult.css")?v=2.2" rel="stylesheet" type="text/css" />
 <link href="@Url.Content("~/Content/css/capstonecoordinator/invitations.css")?v=1.0" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/capstonecoordinator/cc-pagination.css")?v=1.0" rel="stylesheet" type="text/css" />
 
 <style>
     /* Status filter: same look as the filters in schedulemanagement.
@@ -82,6 +83,11 @@
     </table>
 </div>
 
+<div class="schedule-pagination" id="schedulePagination" aria-label="Invitation pages">
+    <span class="schedule-pagination-summary" id="schedulePaginationSummary" aria-live="polite"></span>
+    <div class="schedule-pagination-controls" id="schedulePaginationControls"></div>
+</div>
+
 <!-- ==========================================================
      Modal: Add multiple users (Project Manager)
      ========================================================== -->
@@ -134,7 +140,7 @@
 
 <div class="inv-toast" id="invToast" role="status" aria-live="polite" hidden></div>
 
-<script src="@Url.Content("~/Scripts/coordinator-invitations.js")?v=1.1"></script>
+<script src="@Url.Content("~/Scripts/coordinator-invitations.js")?v=1.2"></script>
 <script>
     // Visual dropdown for the Status filter. The hidden <select id="invStatus"> stays the
     // source of truth: picking an option sets its value and fires its "change" event,

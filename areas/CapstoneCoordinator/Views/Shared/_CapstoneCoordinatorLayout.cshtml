@@ -17,7 +17,7 @@
     <link href="@Url.Content("~/Content/css/fonts.css")?v=1.0" rel="stylesheet" type="text/css" />
     <link href="@Url.Content("~/Content/css/loading.css")?v=1.0" rel="stylesheet" type="text/css" />
     <link href="@Url.Content("~/Content/css/notice.css")?v=1.0" rel="stylesheet" type="text/css" />
-    <link href="@Url.Content("~/Content/css/school-year-filter.css")?v=1.0" rel="stylesheet" type="text/css" />
+    <link href="@Url.Content("~/Content/css/school-year-filter.css")?v=1.2" rel="stylesheet" type="text/css" />
 
     <script src="@Url.Content("~/Scripts/modal-system.js")?v=1.1"></script>
 </head>
@@ -60,8 +60,8 @@
                 <a href="@Url.Action("defenseschedule", "DefenseSchedule")" class="@(currentController == "DefenseSchedule" ? "active" : "")" title="Defense Schedule">
                     <i class="fa fa-calendar-day"></i><span class="nav-label">Defense Schedule</span>
                 </a>
-                <a href="@Url.Action("Index", "ClearedSubmissions", new { area = "CapstoneCoordinator" })" class="@(currentController == "ClearedSubmissions" ? "active" : "")" title="Completed Manuscripts">
-                    <i class="fa fa-circle-check"></i><span class="nav-label">Completed Manuscripts</span>
+                <a href="@Url.Action("Index", "ClearedSubmissions", new { area = "CapstoneCoordinator" })" class="@(currentController == "ClearedSubmissions" ? "active" : "")" title="Repository">
+                    <i class="fa fa-circle-check"></i><span class="nav-label">Repository</span>
                 </a>
                 <a href="@Url.Action("conflictresult", "ConflictResult")" class="@(currentController == "ConflictResult" ? "active" : "")" title="Under Review">
                     <i class="fa fa-clipboard-list"></i><span class="nav-label">Under Review</span>
@@ -112,7 +112,6 @@
             <button type="button" class="notif-tab" data-type="match">Matches</button>
             <button type="button" class="notif-tab" data-type="dean">Dean</button>
             <button type="button" class="notif-tab" data-type="review">Review</button>
-            <button type="button" class="notif-tab" data-type="cancel">Cancel</button>
         </div>
 
         <div class="notif-body" id="notifBody">

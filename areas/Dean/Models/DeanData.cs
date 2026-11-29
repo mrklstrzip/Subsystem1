@@ -564,6 +564,10 @@ namespace Subsystem1.Areas.Dean.Models
             var f = Builders<BsonDocument>.Filter;
             var u = Builders<BsonDocument>.Update;
 
+            // Archive: a notification older than 30 days is removed on its own
+            DateTime archiveBefore = DateTime.UtcNow.AddDays(-30);
+            try { Notes().DeleteMany(f.Lt("createdAt", archiveBefore)); } catch { }
+
             foreach (BsonDocument d in Schedules().Find(f.In("status", wanted)).ToList())
             {
                 DateTime? at = Stamp(d, "submittedAt");
@@ -592,7 +596,7 @@ namespace Subsystem1.Areas.Dean.Models
                 catch (MongoWriteException) { }
             }
 
-            return Notes().Find(f.Eq("deanId", myId))
+            return Notes().Find(f.And(f.Eq("deanId", myId), f.Gte("createdAt", archiveBefore)))
                 .Sort(Builders<BsonDocument>.Sort.Descending("createdAt"))
                 .Limit(40)
                 .ToList()

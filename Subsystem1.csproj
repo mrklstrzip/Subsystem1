@@ -322,6 +322,7 @@
     <Content Include="Areas\CapstoneCoordinator\Views\Invitation\invitations.cshtml" />
     <Content Include="Areas\Auth\Views\Signup\signup.cshtml" />
     <Content Include="Content\css\capstonecoordinator\invitations.css" />
+    <Content Include="Content\css\capstonecoordinator\cc-pagination.css" />
     <Content Include="Scripts\coordinator-invitations.js" />
   </ItemGroup>
   <ItemGroup>
@@ -461,6 +462,7 @@
     <Content Include="Content\css\capstonecoordinator\clearedsubmissions.css" />
     <Content Include="Areas\CapstoneCoordinator\Views\Shared\_NotificationItems.cshtml" />
     <Content Include="Areas\Dean\Views\Shared\_NotificationItems.cshtml" />
+    <Content Include="connectionStrings.config" />
     <Content Include="Content\fonts\Inter\InterVariable.ttf" />
     <Content Include="Content\fonts\Inter\InterVariable-Italic.ttf" />
     <Content Include="Content\fonts\Newsreader\Newsreader-Italic-Variable.ttf" />
@@ -473,6 +475,7 @@
     <Content Include="Content\css\dean-repository.css" />
     <Content Include="Content\images\student-avatar.png" />
     <Content Include="Areas\Auth\Views\Request\request.cshtml" />
+    <Content Include="smtp.secrets.config" />
     <None Include="Web.Debug.config">
       <DependentUpon>Web.config</DependentUpon>
     </None>
@@ -483,6 +486,8 @@
   <ItemGroup>
     <Folder Include="Areas\Admin\Models\" />
     <Folder Include="Areas\Admin\ViewModels\" />
+    <Folder Include="Areas\Admin\Views\DefenseSchedule\" />
+    <Folder Include="Areas\Admin\Views\ScheduleApproval\" />
     <Folder Include="Areas\Auth\Models\" />
     <Folder Include="Areas\Auth\ViewModels\" />
     <Folder Include="Areas\CampusDirector\Models\" />

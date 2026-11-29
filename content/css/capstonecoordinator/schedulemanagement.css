@@ -995,3 +995,34 @@ body.modal-open {
     .panelist-role.chairman {
         color: #A33F53;
     }
+
+/* Manuscript Management: the whole row opens the schedule */
+#scheduleTable tbody tr.clickable-row {
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+    #scheduleTable tbody tr.clickable-row:hover,
+    #scheduleTable tbody tr.clickable-row:focus {
+        background-color: #F5F8FB;
+        outline: none;
+    }
+
+.status-badge.rejected {
+    background-color: #FECACA;
+    color: #991B1B;
+    border: 1px solid #FCA5A5;
+}
+
+.section-cell { white-space: nowrap; }
+
+/* Manuscript Management: the table fits the card, no horizontal scrollbar */
+#scheduleTable.schedule-table { min-width: 0; table-layout: fixed; }
+#scheduleTable .manuscript-col { width: 25%; min-width: 0; }
+#scheduleTable .author-col { width: 16%; min-width: 0; }
+#scheduleTable .section-col { width: 11%; min-width: 0; }
+#scheduleTable .adviser-col { width: 15%; min-width: 0; }
+#scheduleTable .type-col { width: 11%; min-width: 0; }
+#scheduleTable .date-col { width: 9%; min-width: 0; }
+#scheduleTable .manuscript-status-col { width: 13%; min-width: 0; }
+#scheduleTable th, #scheduleTable td { padding-left: 12px; padding-right: 12px; overflow-wrap: anywhere; }
+#scheduleTable .status-badge, #scheduleTable .defense-type-badge, #scheduleTable .program-badge { white-space: nowrap; }

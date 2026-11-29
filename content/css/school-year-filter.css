@@ -83,3 +83,31 @@ tr.sy-hidden { display: none !important; }
     }
     .sy-box .select-option:hover { background: #EFF1F7; }
     .sy-box .select-option.selected { background: #223249; color: #FFFFFF; }
+
+/* The School Year filter always has a year selected, so it must not get the "active filter" highlight (grey fill + ring) */
+.sa-filter:has(#fSY).system-filter-control,
+.sa-filter:has(#fSY).system-filter-control.filter-active,
+.sa-filter:has(#fSY).system-filter-control.filter-open,
+.sa-filter:has(#fSY).system-filter-control:focus-within,
+.sa-filter:has(#fSY).system-filter-control.filter-focused,
+.sy-box.system-filter-control,
+.sy-box.system-filter-control.filter-active,
+.sy-box.system-filter-control.filter-open {
+    background-color: #FFFFFF !important;
+    box-shadow: none !important;
+    border-color: #374A60 !important;
+}
+
+/* the <select> inside it gets the same highlight (that is the inner box): switch it off too */
+select[data-sy-filter].system-filter-control,
+select[data-sy-filter].system-filter-control.filter-active,
+select[data-sy-filter].system-filter-control.filter-open,
+select[data-sy-filter].system-filter-control:focus,
+select[data-sy-filter].system-filter-control:focus-within,
+select[data-sy-filter].system-filter-control:focus-visible,
+select[data-sy-filter].system-filter-control.filter-focused {
+    background-color: transparent !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    outline: 0 !important;
+}

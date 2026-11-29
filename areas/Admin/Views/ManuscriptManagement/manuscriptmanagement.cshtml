@@ -5,7 +5,7 @@
     ViewBag.Title = "Manuscript Management";
 }
 
-<link href="@Url.Content("~/Content/css/capstonecoordinator/schedulemanagement.css")?v=4.6" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/capstonecoordinator/schedulemanagement.css")?v=4.8" rel="stylesheet" type="text/css" />
 <link href="@Url.Content("~/Content/css/admin/defenseschedule.css")?v=1.1" rel="stylesheet" type="text/css" />
 
 <!-- Header Banner -->
@@ -71,17 +71,27 @@
                 <th class="column-title adviser-col">ADVISER</th>
                 <th class="column-title type-col">TYPE</th>
                 <th class="column-title date-col">DATE</th>
-                <th class="column-title manuscript-status-col">MANUSCRIPT STATUS</th>
-                <th class="column-title dean-status-col">DEAN STATUS</th>
+                <th class="column-title manuscript-status-col">STATUS</th>
             </tr>
         </thead>
         <tbody>
             @foreach (var s in Model.Schedules)
             {
-                <tr @(s.Id.StartsWith("roster-", StringComparison.OrdinalIgnoreCase) ? "" : " class=\"clickable-row\" tabindex=\"0\"") data-id="@s.Id" data-sy="@s.SchoolYear" data-program="@s.Program" data-section="@s.Section" data-manuscript-status="@(!String.IsNullOrWhiteSpace(s.Title) ? "Submitted" : "Not submitted")" data-dean-status="@s.StatusLabel">
+                bool isRoster = s.Id.StartsWith("roster-", StringComparison.OrdinalIgnoreCase);
+                bool canOpen = !String.IsNullOrWhiteSpace(s.Title) && !isRoster;
+                <tr @Html.Raw(canOpen ? "class=\"clickable-row\" tabindex=\"0\"" : "") data-id="@s.Id" data-sy="@s.SchoolYear" data-program="@s.Program" data-section="@s.Section" data-manuscript-status="@s.StatusText" data-dean-status="@s.StatusText" >
                     <td class="manuscript-title-cell">@s.Title</td>
                     <td class="author-cell"><div class="manuscript-title-text">@s.Author</div></td>
-                    <td class="section-cell">@s.Section</td>
+                    <td class="section-cell">
+                        @if (String.IsNullOrWhiteSpace(s.Badge))
+                        {
+                            <span class="status-empty">—</span>
+                        }
+                        else
+                        {
+                            <span class="program-badge @s.BadgeClass">@s.Badge</span>
+                        }
+                    </td>
                     <td class="adviser-cell">@s.Adviser</td>
                     <td class="type-cell">
                         @if (String.IsNullOrWhiteSpace(s.Type))
@@ -93,19 +103,9 @@
                             <span class="defense-type-badge @s.TypeClass">@s.Type</span>
                         }
                     </td>
-                    <td class="date-cell">@s.DateText</td>
+                    <td class="date-cell">@s.SubmittedText</td>
                     <td>
-                        <span class="status-badge @(!String.IsNullOrWhiteSpace(s.Title) ? "submitted" : "not-submitted")">@(!String.IsNullOrWhiteSpace(s.Title) ? "Submitted" : "Not submitted")</span>
-                    </td>
-                    <td>
-                        @if (s.Status == "")
-                        {
-                            <span class="status-empty">—</span>
-                        }
-                        else
-                        {
-                            <span class="status-badge @s.Status">@s.StatusLabel</span>
-                        }
+                        <span class="status-badge @s.StatusClass">@s.StatusText</span>
                     </td>
                 </tr>
             }
@@ -222,7 +222,7 @@
     </div>
 </div>
 
-<script src="@Url.Content("~/Scripts/capstonecoordinator-app.js")?v=2.5"></script>
+<script src="@Url.Content("~/Scripts/capstonecoordinator-app.js")?v=3.0"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
     (function () {
@@ -326,7 +326,7 @@
             $("mAdviser").textContent = d.adviser;
 
             var badge = $("mStatus");
-            var rowBadge = row.querySelector("td:nth-child(8) .status-badge");
+            var rowBadge = row.querySelector("td:nth-child(7) .status-badge");
             badge.className = rowBadge ? rowBadge.className : "status-badge";
             badge.textContent = rowBadge ? rowBadge.textContent : "\u2014";
 

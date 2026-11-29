@@ -364,6 +364,32 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
             }
         }
 
+        /// <summary>Plain-language reason a submitted version has no defense schedule (empty when it should be schedulable).</summary>
+        public static string WhyNotScheduled(string subsystem2Id)
+        {
+            Guid requestedVersion;
+            if (!Guid.TryParse(subsystem2Id, out requestedVersion)) return "The manuscript version is invalid.";
+            string normalized = requestedVersion.ToString("D");
+            List<BsonDocument> titles = Subsystem2Manuscripts.SchedulingTitles();
+            BsonDocument title = titles.FirstOrDefault(item =>
+                String.Equals(Str(item, "subsystem2Id"), normalized, StringComparison.OrdinalIgnoreCase));
+            if (title == null)
+                return "This is not the latest submitted version of the manuscript, or it is already marked final, so it is not scheduled.";
+            int revision = RevisionOf(title);
+            if (revision != 1 && revision != 2)
+                return "Only the first defense (version 1) and the re-defense (version 2) are scheduled. This is version " + revision + ".";
+            if (revision == 2)
+            {
+                var titlesById = titles.Where(item => DocId(item) != "")
+                    .GroupBy(DocId, StringComparer.OrdinalIgnoreCase)
+                    .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
+                List<BsonDocument> existing = Schedules().Find(new BsonDocument()).ToList();
+                if (!HasCompletedFirstDefense(Str(title, "studentId"), existing, titlesById))
+                    return "This is a re-defense (version 2). It is scheduled only after the first defense is completed.";
+            }
+            return "";
+        }
+
         private static int RevisionOf(BsonDocument title)
         {
             int revision;
@@ -549,7 +575,16 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
             }
             catch (MongoWriteException)
             {
-                return false;      // someone else is (or was) scheduling it
+                // A claim with no schedule behind it is a leftover (schedule deleted, or an earlier attempt
+                // that never finished). Release it and claim again, otherwise this manuscript could never be scheduled.
+                bool hasSchedule = Schedules().Find(Builders<BsonDocument>.Filter.Eq("titleId", titleId)).FirstOrDefault() != null;
+                if (hasSchedule) return false;      // someone else is (or was) scheduling it
+                try
+                {
+                    CoDb.Claims().DeleteOne(Builders<BsonDocument>.Filter.Eq("titleId", titleId));
+                    CoDb.Claims().InsertOne(new BsonDocument { { "titleId", titleId }, { "at", DateTime.UtcNow } });
+                }
+                catch (MongoWriteException) { return false; }
             }
 
             try

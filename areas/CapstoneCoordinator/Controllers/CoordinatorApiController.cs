@@ -203,7 +203,12 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Controllers
                 }
 
                 if (schedule == null)
-                    return Json(new { success = false, message = "A defense schedule is not available for this manuscript yet. Check that its defense version is eligible for scheduling." }, JsonRequestBehavior.AllowGet);
+                {
+                    string why = ScheduleGenerator.WhyNotScheduled(parsedVersion.ToString("D"));
+                    return Json(new { success = false, message = String.IsNullOrEmpty(why)
+                        ? "The schedule could not be generated right now. Please try again in a moment."
+                        : why }, JsonRequestBehavior.AllowGet);
+                }
 
                 return Json(new
                 {

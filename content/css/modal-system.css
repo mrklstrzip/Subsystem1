@@ -179,7 +179,7 @@ dialog.pm-dialog {
     .system-filter-control.filter-active,
     .system-filter-control.filter-open {
         border-color: #657d9d !important;
-        background-color: #f5f8fc !important;
+        background-color: #ffffff !important;
         box-shadow: 0 0 0 2px rgba(82, 111, 150, .13) !important;
     }
 

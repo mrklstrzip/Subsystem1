@@ -7,18 +7,18 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Controllers
 {
     public class ClearedSubmissionsController : CoordinatorControllerBase
     {
-        public ActionResult Index(string q, string program, string status, string adviser, bool showArchived = false)
+        public ActionResult Index(string q, string section, string status, string adviser, bool showArchived = false)
         {
             var items = Subsystem3Clearances.ReadCompleted();
             var allItems = items.ToList();
             showArchived = showArchived || String.Equals(status, "Archived", StringComparison.OrdinalIgnoreCase);
             ViewBag.Query = q ?? "";
-            ViewBag.Program = program ?? "";
+            ViewBag.Section = section ?? "";
             ViewBag.Status = status ?? "";
             ViewBag.Adviser = adviser ?? "";
             ViewBag.ShowArchived = showArchived;
             ViewBag.ArchivedCount = allItems.Count(item => item.IsArchived);
-            ViewBag.Programs = allItems.Select(item => item.Program).Where(value => !String.IsNullOrWhiteSpace(value)).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(value => value).ToList();
+            ViewBag.Sections = allItems.Select(SectionOf).Where(value => !String.IsNullOrWhiteSpace(value)).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(value => value).ToList();
             ViewBag.Advisers = allItems.Select(item => item.Adviser).Where(value => !String.IsNullOrWhiteSpace(value)).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(value => value).ToList();
             ViewBag.Statuses = allItems.Select(StatusOf).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(value => value).ToList();
             if (!showArchived) items = items.Where(item => !item.IsArchived).ToList();
@@ -29,10 +29,19 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Controllers
                     Contains(item.Program, term) || Contains(item.Section, term) || Contains(item.ClearanceGroup, term) ||
                     (item.Keywords != null && item.Keywords.Any(keyword => Contains(keyword, term)))).ToList();
             }
-            if (!String.IsNullOrWhiteSpace(program)) items = items.Where(item => String.Equals(item.Program, program, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (!String.IsNullOrWhiteSpace(section)) items = items.Where(item => String.Equals(SectionOf(item), section, StringComparison.OrdinalIgnoreCase)).ToList();
             if (!String.IsNullOrWhiteSpace(status)) items = items.Where(item => String.Equals(StatusOf(item), status, StringComparison.OrdinalIgnoreCase)).ToList();
             if (!String.IsNullOrWhiteSpace(adviser)) items = items.Where(item => String.Equals(item.Adviser, adviser, StringComparison.OrdinalIgnoreCase)).ToList();
             return View(items);
+        }
+
+        // "BSIT 4D": the program and section together, the same way the Section column shows it
+        internal static string SectionOf(ClearedSubmission item)
+        {
+            // same rule as the Section column: use the section as written ("SBCS-4B"), add the program only when it is just "4B"
+            string sec = (item.Section ?? "").Trim(), prog = (item.Program ?? "").Trim();
+            if (sec == "") return prog;
+            return System.Text.RegularExpressions.Regex.IsMatch(sec, "^[A-Za-z]{2,}") || prog == "" ? sec : prog + "-" + sec;
         }
 
         public ActionResult ViewManuscript(string id)
