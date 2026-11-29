@@ -28,7 +28,7 @@
         </div>
     </a>
 
-    <a class="card card-campusdirector dashboard-stat-link" href="@Url.Action("roomschedule", "RoomSchedule")" aria-label="Go to Room Schedule">
+    <a class="card card-campusdirector dashboard-stat-link" href="@Url.Action("roommanagement", "RoomManagement")" aria-label="Go to Room Management">
         <div class="card-info">
             <h4 class="card-title">TOTAL ROOMS</h4>
             <p class="number" id="dash-total-rooms">0</p>
@@ -142,5 +142,5 @@
 </div>
 
 @Html.Partial("~/Areas/Admin/Views/ScheduleApproval/_ScheduleDetailsModal.cshtml")
-<script src="@Url.Content("~/Scripts/admin-app.js")?v=8.9"></script>
+<script src="@Url.Content("~/Scripts/admin-app.js")?v=9.1"></script>
 <script src="@Url.Content("~/Scripts/admin-scheduleapproval.js")?v=1.4"></script>

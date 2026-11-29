@@ -5,7 +5,7 @@
 @{
     ViewBag.Title = Model.Title;
     var recordDate = Model.FiledAt ?? Model.DisseminatedAt;
-    var repositoryStatus = Model.IsHistorical ? "Historical" : "Filed";
+    var repositoryStatus = Model.IsArchived ? "Archived" : Model.IsHistorical ? "Historical" : "Filed";
 }
 <link href="@Url.Content("~/Content/css/capstonecoordinator/clearedsubmissions.css")?v=2.2" rel="stylesheet" type="text/css" />
 
@@ -23,7 +23,7 @@
         </div>
 
         <div class="dean-paper-status-row">
-            <div><span>Filed on</span><strong>@(recordDate.HasValue ? recordDate.Value.ToLocalTime().ToString("MM-dd-yy", CultureInfo.InvariantCulture) : "Not recorded")</strong></div>
+            <div><span>Filed on</span><strong>@(recordDate.HasValue ? recordDate.Value.ToLocalTime().ToString("MMM d, yyyy", CultureInfo.InvariantCulture) : "Not recorded")</strong></div>
             <div><span>Repository status</span><strong class="dean-paper-status">@repositoryStatus</strong></div>
             <div><span>Program / Section</span><strong>@Model.Program / @Model.Section</strong></div>
         </div>

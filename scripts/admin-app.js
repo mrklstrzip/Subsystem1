@@ -416,6 +416,7 @@
                 action.startsWith('account deactivated:') ||
                 action.startsWith('new expertise tag created:') ||
                 action.startsWith('expertise tag modified:') ||
+                action.startsWith('expertise tag deleted:') ||
                 action.startsWith('faculty profile updated:')
             );
         }
@@ -470,7 +471,7 @@
         }
         function chartCount(role) { return count(role, chartStatus === 'all' ? null : chartStatus); }
 
-        var totalPeople = state.dashboard && typeof state.dashboard.totalUsers === 'number' ? state.dashboard.totalUsers : state.users.length;
+        var totalPeople = state.dashboard && typeof state.dashboard.totalUsers === 'number' ? state.dashboard.totalUsers : state.users.filter(function (u) { return SINGLE_ROLES.indexOf(u.role) > -1; }).length;
 
         $('dash-total').textContent = totalPeople;
         if ($('dash-students')) $('dash-students').textContent = count('project-manager');
@@ -893,10 +894,16 @@
     function confirmDelTag() {
         if (!delTagId) { closeModal('delTagModal'); return; }
 
+        // the list is reloaded before this callback runs, so read the name now
+        var deletedTag = tagById(delTagId);
+        var deletedName = deletedTag ? deletedTag.name : 'Expertise tag';
+
         send('deleteTag', { id: delTagId }, function () {
             delTagId = null;
             closeModal('delTagModal');
             renderTags();
+            if ($('tagDeletedMessage')) $('tagDeletedMessage').textContent = deletedName + ' was deleted successfully.';
+            openModal('tagDeletedModal');
         });
     }
 

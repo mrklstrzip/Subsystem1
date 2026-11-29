@@ -35,7 +35,7 @@
         </div>
     </header>
 
-    <div class="layout-wrapper sidebar-rail" id="layoutWrapper">
+    <div class="layout-wrapper sidebar-rail sb-labels-wide" id="layoutWrapper">
         <aside class="layout-sidebar" id="sidebar">
             <div class="sb-top">
                 <span class="sb-menu-label">MAIN MENU</span>
@@ -68,9 +68,13 @@
                     <i class="fa fa-calendar-check"></i>
                     <span class="nav-label">Schedule Approval</span>
                 </a>
-                <a href="@Url.Action("roomschedule", "RoomSchedule")" class="@(currentController == "RoomSchedule" ? "active" : "")" title="Room Schedule">
-                    <i class="fa fa-calendar-alt"></i>
-                    <span class="nav-label">Room Schedule</span>
+                <a href="@Url.Action("manuscriptmanagement", "ManuscriptManagement")" class="@(currentController == "ManuscriptManagement" ? "active" : "")" title="Manuscript Management">
+                    <i class="fa fa-file-lines"></i>
+                    <span class="nav-label">Manuscript Management</span>
+                </a>
+                <a href="@Url.Action("roommanagement", "RoomManagement")" class="@(currentController == "RoomManagement" ? "active" : "")" title="Room Management">
+                    <i class="fa fa-door-open"></i>
+                    <span class="nav-label">Room Management</span>
                 </a>
             </nav>
             <div class="sb-footer">

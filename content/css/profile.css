@@ -490,3 +490,41 @@
     .pm-modal-card { padding: 0 18px 18px; }
     .pm-modal-card .pm-card-title { margin: 0 -18px 16px; padding: 16px 18px 14px; }
 }
+
+/* Edit Profile pop-up header: keep it inside the card (it used to stick out past the rounded corners / shadow). */
+.pm-modal-card {
+    box-sizing: border-box;
+    overflow-x: hidden;
+    overflow-y: auto;
+    background-clip: padding-box;
+}
+.pm-modal-card .pm-card-title {
+    box-sizing: border-box;
+    margin: 0 -24px 20px;
+    padding: 19px 24px 16px;
+    border-radius: 0;
+    border-top: 0;
+    border-left: 0;
+    border-right: 0;
+}
+@media (max-width: 520px) {
+    .pm-modal-card .pm-card-title { margin: 0 -18px 16px; padding: 16px 18px 14px; }
+}
+
+/* The shared modal-system.css gives every dialog 24px padding; the Edit Profile header bar needs to sit flush
+   with the card edges, so the card has no top/side gap and the header bar spans the full width. */
+#editProfileModal.pm-modal:not([hidden]) > .pm-modal-card[role="dialog"] {
+    padding: 0 24px 24px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    border-top: 4px solid var(--pm-dark) !important;
+}
+#editProfileModal .pm-modal-card .pm-card-title {
+    margin: 0 -24px 20px !important;
+    padding: 19px 24px 16px !important;
+    border-radius: 0 !important;
+}
+@media (max-width: 520px) {
+    #editProfileModal.pm-modal:not([hidden]) > .pm-modal-card[role="dialog"] { padding: 0 18px 18px !important; }
+    #editProfileModal .pm-modal-card .pm-card-title { margin: 0 -18px 16px !important; padding: 16px 18px 14px !important; }
+}

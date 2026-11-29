@@ -504,7 +504,7 @@ namespace Subsystem1.Areas.Admin.Controllers
                     }
                 }, JsonRequestBehavior.AllowGet);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return Json(new { success = false, message = "Something went wrong. Please try again." }, JsonRequestBehavior.AllowGet);
             }
@@ -547,6 +547,7 @@ namespace Subsystem1.Areas.Admin.Controllers
                     t.StartsWith("Account deactivated:", c) ||
                     t.StartsWith("New Expertise Tag created:", c) ||
                     t.StartsWith("Expertise Tag modified:", c) ||
+                    t.StartsWith("Expertise Tag deleted:", c) ||
                     t.StartsWith("Faculty profile updated:", c);
             }
 
@@ -694,7 +695,12 @@ namespace Subsystem1.Areas.Admin.Controllers
                 var dean = Subsystem1.Areas.Dean.Models.DeanData.Dashboard();
                 var dashboard = new
                 {
-                    totalUsers = RealUsers().Count,
+                    // only the accounts that use this system: Admin, Dean, Capstone Coordinator and Campus Director
+                    totalUsers = RealUsers().Count(d =>
+                    {
+                        string key = RoleKey(Str(d, "role"));
+                        return key == "admin" || key == "dean" || key == "capstone-coordinator" || key == "campus-director";
+                    }),
                     totalDefenses = dean.TotalDefenses,
                     underReview = coordinator.UnderReview,
                     toSubmit = coordinator.Schedules.Where(s => s.Status == "to-submit").Take(3).Select(s => new
@@ -788,7 +794,7 @@ namespace Subsystem1.Areas.Admin.Controllers
                 {
                     ObjectId scheduleId;
                     if (!ObjectId.TryParse(id, out scheduleId)) return new HttpStatusCodeResult(404);
-                    BsonDocument scheduleDoc = Subsystem1.Areas.Student.Models.StudentDb.Schedules()
+                    BsonDocument scheduleDoc = Subsystem1.Data.StudentDb.Schedules()
                         .Find(Builders<BsonDocument>.Filter.Eq("_id", scheduleId)).FirstOrDefault();
                     if (scheduleDoc == null) return new HttpStatusCodeResult(404);
                     title = Subsystem1.Areas.CapstoneCoordinator.Models.Subsystem2Manuscripts.LatestForSchedule(

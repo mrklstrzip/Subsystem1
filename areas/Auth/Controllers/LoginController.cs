@@ -15,8 +15,7 @@ namespace Subsystem1.Areas.Auth.Controllers
                 { "admin", "AdminId" },
                 { "dean", "DeanId" },
                 { "campus-director", "CampusDirectorId" },
-                { "capstone-coordinator", "CoordinatorId" },
-                { "project-manager", "StudentId" }
+                { "capstone-coordinator", "CoordinatorId" }
             };
 
         public ActionResult login()
@@ -93,6 +92,14 @@ namespace Subsystem1.Areas.Auth.Controllers
             string roleKey = Subsystem1.Areas.Admin.Controllers.AdminApiController.RoleKey(dbRole);
 
             string sessionKey;
+            if (roleKey == "project-manager")
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "Student accounts can't log in here. Only Admin, Dean, Campus Director and Capstone Coordinator accounts are supported."
+                });
+            }
             if (!RoleSessionKeys.TryGetValue(roleKey, out sessionKey))
             {
                 return Json(new
