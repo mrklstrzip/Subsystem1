@@ -13,9 +13,9 @@ namespace Subsystem1.Areas.Dean.Models
     // What the Dean reads / writes in Sia_set1_db:
     //   defense_schedules   (shared)  the Coordinator sets status "submitted"; the Dean sets
     //                       status "approved" + approvedAt + approvedBy + approvedById, or sends it back with
-//                       status "rejected" + rejectedAt + rejectedBy + rejectedById + rejectReason (+ problem).
-//                       A rejected schedule goes back to the Coordinator (Manuscript Management as "Rejected",
-//                       and Under Review through a schedule_conflicts record with the reason).
+    //                       status "rejected" + rejectedAt + rejectedBy + rejectedById + rejectReason (+ problem).
+    //                       A rejected schedule goes back to the Coordinator (Manuscript Management as "Rejected",
+    //                       and Under Review through a schedule_conflicts record with the reason).
     //                       Once approved, the Student / Adviser / Panelist / Campus Director see it.
     //   dean_notifications  (new)     { deanId, key, scheduleId, title, text, read, createdAt }
     // Activity and counts are worked out from defense_schedules itself.
@@ -78,7 +78,9 @@ namespace Subsystem1.Areas.Dean.Models
 
                 var s = new DeanSched
                 {
-                    Doc = d, Id = DocId(d), Title = title,
+                    Doc = d,
+                    Id = DocId(d),
+                    Title = title,
                     Program = CoDb.ProgramCode(Pick(d, "program", t, "program")),
                     Section = Pick(d, "section", t, "section"),
                     Author = Pick(d, "manager", t, "projectManager"),
@@ -87,9 +89,12 @@ namespace Subsystem1.Areas.Dean.Models
                     Raw = CoDb.StatusOf(d),
                     SubmittedBy = Str(d, "submittedBy"),
                     Day = CoDb.ParseDay(Str(d, "date")),
-                    Start = Minutes(d, "start"), End = Minutes(d, "end"),
-                    SubmittedAt = Stamp(d, "submittedAt"), ApprovedAt = Stamp(d, "approvedAt"),
-                    RejectedAt = Stamp(d, "rejectedAt"), RejectReason = Str(d, "rejectReason")
+                    Start = Minutes(d, "start"),
+                    End = Minutes(d, "end"),
+                    SubmittedAt = Stamp(d, "submittedAt"),
+                    ApprovedAt = Stamp(d, "approvedAt"),
+                    RejectedAt = Stamp(d, "rejectedAt"),
+                    RejectReason = Str(d, "rejectReason")
                 };
 
                 BsonValue pv;
@@ -205,7 +210,14 @@ namespace Subsystem1.Areas.Dean.Models
                 .Take(3)
                 .Select(s => new DashboardRow
                 {
-                    Id = s.Id, Title = s.Title, Section = s.Badge, Author = s.Author, Adviser = s.Adviser, Date = DateText(s.Day)
+                    Id = s.Id,
+                    Title = s.Title,
+                    Section = s.Badge,
+                    Author = s.Author,
+                    Adviser = s.Adviser,
+                    Room = s.Room != "" ? s.Room : "-",
+                    Date = DateText(s.Day),
+                    Time = s.Start.HasValue && s.End.HasValue ? TimeText(s).Replace(":00", "") : "-"
                 }).ToList();
 
             vm.Upcoming = all.Where(s => s.Approved && s.Day.HasValue && s.Start.HasValue && s.End.HasValue && s.DefenseStatus(now) != "completed")
@@ -213,8 +225,14 @@ namespace Subsystem1.Areas.Dean.Models
                 .Take(3)
                 .Select(s => new DashboardRow
                 {
-                    Id = s.Id, Title = s.Title, Section = s.Badge, Author = s.Author, Adviser = s.Adviser,
-                    Room = s.Room != "" ? s.Room : "-", Date = DateText(s.Day), Time = TimeText(s).Replace(":00", "")
+                    Id = s.Id,
+                    Title = s.Title,
+                    Section = s.Badge,
+                    Author = s.Author,
+                    Adviser = s.Adviser,
+                    Room = s.Room != "" ? s.Room : "-",
+                    Date = DateText(s.Day),
+                    Time = TimeText(s).Replace(":00", "")
                 }).ToList();
 
             vm.TotalDefenses = all.Count(s => s.Approved);
@@ -230,7 +248,7 @@ namespace Subsystem1.Areas.Dean.Models
                     events.Add(new KeyValuePair<DateTime, string>(s.RejectedAt.Value, "You rejected the defense schedule of \"" + s.Title + "\""));
             }
             vm.RecentActivities = events.OrderByDescending(e => e.Key).Take(6)
-                .Select(e => new ActivityRow { Time = Ago(e.Key, now), Text = e.Value }).ToList();
+                .Select(e => new ActivityRow { At = e.Key, Time = Ago(e.Key, now), Text = e.Value }).ToList();
             return vm;
         }
 
@@ -243,8 +261,15 @@ namespace Subsystem1.Areas.Dean.Models
                 .ThenBy(s => s.Title, StringComparer.OrdinalIgnoreCase)
                 .Select(s => new ScheduleListItem
                 {
-                    Id = s.Id, Title = s.Title, Section = s.Badge, Program = s.Program, ProjectManager = s.Author, Adviser = s.Adviser,
-                    Date = s.Day ?? DateTime.MinValue, HasDate = s.Day.HasValue, Status = s.Approved ? "Approved" : s.Rejected ? "Rejected" : "To Approve"
+                    Id = s.Id,
+                    Title = s.Title,
+                    Section = s.Badge,
+                    Program = s.Program,
+                    ProjectManager = s.Author,
+                    Adviser = s.Adviser,
+                    Date = s.Day ?? DateTime.MinValue,
+                    HasDate = s.Day.HasValue,
+                    Status = s.Approved ? "Approved" : s.Rejected ? "Rejected" : "To Approve"
                 }).ToList();
         }
 
@@ -255,7 +280,8 @@ namespace Subsystem1.Areas.Dean.Models
             BsonDocument d = oid.HasValue ? Schedules().Find(Builders<BsonDocument>.Filter.Eq("_id", oid.Value)).FirstOrDefault() : null;
             if (d == null) return null;
             string raw = CoDb.StatusOf(d);
-            if (raw != "submitted" && raw != "approved" && raw != "completed" && raw != "complete" && raw != "rejected") return null;
+            if (raw != "generated" && raw != "declined" && raw != "under-review" && raw != "submitted" &&
+                raw != "approved" && raw != "completed" && raw != "complete" && raw != "rejected") return null;
 
             ObjectId? toid = ParseId(Str(d, "titleId"));
             BsonDocument t = toid.HasValue ? Titles().Find(Builders<BsonDocument>.Filter.Eq("_id", toid.Value)).FirstOrDefault() : null;
@@ -297,14 +323,14 @@ namespace Subsystem1.Areas.Dean.Models
             string building = CoordinatorData.BuildingOf(d, PlanContext.BuildingNamesByRoom());
 
             bool rejected = raw == "rejected";
-            bool approved = raw != "submitted" && !rejected;
+            bool approved = raw == "approved" || raw == "completed" || raw == "complete";
             DeanManuscriptFile manuscriptFile = ResolveManuscriptFile(d, t);
             return new ScheduleDetailsVM
             {
                 Id = DocId(d),
                 ProjectTitle = Pick(d, "title", t, "title"),
                 DateSubmitted = submitted.HasValue ? submitted.Value.ToString("MMM d, yyyy", CultureInfo.InvariantCulture) : "-",
-                Status = approved ? "Approved" : rejected ? "Rejected" : "For Approval",
+                Status = approved ? "Approved" : rejected ? "Rejected" : raw == "generated" || raw == "declined" ? "To Submit" : raw == "under-review" ? "Under Review" : "For Approval",
                 RejectReason = rejected ? Str(d, "rejectReason") : "",
                 Student = Pick(d, "manager", t, "projectManager"),
                 ProgramSection = CoDb.SectionLabel(section, program),
@@ -446,7 +472,7 @@ namespace Subsystem1.Areas.Dean.Models
         }
 
         // ---------------------------------------------------------------- defense schedule page
-        public static DefenseScheduleViewModel Defenses(string search, string program, string status, string adviser)
+        public static DefenseScheduleViewModel Defenses(string search, string program, string status, string adviser, int page = 1, int pageSize = 8)
         {
             DateTime now = NowManila();
             var all = LoadAll().Where(s => s.Approved && s.Day.HasValue && s.Start.HasValue && s.End.HasValue)
@@ -470,11 +496,19 @@ namespace Subsystem1.Areas.Dean.Models
             if (!string.IsNullOrEmpty(status) && status != "All") q = q.Where(x => x.Status == status);
             if (!string.IsNullOrEmpty(adviser) && adviser != "All") q = q.Where(x => x.Adviser == adviser);
 
+            List<DefenseScheduleItem> filtered = q.ToList();
+            int safePageSize = Math.Max(1, pageSize);
+            int total = filtered.Count;
+            int pageCount = total == 0 ? 1 : (int)Math.Ceiling(total / (double)safePageSize);
+            int currentPage = Math.Max(1, Math.Min(page, pageCount));
+
             return new DefenseScheduleViewModel
             {
-                Items = q.ToList(), Search = search, Program = program ?? "All", Status = status ?? "All", Adviser = adviser ?? "All",
+                Items = filtered.Skip((currentPage - 1) * safePageSize).Take(safePageSize).ToList(),
+                Search = search, Program = program ?? "All", Status = status ?? "All", Adviser = adviser ?? "All",
                 Programs = all.Select(x => x.Program).Where(x => x != "").Distinct().OrderBy(x => x).ToList(),
-                Advisers = all.Select(x => x.Adviser).Where(x => x != "").Distinct().OrderBy(x => x).ToList()
+                Advisers = all.Select(x => x.Adviser).Where(x => x != "").Distinct().OrderBy(x => x).ToList(),
+                Page = currentPage, PageSize = safePageSize, Total = total
             };
         }
     }
@@ -568,8 +602,12 @@ namespace Subsystem1.Areas.Dean.Models
                     bool read = n.TryGetValue("read", out rv) && rv != null && rv.IsBoolean && rv.AsBoolean;
                     return new DeanNotification
                     {
-                        Id = DocId(n), ScheduleId = Str(n, "scheduleId"), Title = Str(n, "title"), Text = Str(n, "text"),
-                        CreatedAt = Stamp(n, "createdAt") ?? now, Read = read
+                        Id = DocId(n),
+                        ScheduleId = Str(n, "scheduleId"),
+                        Title = Str(n, "title"),
+                        Text = Str(n, "text"),
+                        CreatedAt = Stamp(n, "createdAt") ?? now,
+                        Read = read
                     };
                 }).ToList();
         }

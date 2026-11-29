@@ -9,9 +9,7 @@
         "Admin": '/Admin/Dashboard/dashboard',
         "Dean": '/Dean/Dashboard/dashboard',
         "Campus Director": '/CampusDirector/Dashboard/dashboard',
-        "Capstone Coordinator": '/CapstoneCoordinator/Dashboard/dashboard',
-        "Student": '/Student/Dashboard/dashboard',
-        "Project Manager": '/Student/Dashboard/dashboard'
+        "Capstone Coordinator": '/CapstoneCoordinator/Dashboard/dashboard'
     };
 
     // Roles allowed to access each layout.
@@ -19,8 +17,7 @@
         "role-admin": ["Admin"],
         "role-dean": ["Dean"],
         "role-campus-director": ["Campus Director"],
-        "role-capstone-coordinator": ["Capstone Coordinator"],
-        "role-student": ["Student", "Project Manager"]
+        "role-capstone-coordinator": ["Capstone Coordinator"]
     };
 
     // Identify the current layout.

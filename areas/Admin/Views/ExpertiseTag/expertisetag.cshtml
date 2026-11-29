@@ -3,6 +3,7 @@
 }
 <link href="@Url.Content("~/Content/css/admin/expertisetag.css")?v=5.0" rel="stylesheet" type="text/css" />
 <link href="@Url.Content("~/Content/css/delete.css")?v=5.0" rel="stylesheet" type="text/css" />
+<style>.user-deleted-icon i { color: #1e7a3c; }</style>
 
 <!-- Header Banner -->
 <div class="dashboard-header">
@@ -34,9 +35,9 @@
                 <i class="fa-solid fa-chevron-down chevron"></i>
             </div>
             <div class="custom-select-dropdown" id="statusDropdownMenu">
-                <div class="select-option active" data-value="all"><i class="fa-solid fa-sliders"></i> All</div>
-                <div class="select-option" data-value="active"><i class="fa-solid fa-toggle-on"></i> Active</div>
-                <div class="select-option" data-value="inactive"><i class="fa-solid fa-toggle-off"></i> Inactive</div>
+                <div class="select-option active" data-value="all">All</div>
+                <div class="select-option" data-value="active">Active</div>
+                <div class="select-option" data-value="inactive">Inactive</div>
             </div>
             <select id="statusFilter" name="status" style="display:none;">
                 <option value="all" selected>All</option>
@@ -156,4 +157,14 @@
     </div>
 </div>
 
-<script src="@Url.Content("~/Scripts/admin-app.js")?v=6.1"></script>
+<!-- Expertise tag deletion success modal -->
+<div class="modal-overlay" id="tagDeletedModal">
+    <div class="cd-delete-card user-deleted-card" role="dialog" aria-modal="true" aria-labelledby="tagDeletedTitle" aria-describedby="tagDeletedMessage">
+        <div class="cd-delete-icon-wrap user-deleted-icon"><i class="fa-solid fa-circle-check"></i></div>
+        <h3 class="cd-delete-title" id="tagDeletedTitle">Expertise tag deleted</h3>
+        <p class="cd-delete-text" id="tagDeletedMessage">The expertise tag was deleted successfully.</p>
+        <div class="cd-delete-actions"><button type="button" class="btn-cd-delete-cancel" onclick="AD.closeModals()">Done</button></div>
+    </div>
+</div>
+
+<script src="@Url.Content("~/Scripts/admin-app.js")?v=9.1"></script>

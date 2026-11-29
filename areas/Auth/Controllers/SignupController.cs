@@ -6,7 +6,7 @@ using System.Web.Mvc;
 using MongoDB.Bson;
 using MongoDB.Driver;
 using Subsystem1.Areas.CapstoneCoordinator.Models;
-using Subsystem1.Areas.Student.Models;
+using Subsystem1.Data;
 
 namespace Subsystem1.Areas.Auth.Controllers
 {

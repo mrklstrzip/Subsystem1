@@ -58,6 +58,33 @@
     <Reference Include="Microsoft.Bcl.AsyncInterfaces, Version=8.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
       <HintPath>packages\Microsoft.Bcl.AsyncInterfaces.8.0.0\lib\net462\Microsoft.Bcl.AsyncInterfaces.dll</HintPath>
     </Reference>
+    <Reference Include="Microsoft.Bcl.HashCode, Version=6.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
+      <HintPath>packages\Microsoft.Bcl.HashCode.6.0.0\lib\net462\Microsoft.Bcl.HashCode.dll</HintPath>
+    </Reference>
+    <Reference Include="System.ValueTuple, Version=4.0.3.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
+      <HintPath>packages\System.ValueTuple.4.5.0\lib\net461\System.ValueTuple.dll</HintPath>
+    </Reference>
+    <Reference Include="UglyToad.PdfPig, Version=0.1.16.0, Culture=neutral, processorArchitecture=MSIL">
+      <HintPath>packages\PdfPig.0.1.16\lib\net462\UglyToad.PdfPig.dll</HintPath>
+    </Reference>
+    <Reference Include="UglyToad.PdfPig.Core, Version=0.1.16.0, Culture=neutral, processorArchitecture=MSIL">
+      <HintPath>packages\PdfPig.0.1.16\lib\net462\UglyToad.PdfPig.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="UglyToad.PdfPig.DocumentLayoutAnalysis, Version=0.1.16.0, Culture=neutral, processorArchitecture=MSIL">
+      <HintPath>packages\PdfPig.0.1.16\lib\net462\UglyToad.PdfPig.DocumentLayoutAnalysis.dll</HintPath>
+    </Reference>
+    <Reference Include="UglyToad.PdfPig.Fonts, Version=0.1.16.0, Culture=neutral, processorArchitecture=MSIL">
+      <HintPath>packages\PdfPig.0.1.16\lib\net462\UglyToad.PdfPig.Fonts.dll</HintPath>
+    </Reference>
+    <Reference Include="UglyToad.PdfPig.Package, Version=0.1.16.0, Culture=neutral, processorArchitecture=MSIL">
+      <HintPath>packages\PdfPig.0.1.16\lib\net462\UglyToad.PdfPig.Package.dll</HintPath>
+    </Reference>
+    <Reference Include="UglyToad.PdfPig.Tokenization, Version=0.1.16.0, Culture=neutral, processorArchitecture=MSIL">
+      <HintPath>packages\PdfPig.0.1.16\lib\net462\UglyToad.PdfPig.Tokenization.dll</HintPath>
+    </Reference>
+    <Reference Include="UglyToad.PdfPig.Tokens, Version=0.1.16.0, Culture=neutral, processorArchitecture=MSIL">
+      <HintPath>packages\PdfPig.0.1.16\lib\net462\UglyToad.PdfPig.Tokens.dll</HintPath>
+    </Reference>
     <Reference Include="Microsoft.CodeDom.Providers.DotNetCompilerPlatform, Version=2.0.1.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
       <HintPath>packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\lib\net45\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.dll</HintPath>
     </Reference>
@@ -209,6 +236,11 @@
     <Content Include="Content\css\capstonecoordinator\dashboard.css" />
     <Content Include="Content\css\admin\dashboard.css" />
     <Content Include="Content\css\Dean.css" />
+    <Content Include="Content\css\modal-system.css" />
+    <Content Include="Content\css\school-year-filter.css" />
+    <Content Include="Content\css\admin\defenseschedule.css" />
+    <Content Include="Content\css\admin\roomschedule.css" />
+    <Content Include="Content\css\admin\scheduleapproval.css" />
     <Content Include="Content\css\delete.css" />
     <Content Include="Content\css\admin\expertisetag.css" />
     <Content Include="Content\css\admin\facultyprofile.css" />
@@ -216,14 +248,10 @@
     <Content Include="Content\css\loading.css" />
     <Content Include="Content\css\logout-confirm.css" />
     <Content Include="Content\css\notice.css" />
-    <Content Include="Content\css\school-year-filter.css" />
     <Content Include="Content\css\profile.css" />
     <Content Include="Content\css\layout.css" />
     <Content Include="Content\css\auth.css" />
     <Content Include="Content\css\admin\usermanagement.css" />
-    <Content Include="Content\css\admin\defenseschedule.css" />
-    <Content Include="Content\css\admin\scheduleapproval.css" />
-    <Content Include="Content\css\admin\roomschedule.css" />
     <Content Include="Content\fontawesome\css\all.css" />
     <Content Include="Content\fontawesome\css\all.min.css" />
     <Content Include="Content\fontawesome\css\brands.css" />
@@ -255,8 +283,6 @@
     <Content Include="Content\images\student-avatar.png" />
     <Content Include="Global.asax" />
     <Content Include="Scripts\admin-app.js" />
-    <Content Include="Scripts\admin-roomschedule.js" />
-    <Content Include="Scripts\admin-scheduleapproval.js" />
     <Content Include="Scripts\auth.js" />
     <Content Include="Scripts\campusdirector-app.js" />
     <Content Include="Scripts\coordinator-privacy.js" />
@@ -265,8 +291,6 @@
     <Content Include="Scripts\dean-select.js" />
     <Content Include="Scripts\loading.js" />
     <Content Include="Scripts\notice.js" />
-    <Content Include="Scripts\recent-pager.js" />
-    <Content Include="Scripts\school-year-filter.js" />
     <Content Include="Scripts\xlsx.full.min.js" />
     <Content Include="Scripts\campusdirector-modal.js" />
     <Content Include="Scripts\campusdirector-profile.js" />
@@ -279,6 +303,15 @@
     <Content Include="Scripts\logout-confirm.js" />
     <Content Include="Scripts\Notifs.js" />
     <Content Include="Scripts\DeanSchedApproval.js" />
+    <Content Include="Scripts\admin-notifications.js" />
+    <Content Include="Scripts\admin-roommanagement.js" />
+    <Content Include="Scripts\admin-scheduleapproval.js" />
+    <Content Include="Scripts\dean-autosubmit.js" />
+    <Content Include="Scripts\dean-schedule-privacy.js" />
+    <Content Include="Scripts\modal-system.js" />
+    <Content Include="Scripts\recent-pager.js" />
+    <Content Include="Scripts\school-year-filter.js" />
+    <Content Include="Scripts\search-experience.js" />
     <Content Include="Scripts\dummy-users.js" />
     <Content Include="Scripts\layout-profile.js" />
     <Content Include="Scripts\login-check.js" />
@@ -301,10 +334,12 @@
     <Compile Include="Areas\Admin\Controllers\ExpertiseTagController.cs" />
     <Compile Include="Areas\Admin\Controllers\FacultyProfileController.cs" />
     <Compile Include="Areas\Admin\Controllers\ProfileController.cs" />
-    <Compile Include="Areas\Admin\Controllers\UserManagementController.cs" />
     <Compile Include="Areas\Admin\Controllers\DefenseScheduleController.cs" />
+    <Compile Include="Areas\Admin\Controllers\NotificationController.cs" />
+    <Compile Include="Areas\Admin\Controllers\ManuscriptManagementController.cs" />
+    <Compile Include="Areas\Admin\Controllers\RoomManagementController.cs" />
     <Compile Include="Areas\Admin\Controllers\ScheduleApprovalController.cs" />
-    <Compile Include="Areas\Admin\Controllers\RoomScheduleController.cs" />
+    <Compile Include="Areas\Admin\Controllers\UserManagementController.cs" />
     <Compile Include="Areas\Dean\Controllers\DeanApiController.cs" />
     <Compile Include="Areas\Dean\Controllers\OversightController.cs" />
     <Compile Include="Areas\Dean\Controllers\RepositoryController.cs" />
@@ -348,30 +383,17 @@
     <Compile Include="Areas\Dean\Models\NotificationModels.cs" />
     <Compile Include="Areas\Dean\Models\ScheduleApprovalModels.cs" />
     <Compile Include="Data\Db.cs" />
+    <Compile Include="Data\SchoolYear.cs" />
+    <Compile Include="Data\StudentDb.cs" />
     <Compile Include="Data\ProfileUpdater.cs" />
     <Compile Include="Data\FacultyNames.cs" />
     <Compile Include="Data\SharedDb.cs" />
     <Compile Include="Data\DisplayFormat.cs" />
-    <Compile Include="Data\SchoolYear.cs" />
     <Compile Include="Global.asax.cs">
       <DependentUpon>Global.asax</DependentUpon>
     </Compile>
     <Compile Include="Properties\AssemblyInfo.cs" />
-    <Compile Include="Areas\Student\Models\DefenseInfo.cs" />
     <Compile Include="Areas\Auth\Controllers\RequestController.cs" />
-    <Compile Include="Areas\Student\Controllers\DashboardController.cs" />
-    <Compile Include="Areas\Student\Controllers\ProfileController.cs" />
-    <Compile Include="Areas\Student\Controllers\NotificationController.cs" />
-    <Compile Include="Areas\Student\Controllers\StudentApiController.cs" />
-    <Compile Include="Areas\Student\Controllers\StudentControllerBase.cs" />
-    <Compile Include="Areas\Student\Controllers\SubmissionController.cs" />
-    <Compile Include="Areas\Student\Models\SubmissionStore.cs" />
-    <Compile Include="Areas\Student\Models\StudentDb.cs" />
-    <Compile Include="Areas\Student\Models\StudentNotifications.cs" />
-    <Compile Include="Areas\Student\StudentAreaRegistration.cs" />
-    <Compile Include="Areas\Student\ViewModels\StudentDashboardViewModel.cs" />
-    <Compile Include="Areas\Student\ViewModels\StudentFormat.cs" />
-    <Compile Include="Areas\Student\ViewModels\StudentSubmissionViewModel.cs" />
     <Compile Include="Areas\CapstoneCoordinator\Models\PmInvites.cs" />
     <Compile Include="Areas\CapstoneCoordinator\Controllers\InvitationController.cs" />
     <Compile Include="Areas\Auth\Controllers\SignupController.cs" />
@@ -392,11 +414,13 @@
     <Content Include="Areas\Admin\Views\ExpertiseTag\expertisetag.cshtml" />
     <Content Include="Areas\Admin\Views\FacultyProfile\facultyprofile.cshtml" />
     <Content Include="Areas\Admin\Views\Profile\profile.cshtml" />
-    <Content Include="Areas\Admin\Views\UserManagement\usermanagement.cshtml" />
     <Content Include="Areas\Admin\Views\DefenseSchedule\defenseschedule.cshtml" />
     <Content Include="Areas\Admin\Views\ScheduleApproval\scheduleapproval.cshtml" />
+    <Content Include="Areas\Admin\Views\ManuscriptManagement\manuscriptmanagement.cshtml" />
+    <Content Include="Areas\Admin\Views\RoomManagement\roommanagement.cshtml" />
     <Content Include="Areas\Admin\Views\ScheduleApproval\_ScheduleDetailsModal.cshtml" />
-    <Content Include="Areas\Admin\Views\RoomSchedule\roomschedule.cshtml" />
+    <Content Include="Areas\Admin\Views\Shared\_RequestItems.cshtml" />
+    <Content Include="Areas\Admin\Views\UserManagement\usermanagement.cshtml" />
     <Content Include="Areas\CampusDirector\Views\Shared\_CampusDirectorLayout.cshtml" />
     <Content Include="Areas\CampusDirector\Views\web.config" />
     <Content Include="Areas\CampusDirector\Views\_ViewStart.cshtml" />
@@ -436,9 +460,7 @@
     <Content Include="Areas\CapstoneCoordinator\Views\ClearedSubmissions\Index.cshtml" />
     <Content Include="Content\css\capstonecoordinator\clearedsubmissions.css" />
     <Content Include="Areas\CapstoneCoordinator\Views\Shared\_NotificationItems.cshtml" />
-    <Content Include="Areas\CapstoneCoordinator\Views\Shared\_ScheduleModal.cshtml" />
     <Content Include="Areas\Dean\Views\Shared\_NotificationItems.cshtml" />
-    <Content Include="connectionStrings.config" />
     <Content Include="Content\fonts\Inter\InterVariable.ttf" />
     <Content Include="Content\fonts\Inter\InterVariable-Italic.ttf" />
     <Content Include="Content\fonts\Newsreader\Newsreader-Italic-Variable.ttf" />
@@ -447,24 +469,10 @@
     <Content Include="Views\web.config" />
     <Content Include="Views\Shared\Error.cshtml" />
     <Content Include="Views\Shared\_AuthLayout.cshtml" />
-    <Content Include="Content\css\student-pm.css" />
     <Content Include="Content\css\oversight.css" />
     <Content Include="Content\css\dean-repository.css" />
-    <Content Include="Content\css\student-profile.css" />
     <Content Include="Content\images\student-avatar.png" />
-    <Content Include="Scripts\student-notifications.js" />
-    <Content Include="Scripts\student-profile.js" />
-    <Content Include="Scripts\student-submission.js" />
-    <Content Include="Areas\Student\Views\Shared\_StudentLayout.cshtml" />
-    <Content Include="Areas\Student\Views\Shared\_NotificationItems.cshtml" />
-    <Content Include="Areas\Student\Views\_ViewStart.cshtml" />
-    <Content Include="Areas\Student\Views\web.config" />
-    <Content Include="Areas\Student\Views\Dashboard\dashboard.cshtml" />
-    <Content Include="Areas\Student\Views\Profile\profile.cshtml" />
-    <Content Include="Areas\Student\Views\Submission\submission.cshtml" />
-    <Content Include="Areas\Student\Views\Submission\_TitleDetails.cshtml" />
     <Content Include="Areas\Auth\Views\Request\request.cshtml" />
-    <Content Include="smtp.secrets.config" />
     <None Include="Web.Debug.config">
       <DependentUpon>Web.config</DependentUpon>
     </None>

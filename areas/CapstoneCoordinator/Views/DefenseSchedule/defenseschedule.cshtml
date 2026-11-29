@@ -6,7 +6,7 @@
     ViewBag.Title = "Defense Schedule";
 }
 
-<link href="@Url.Content("~/Content/css/capstonecoordinator/defenseschedule.css")?v=2.4" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/capstonecoordinator/defenseschedule.css")?v=2.7" rel="stylesheet" type="text/css" />
 
 <!-- Header Banner -->
 <div class="dashboard-header">
@@ -78,7 +78,7 @@
         <tbody>
             @foreach (var d in Model.Defenses)
             {
-                <tr class="clickable-row" tabindex="0" data-id="@d.Id" data-status="@d.Status" data-sy="@d.SchoolYear">
+                <tr class="clickable-row" tabindex="0" data-id="@d.Id" data-status="@d.Status">
                     <td>
                         <div class="manuscript-title-text">@d.Title</div>
                         <span class="program-badge @d.BadgeClass">@d.Badge</span>
@@ -95,6 +95,31 @@
             }
         </tbody>
     </table>
+</div>
+
+@{
+    int defenseShowingFrom = Model.DefenseTotalCount == 0 ? 0 : (Model.DefensePage - 1) * Model.DefensePageSize + 1;
+    int defenseShowingTo = Math.Min(Model.DefensePage * Model.DefensePageSize, Model.DefenseTotalCount);
+    int defenseFirstPage = Math.Max(1, Model.DefensePage - 2);
+    int defenseLastPage = Math.Min(Model.DefensePageCount, Model.DefensePage + 2);
+}
+<div class="defense-pagination" aria-label="Defense schedule pages">
+    <span class="defense-pagination-summary">Showing @defenseShowingFrom-@defenseShowingTo of @Model.DefenseTotalCount defenses</span>
+    <div class="defense-pagination-controls">
+        @if (Model.DefensePage > 1)
+        {
+            <a class="defense-page-link" href="@Url.Action("defenseschedule", "DefenseSchedule", new { area = "CapstoneCoordinator", page = Model.DefensePage - 1 })">Previous</a>
+        }
+        @for (int pageNumber = defenseFirstPage; pageNumber <= defenseLastPage; pageNumber++)
+        {
+            bool isCurrentPage = pageNumber == Model.DefensePage;
+            <a class="defense-page-link @(isCurrentPage ? "active" : "")" href="@Url.Action("defenseschedule", "DefenseSchedule", new { area = "CapstoneCoordinator", page = pageNumber })" aria-current="@(isCurrentPage ? "page" : "")">@pageNumber</a>
+        }
+        @if (Model.DefensePage < Model.DefensePageCount)
+        {
+            <a class="defense-page-link" href="@Url.Action("defenseschedule", "DefenseSchedule", new { area = "CapstoneCoordinator", page = Model.DefensePage + 1 })">Next</a>
+        }
+    </div>
 </div>
 
 <!-- ==========================================================
@@ -182,6 +207,7 @@
                     <span>Expertise Match</span>
                 </div>
                 <div id="mPanelists"></div>
+                <p class="panel-footnote" id="mKeywordNote"></p>
 
                 <h3 class="panel-title schedule-title">Proposed Defense Schedule</h3>
                 <dl class="defense-schedule">
@@ -206,6 +232,7 @@
     (function () {
         var API = "/CapstoneCoordinator/CoordinatorApi/";
         var STATUS_LABELS = { "upcoming": "Upcoming", "ongoing": "Ongoing", "completed": "Completed" };
+        var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
         var DEFAULT_PERCENT = { high: 90, medium: 70, low: 40 };
 
         var overlay = document.getElementById("defenseModal");
@@ -227,7 +254,7 @@
         function fmtDate(iso) {
             if (!iso) return "\u2014";
             var p = iso.split("-");
-            return p[1] + "-" + p[2] + "-" + p[0].slice(-2);   // numeric: MM-DD-YY
+            return MONTHS[parseInt(p[1], 10) - 1] + " " + parseInt(p[2], 10) + ", " + p[0];
         }
 
         function fmtTime(t) {
@@ -310,6 +337,10 @@
             $("mSubmittedNote").textContent = d.dateSubmitted && d.dateSubmitted !== "-"
                 ? "Submitted " + d.dateSubmitted
                 : "";
+            var keywordSource = d.keywordSource === "pdf" ? "PDF" : d.keywordSource === "gemini-pdf" ? "PDF (Gemini extracted)" : d.keywordSource === "gemini-generated" ? "AI-suggested from PDF" : d.keywordSource === "submission-metadata" ? "submission metadata" : "";
+            $("mKeywordNote").textContent = d.keywords
+                ? "Panel matching terms" + (keywordSource ? " (" + keywordSource + ")" : "") + ": " + d.keywords + (d.keywordSource === "pdf-unavailable" ? " · PDF keywords could not be extracted; using submission metadata." : "")
+                : (d.keywordSource === "pdf-unavailable" ? "PDF keywords could not be extracted; panel matching uses the title and abstract." : "No manuscript keywords were found; panel matching used the title and abstract.");
             loadManuscript("/CapstoneCoordinator/CoordinatorApi/manuscript?id=" + encodeURIComponent(d.subsystem2Id || d.id || ""));
 
             var list = $("mPanelists");
@@ -414,8 +445,8 @@
         $("modalCloseBtn").addEventListener("click", closeModal);
         $("pdfPrev").addEventListener("click", function () { if (pdfPageNumber > 1) { pdfPageNumber--; renderPdfPage(); } });
         $("pdfNext").addEventListener("click", function () { if (pdfDocument && pdfPageNumber < pdfDocument.numPages) { pdfPageNumber++; renderPdfPage(); } });
-        $("pdfZoomOut").addEventListener("click", function () { pdfZoom = Math.max(.6, pdfZoom - .15); renderPdfPage(); });
-        $("pdfZoomIn").addEventListener("click", function () { pdfZoom = Math.min(2, pdfZoom + .15); renderPdfPage(); });
+        $("pdfZoomOut").addEventListener("click", function () { pdfZoom = Math.max(.5, pdfZoom / 1.2); renderPdfPage(); });
+        $("pdfZoomIn").addEventListener("click", function () { pdfZoom = Math.min(3, pdfZoom * 1.2); renderPdfPage(); });
         window.addEventListener("resize", function () { if (pdfDocument && overlay.classList.contains("open")) renderPdfPage(); });
 
         overlay.addEventListener("click", function (e) {

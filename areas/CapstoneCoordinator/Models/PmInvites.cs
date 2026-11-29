@@ -8,7 +8,7 @@ using MongoDB.Bson;
 using MongoDB.Driver;
 using Subsystem1.Data;
 using Subsystem1.Services;
-using static Subsystem1.Areas.Student.Models.StudentDb;
+using static Subsystem1.Data.StudentDb;
 
 namespace Subsystem1.Areas.CapstoneCoordinator.Models
 {

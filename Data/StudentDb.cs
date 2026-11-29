@@ -4,10 +4,9 @@ using System.Globalization;
 using System.Linq;
 using MongoDB.Bson;
 using MongoDB.Driver;
-using Subsystem1.Data;
 using AdminApi = Subsystem1.Areas.Admin.Controllers.AdminApiController;
 
-namespace Subsystem1.Areas.Student.Models
+namespace Subsystem1.Data
 {
     // ------------------------------------------------------------------
     // Collections and small helpers shared by every Student page.
@@ -46,7 +45,7 @@ namespace Subsystem1.Areas.Student.Models
         public static string Str(BsonDocument d, string name)
         {
             BsonValue v;
-            if (d.TryGetValue(name, out v) && v != null && v.IsString) return v.AsString;
+            if (d != null && d.TryGetValue(name, out v) && v != null && v.IsString) return v.AsString;
             return "";
         }
 
@@ -67,7 +66,7 @@ namespace Subsystem1.Areas.Student.Models
         public static int? Minutes(BsonDocument d, string name)
         {
             BsonValue v;
-            if (!d.TryGetValue(name, out v) || v == null) return null;
+            if (d == null || !d.TryGetValue(name, out v) || v == null || v.IsBsonNull) return null;
             if (v.IsInt32) return v.AsInt32;
             if (v.IsInt64) return (int)v.AsInt64;
             if (v.IsDouble) return (int)v.AsDouble;
