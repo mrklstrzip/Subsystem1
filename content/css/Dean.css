@@ -706,47 +706,166 @@
     font-family: 'Inter', sans-serif;
 }
 
-    .sa-table thead tr {
-        background: #223249;
+#saTable {
+    table-layout: fixed;
+}
+
+    #saTable th:nth-child(1) {
+        width: 20%;
     }
 
-    .sa-table th {
-        color: #fff;
-        font-weight: 700;
-        font-size: 12px;
-        letter-spacing: .8px;
-        padding: 16px 20px;
-        text-align: left;
-        text-transform: uppercase;
+    #saTable th:nth-child(2) {
+        width: 16%;
     }
 
-    .sa-table td {
-        padding: 18px 20px;
-        font-size: 13px;
-        text-align: left;
-        color: #475569;
-        font-weight: 500;
-        border-bottom: 1px solid #F4F5F7;
-        vertical-align: middle;
+    #saTable th:nth-child(3) {
+        width: 14%;
     }
 
-    .sa-table tbody tr:last-child td {
-        border-bottom: none;
+    #saTable th:nth-child(4) {
+        width: 9%;
     }
 
-    .sa-table th.sa-action,
-    .sa-table td.sa-action {
-        text-align: right;
+    #saTable th:nth-child(5) {
+        width: 8%;
     }
 
-    /* Defense Schedule rows open the pop-up when clicked */
-    .sa-table tbody tr.sa-row-click {
-        cursor: pointer;
+    #saTable th:nth-child(6) {
+        width: 15%;
     }
 
-        .sa-table tbody tr.sa-row-click:hover td {
-            background: #F8FAFC;
-        }
+    #saTable th:nth-child(7) {
+        width: 7%;
+    }
+
+    #saTable th:nth-child(8) {
+        width: 11%;
+    }
+
+    #saTable th:last-child,
+    #saTable td:last-child {
+        padding-right: 28px;
+        padding-left: 8px;
+    }
+
+.dean-defense-table {
+    table-layout: fixed;
+}
+
+    .dean-defense-table th.ds-manuscript-col {
+        width: 20%;
+    }
+
+    .dean-defense-table th.ds-author-col {
+        width: 16%;
+    }
+
+    .dean-defense-table th.ds-adviser-col {
+        width: 14%;
+    }
+
+    .dean-defense-table th.ds-type-col {
+        width: 9%;
+    }
+
+    .dean-defense-table th.ds-date-col {
+        width: 8%;
+    }
+
+    .dean-defense-table th.ds-time-col {
+        width: 15%;
+    }
+
+    .dean-defense-table th.ds-room-col {
+        width: 7%;
+    }
+
+    .dean-defense-table th.ds-status-col {
+        width: 11%;
+    }
+
+.defense-type-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 26px;
+    padding: 4px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #334155;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+    .defense-type-badge.redefense {
+        border-color: #ddd6fe;
+        background: #f5f3ff;
+        color: #5b21b6;
+    }
+
+.sa-table thead tr {
+    background: #223249;
+}
+
+.sa-table th {
+    color: #fff;
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: .8px;
+    padding: 16px 20px;
+    text-align: left;
+    text-transform: uppercase;
+}
+
+.sa-table td {
+    padding: 18px 20px;
+    font-size: 13px;
+    text-align: left;
+    color: #475569;
+    font-weight: 500;
+    border-bottom: 1px solid #F4F5F7;
+    vertical-align: middle;
+}
+
+.sa-table tbody td:not(:first-child),
+.sa-table tbody td:not(:first-child) * {
+    font-weight: 400;
+}
+
+.sa-table tbody td.type-cell,
+.sa-table tbody td.type-cell *,
+.sa-table tbody td.status-cell,
+.sa-table tbody td.status-cell * {
+    font-weight: 600;
+}
+
+.sa-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.sa-table th.sa-action,
+.sa-table td.sa-action {
+    text-align: right;
+}
+
+/* Defense Schedule rows open the pop-up when clicked */
+.sa-table tbody tr.sa-row-click {
+    cursor: pointer;
+}
+
+    .sa-table tbody tr.sa-row-click:hover td,
+    .sa-table tbody tr.sa-row-click:focus td,
+    .sa-table tbody tr.sa-row-click:active td {
+        background: #F5F8FB;
+    }
+
+    .sa-table tbody tr.sa-row-click:focus {
+        outline: 2px solid #7890b5;
+        outline-offset: -2px;
+    }
 
 .sa-title strong {
     display: block;
@@ -1069,25 +1188,138 @@
     margin-bottom: 12px;
 }
 
-.sa-manuscript-panel { display: flex; flex-direction: column; }
-.sa-manuscript-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
-.sa-manuscript-head h3 { margin: 0; }
-.sa-manuscript-open { color: #526f96; font-size: 11px; font-weight: 600; text-decoration: underline; }
-.sa-pdf-viewer { flex: 0 0 auto; width: 100%; min-width: 0; max-width: 100%; overflow: hidden; border: 1px solid #dce2eb; border-radius: 9px; background: #f3f5f8; }
-.sa-pdf-toolbar { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 34px; border-bottom: 1px solid #dce2eb; background: #f8fafc; color: #526071; font-size: 10px; }
-.sa-pdf-toolbar button { min-width: 25px; height: 24px; border: 1px solid #d5dce7; border-radius: 5px; background: #fff; color: #344156; cursor: pointer; font-size: 14px; line-height: 1; }
-.sa-pdf-toolbar button:disabled { cursor: default; opacity: .45; }
-.sa-pdf-canvas-wrap { display: block; flex: 0 0 230px; box-sizing: border-box; width: 100%; min-width: 0; height: 230px; min-height: 230px; overflow: auto; padding: 12px; }
-.sa-pdf-canvas-wrap canvas { display: block; flex: 0 0 auto; max-width: none; max-height: none; margin: 0 auto; box-shadow: 0 2px 8px rgba(20,35,55,.18); }
-.sa-pdf-message { margin: 70px auto; color: #758196; font-size: 11px; line-height: 1.5; }
-.sa-manuscript-panel > .sa-muted { margin-top: 6px; }
+.sa-manuscript-panel {
+    display: flex;
+    flex-direction: column;
+}
+
+.sa-manuscript-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+    .sa-manuscript-head h3 {
+        margin: 0;
+    }
+
+.sa-manuscript-open {
+    color: #526f96;
+    font-size: 11px;
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+.sa-pdf-viewer {
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    border: 1px solid #dce2eb;
+    border-radius: 9px;
+    background: #f3f5f8;
+}
+
+.sa-pdf-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 34px;
+    border-bottom: 1px solid #dce2eb;
+    background: #f8fafc;
+    color: #526071;
+    font-size: 10px;
+}
+
+    .sa-pdf-toolbar button {
+        min-width: 25px;
+        height: 24px;
+        border: 1px solid #d5dce7;
+        border-radius: 5px;
+        background: #fff;
+        color: #344156;
+        cursor: pointer;
+        font-size: 14px;
+        line-height: 1;
+    }
+
+        .sa-pdf-toolbar button:disabled {
+            cursor: default;
+            opacity: .45;
+        }
+
+.sa-pdf-canvas-wrap {
+    display: block;
+    flex: 0 0 230px;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 230px;
+    min-height: 230px;
+    overflow: auto;
+    padding: 12px;
+}
+
+    .sa-pdf-canvas-wrap canvas {
+        display: block;
+        flex: 0 0 auto;
+        max-width: none;
+        max-height: none;
+        margin: 0 auto;
+        box-shadow: 0 2px 8px rgba(20,35,55,.18);
+    }
+
+.sa-pdf-message {
+    margin: 70px auto;
+    color: #758196;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.sa-manuscript-panel > .sa-muted {
+    margin-top: 6px;
+}
 
 /* Privacy shield for the schedule approval / defense schedule detail modal. */
-.sa-modal, .sa-modal * { -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.sa-modal > * { transition: filter .12s ease; }
-.sa-modal.sa-shield > *:not(.sa-modal-head):not(.sa-modal-foot) { filter: blur(14px); pointer-events: none; }
-.sa-modal.sa-shield::after { content: "Details hidden for protection"; position: absolute; top: 45%; right: 0; left: 0; z-index: 2; color: #1b293b; font-weight: 700; text-align: center; pointer-events: none; }
-@media print { .sa-overlay { display: none !important; } }
+.sa-modal, .sa-modal * {
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
+    .sa-modal > * {
+        transition: filter .12s ease;
+    }
+
+    .sa-modal.sa-shield > *:not(.sa-modal-head):not(.sa-modal-foot) {
+        filter: blur(14px);
+        pointer-events: none;
+    }
+
+    .sa-modal.sa-shield::after {
+        content: "Details hidden for protection";
+        position: absolute;
+        top: 45%;
+        right: 0;
+        left: 0;
+        z-index: 2;
+        color: #1b293b;
+        font-weight: 700;
+        text-align: center;
+        pointer-events: none;
+    }
+
+@media print {
+    .sa-overlay {
+        display: none !important;
+    }
+}
 
 /* percentage on the left of the High / Medium / Low tag */
 .sa-match-wrap {

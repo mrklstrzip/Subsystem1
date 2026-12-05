@@ -11,6 +11,8 @@ namespace Subsystem1.Areas.Dean.Models
         public string Section { get; set; }      // e.g. "BSIT-4A"
         public string Author { get; set; }
         public string Adviser { get; set; }
+        public string Type { get; set; }
+        public string TypeClass { get { return Type == "Re-defense" ? "redefense" : "first-defense"; } }
         public DateTime Date { get; set; }
         public TimeSpan StartTime { get; set; }
         public TimeSpan EndTime { get; set; }

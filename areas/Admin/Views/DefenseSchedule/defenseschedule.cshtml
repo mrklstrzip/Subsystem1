@@ -6,7 +6,7 @@
     ViewBag.Title = "Defense Schedule";
 }
 
-<link href="@Url.Content("~/Content/css/admin/defenseschedule.css")?v=1.1" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/admin/defenseschedule.css")?v=1.7" rel="stylesheet" type="text/css" />
 
 <!-- Header Banner -->
 <div class="dashboard-header">
@@ -69,6 +69,7 @@
                 <th class="column-title manuscript-col">MANUSCRIPT</th>
                 <th class="column-title author-col">PROJECT MANAGER</th>
                 <th class="column-title adviser-col">ADVISER</th>
+                <th class="column-title defense-type-col">TYPE</th>
                 <th class="column-title date-col">DATE</th>
                 <th class="column-title time-col">TIME</th>
                 <th class="column-title room-col">ROOM</th>
@@ -85,10 +86,11 @@
                     </td>
                     <td class="author-cell">@d.Author</td>
                     <td class="adviser-cell">@d.Adviser</td>
+                    <td class="type-cell"><span class="defense-type-badge @d.TypeClass">@d.Type</span></td>
                     <td class="date-cell">@d.DateText</td>
                     <td class="time-cell">@d.TimeText</td>
                     <td class="room-cell">@d.Room</td>
-                    <td>
+                    <td class="status-cell">
                         <span class="status-badge @d.Status">@d.StatusLabel</span>
                     </td>
                 </tr>

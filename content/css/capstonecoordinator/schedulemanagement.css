@@ -287,6 +287,22 @@ body {
     vertical-align: middle;
 }
 
+.coordinator-manuscript-table tbody td:not(:first-child),
+.coordinator-manuscript-table tbody td:not(:first-child) * {
+    font-weight: 400;
+}
+
+.coordinator-manuscript-table tbody td:first-child.manuscript-title-cell {
+    font-weight: 600;
+}
+
+.coordinator-manuscript-table tbody td.type-cell,
+.coordinator-manuscript-table tbody td.type-cell *,
+.coordinator-manuscript-table tbody td.status-cell,
+.coordinator-manuscript-table tbody td.status-cell * {
+    font-weight: 600;
+}
+
 .schedule-table tr:last-child td {
     border-bottom: none;
 }

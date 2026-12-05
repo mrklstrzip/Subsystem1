@@ -6,7 +6,7 @@
 }
 
 <link href="@Url.Content("~/Content/css/capstonecoordinator/schedulemanagement.css")?v=4.6" rel="stylesheet" type="text/css" />
-<link href="@Url.Content("~/Content/css/admin/defenseschedule.css")?v=1.5" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/admin/defenseschedule.css")?v=1.9" rel="stylesheet" type="text/css" />
 
 <!-- Header Banner -->
 <div class="dashboard-header">
@@ -96,7 +96,7 @@
                         }
                     </td>
                     <td class="date-cell">@s.DateText</td>
-                    <td>
+                    <td class="status-cell">
                         <span class="status-badge @currentStatusClass">@currentStatus</span>
                     </td>
                 </tr>

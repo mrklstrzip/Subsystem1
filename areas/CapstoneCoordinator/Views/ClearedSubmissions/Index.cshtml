@@ -32,21 +32,21 @@
         @foreach (var value in programs)
         {
             <option value="@value" @(String.Equals(selectedProgram, value, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@value</option>
-}
+        }
     </select>
     <select name="status" aria-label="Status" onchange="this.form.submit()">
         <option value="">All Statuses</option>
         @foreach (var value in statuses)
         {
             <option value="@value" @(String.Equals(selectedStatus, value, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@value</option>
-}
+        }
     </select>
     <select name="adviser" aria-label="Adviser" onchange="this.form.submit()">
         <option value="">All Advisers</option>
         @foreach (var value in advisers)
         {
             <option value="@value" @(String.Equals(selectedAdviser, value, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@value</option>
-}
+        }
     </select>
     <button type="submit" class="completed-filter-search">Search</button>
     <a class="completed-archive-toggle" href="@Url.Action("Index", "ClearedSubmissions", new { area = "CapstoneCoordinator", q = query, program = selectedProgram, status = showArchived && String.Equals(selectedStatus, "Archived", StringComparison.OrdinalIgnoreCase) ? "" : selectedStatus, adviser = selectedAdviser, showArchived = !showArchived })">

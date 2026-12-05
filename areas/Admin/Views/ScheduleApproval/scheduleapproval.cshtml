@@ -7,7 +7,7 @@
     var advisers = items.Select(x => x.Adviser).Distinct().ToList();
 }
 
-<link href="@Url.Content("~/Content/css/admin/scheduleapproval.css")?v=1.3" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/admin/scheduleapproval.css")?v=2.0" rel="stylesheet" type="text/css" />
 
 <div class="dashboard-header">
     <div class="header-text">
@@ -69,7 +69,10 @@
                 <th>MANUSCRIPT</th>
                 <th>PROJECT MANAGER</th>
                 <th>ADVISER</th>
+                <th>TYPE</th>
                 <th>DATE</th>
+                <th>TIME</th>
+                <th>ROOM</th>
                 <th>STATUS</th>
             </tr>
         </thead>
@@ -80,15 +83,18 @@
                     data-program="@m.Program"
                     data-status="@m.Status"
                     data-adviser="@m.Adviser"
-                    data-search="@((m.Title + " " + m.ProjectManager + " " + m.Adviser).ToLower())">
+                    data-search="@((m.Title + " " + m.ProjectManager + " " + m.Adviser + " " + m.Type + " " + m.Time + " " + m.Room).ToLower())">
                     <td class="sa-title">
                         <strong>@m.Title</strong>
                         <span class="sa-chip chip-@m.Program.ToLower()">@m.Section</span>
                     </td>
                     <td>@m.ProjectManager</td>
                     <td>@m.Adviser</td>
+                    <td class="type-cell"><span class="defense-type-badge @m.TypeClass">@m.Type</span></td>
                     <td>@(m.HasDate ? m.Date.ToString("MM-dd-yy") : "-------")</td>
-                    <td>
+                    <td class="time-cell">@m.Time</td>
+                    <td class="room-cell">@m.Room</td>
+                    <td class="status-cell">
                         <span class="sa-status @(m.Status == "Approved" ? "st-approved" : m.Status == "Rejected" ? "st-rejected" : "st-toapprove")">@m.Status</span>
                     </td>
                 </tr>

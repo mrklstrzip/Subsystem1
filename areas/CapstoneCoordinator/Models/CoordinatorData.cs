@@ -58,6 +58,8 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
         public string Title { get; set; }
         public string Author { get; set; }
         public string Adviser { get; set; }
+        public string Type { get; set; }
+        public string TypeClass { get { return Type == "Re-defense" ? "redefense" : "first-defense"; } }
         public string Program { get; set; }
         public string Section { get; set; }
         public DateTime Date { get; set; }
@@ -335,9 +337,9 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                         Title = title,
                         Author = author,
                         Adviser = adviser,
+                        Type = revision == 2 ? "Re-defense" : "1st Defense",
                         Program = program,
                         Section = section,
-                        Type = revision == 2 ? "Re-defense" : "1st Defense",
                         SubmittedAt = submissionDate,
                         SchoolYear = Str(d, "schoolYear") != "" ? Str(d, "schoolYear")
                             : Str(d, "academicYear") != "" ? Str(d, "academicYear")
@@ -372,6 +374,7 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                         Title = title,
                         Author = author,
                         Adviser = adviser,
+                        Type = revision == 2 ? "Re-defense" : "1st Defense",
                         Program = program,
                         Section = section,
                         Date = day.Value,

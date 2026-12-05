@@ -23,7 +23,7 @@ namespace Subsystem1.Areas.Dean.Models
     internal class DeanSched
     {
         public BsonDocument Doc;
-        public string Id, Title, Program, Section, Author, Adviser, Room, Raw, SubmittedBy;
+        public string Id, Title, Type, Program, Section, Author, Adviser, Room, Raw, SubmittedBy;
         public DateTime? Day, SubmittedAt, ApprovedAt, RejectedAt;
         public string RejectReason = "";
         public int? Start, End;
@@ -67,6 +67,7 @@ namespace Subsystem1.Areas.Dean.Models
             {
                 foreach (BsonDocument t in Titles().Find(Builders<BsonDocument>.Filter.In("_id", titleOids)).ToList()) titles[DocId(t)] = t;
             }
+            var revisionNumbers = Subsystem2Manuscripts.RevisionNumbers(docs.Select(d => Str(d, "titleId")));
 
             foreach (BsonDocument d in docs)
             {
@@ -76,11 +77,22 @@ namespace Subsystem1.Areas.Dean.Models
                 string title = Pick(d, "title", t, "title");
                 if (title == "") continue;
 
+                int revision;
+                if (!int.TryParse(Str(d, "revisionNumber"), NumberStyles.Integer, CultureInfo.InvariantCulture, out revision) || revision < 1)
+                {
+                    if (!revisionNumbers.TryGetValue(Str(d, "titleId"), out revision) || revision < 1)
+                    {
+                        if (!int.TryParse(t == null ? "" : Str(t, "versionNumber"), NumberStyles.Integer, CultureInfo.InvariantCulture, out revision) || revision < 1)
+                            revision = 1;
+                    }
+                }
+
                 var s = new DeanSched
                 {
                     Doc = d,
                     Id = DocId(d),
                     Title = title,
+                    Type = revision == 2 ? "Re-defense" : "1st Defense",
                     Program = CoDb.ProgramCode(Pick(d, "program", t, "program")),
                     Section = Pick(d, "section", t, "section"),
                     Author = Pick(d, "manager", t, "projectManager"),
@@ -267,8 +279,11 @@ namespace Subsystem1.Areas.Dean.Models
                     Program = s.Program,
                     ProjectManager = s.Author,
                     Adviser = s.Adviser,
+                    Type = s.Type,
                     Date = s.Day ?? DateTime.MinValue,
                     HasDate = s.Day.HasValue,
+                    Time = TimeText(s),
+                    Room = s.Room != "" ? s.Room : "-",
                     Status = s.Approved ? "Approved" : s.Rejected ? "Rejected" : "To Approve"
                 }).ToList();
         }
@@ -479,9 +494,17 @@ namespace Subsystem1.Areas.Dean.Models
                 .OrderBy(s => s.Day.Value).ThenBy(s => s.Start.Value)
                 .Select(s => new DefenseScheduleItem
                 {
-                    Id = s.Id, Manuscript = s.Title, Section = s.Badge, Author = s.Author, Adviser = s.Adviser,
-                    Date = s.Day.Value, StartTime = TimeSpan.FromMinutes(s.Start.Value), EndTime = TimeSpan.FromMinutes(s.End.Value),
-                    Room = s.Room != "" ? s.Room : "-", Panelists = s.Panel,
+                    Id = s.Id,
+                    Manuscript = s.Title,
+                    Section = s.Badge,
+                    Author = s.Author,
+                    Adviser = s.Adviser,
+                    Type = s.Type,
+                    Date = s.Day.Value,
+                    StartTime = TimeSpan.FromMinutes(s.Start.Value),
+                    EndTime = TimeSpan.FromMinutes(s.End.Value),
+                    Room = s.Room != "" ? s.Room : "-",
+                    Panelists = s.Panel,
                     Status = s.DefenseStatus(now) == "completed" ? "Completed" : s.DefenseStatus(now) == "ongoing" ? "Ongoing" : "Upcoming"
                 }).ToList();
 
@@ -490,6 +513,7 @@ namespace Subsystem1.Areas.Dean.Models
             {
                 string k = search.Trim().ToLowerInvariant();
                 q = q.Where(x => x.Manuscript.ToLowerInvariant().Contains(k) || x.Author.ToLowerInvariant().Contains(k)
+                              || x.Type.ToLowerInvariant().Contains(k)
                               || x.Adviser.ToLowerInvariant().Contains(k) || x.Panelists.Any(p => p.ToLowerInvariant().Contains(k)));
             }
             if (!string.IsNullOrEmpty(program) && program != "All") q = q.Where(x => x.Program == program);
@@ -505,10 +529,15 @@ namespace Subsystem1.Areas.Dean.Models
             return new DefenseScheduleViewModel
             {
                 Items = filtered.Skip((currentPage - 1) * safePageSize).Take(safePageSize).ToList(),
-                Search = search, Program = program ?? "All", Status = status ?? "All", Adviser = adviser ?? "All",
+                Search = search,
+                Program = program ?? "All",
+                Status = status ?? "All",
+                Adviser = adviser ?? "All",
                 Programs = all.Select(x => x.Program).Where(x => x != "").Distinct().OrderBy(x => x).ToList(),
                 Advisers = all.Select(x => x.Adviser).Where(x => x != "").Distinct().OrderBy(x => x).ToList(),
-                Page = currentPage, PageSize = safePageSize, Total = total
+                Page = currentPage,
+                PageSize = safePageSize,
+                Total = total
             };
         }
     }
