@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Web.Mvc;
 using MongoDB.Bson;
@@ -450,7 +451,12 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Controllers
                     sent = sent,
                     skipped = skipped,
                     failed = failed,
-                    results = results
+                    results = results.Select(r => new
+                    {
+                        email = r.Email,
+                        status = r.Status,
+                        message = r.Message
+                    })
                 });
             }
             catch (Exception ex)

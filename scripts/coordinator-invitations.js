@@ -256,15 +256,20 @@
         var list = $('invResults');
         list.textContent = '';
         (res.results || []).forEach(function (r) {
-            var cls = r.status === 'sent' || r.status === 'resent' ? 'is-ok' : (r.status === 'failed' ? 'is-fail' : 'is-skip');
+            // Accept both camelCase API fields and the PascalCase shape returned
+            // by older builds of ASP.NET's JavaScriptSerializer.
+            var resultStatus = r.status || r.Status || 'skipped';
+            var resultEmail = r.email || r.Email || '(email unavailable)';
+            var resultMessage = r.message || r.Message || 'No reason was provided by the server.';
+            var cls = resultStatus === 'sent' || resultStatus === 'resent' ? 'is-ok' : (resultStatus === 'failed' ? 'is-fail' : 'is-skip');
             var icon = cls === 'is-ok' ? 'fa-circle-check' : (cls === 'is-fail' ? 'fa-circle-xmark' : 'fa-circle-minus');
             var li = el('li', cls);
             var ic = el('span', 'inv-r-icon');
             var i = el('i', 'fa-solid ' + icon);
             ic.appendChild(i);
             var text = el('div');
-            text.appendChild(el('span', 'inv-r-mail', r.email));
-            text.appendChild(el('span', 'inv-r-msg', r.message));
+            text.appendChild(el('span', 'inv-r-mail', resultEmail));
+            text.appendChild(el('span', 'inv-r-msg', resultMessage));
             li.appendChild(ic);
             li.appendChild(text);
             list.appendChild(li);
