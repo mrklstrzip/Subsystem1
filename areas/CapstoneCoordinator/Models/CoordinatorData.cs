@@ -17,6 +17,8 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
         public string ProjectManagerId { get; set; }
         public string ManuscriptRecordId { get; set; }
         public string Adviser { get; set; }
+        public string Room { get; set; }
+        public string Time { get; set; }
         public string Program { get; set; }
         public string Section { get; set; }
         public string Type { get; set; }
@@ -337,6 +339,10 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                         Title = title,
                         Author = author,
                         Adviser = adviser,
+                        Room = Str(d, "roomName") != "" ? Str(d, "roomName") : "-",
+                        Time = Minutes(d, "start").HasValue && Minutes(d, "end").HasValue
+                            ? CoDb.FmtCompact(Minutes(d, "start").Value) + " - " + CoDb.FmtCompact(Minutes(d, "end").Value)
+                            : "-",
                         Type = revision == 2 ? "Re-defense" : "1st Defense",
                         Program = program,
                         Section = section,

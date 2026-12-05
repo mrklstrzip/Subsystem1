@@ -140,7 +140,116 @@ body {
 .dashboard-table {
     width: 100%;
     border-collapse: collapse;
+    table-layout: fixed;
 }
+
+.dashboard-table-card {
+    overflow-x: auto;
+}
+
+    .dashboard-table-card .section-title {
+        color: #223249;
+        font-size: 16px;
+        font-weight: 700;
+        text-transform: uppercase;
+    }
+
+    .dashboard-table-card .view-all-link {
+        color: #3b82f6;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .dashboard-table-card .dashboard-table {
+        min-width: 650px;
+    }
+
+        .dashboard-table-card .dashboard-table th {
+            padding: 0 7px 10px;
+            border-bottom: 1px solid #EDEDED;
+            color: #2C3F56;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: .35px;
+            text-align: left;
+            white-space: nowrap;
+        }
+
+            .dashboard-table-card .dashboard-table th:first-child {
+                width: 34%;
+                padding-left: 0;
+            }
+
+            .dashboard-table-card .dashboard-table th:nth-child(2) {
+                width: 18%;
+            }
+
+            .dashboard-table-card .dashboard-table th:nth-child(3) {
+                width: 16%;
+            }
+
+            .dashboard-table-card .dashboard-table th:nth-child(4) {
+                width: 10%;
+            }
+
+            .dashboard-table-card .dashboard-table th:nth-child(5) {
+                width: 11%;
+            }
+
+            .dashboard-table-card .dashboard-table th:nth-child(6) {
+                width: 11%;
+            }
+
+        .dashboard-table-card .dashboard-table td {
+            padding: 12px 7px;
+            border-bottom: 1px solid #F0F2F5;
+            color: #2D3748;
+            font-size: 11px;
+            overflow-wrap: anywhere;
+            vertical-align: middle;
+        }
+
+            .dashboard-table-card .dashboard-table td:first-child {
+                padding-left: 0;
+            }
+
+        .dashboard-table-card .dashboard-table tr:last-child td {
+            border-bottom: 0;
+        }
+
+    .dashboard-table-card .dashboard-manuscript strong {
+        display: block;
+        color: #172A43;
+        font-size: 11px;
+        line-height: 1.35;
+    }
+
+    .dashboard-table-card .dashboard-manuscript small {
+        display: inline-block;
+        margin-top: 4px;
+        color: #536273;
+        font-size: 9px;
+    }
+
+    .dashboard-table-card .dashboard-table tbody tr.dashboard-clickable-row {
+        cursor: pointer;
+        transition: background-color .14s ease;
+    }
+
+        .dashboard-table-card .dashboard-table tbody tr.dashboard-clickable-row:hover {
+            background: #F4F7FA;
+        }
+
+        .dashboard-table-card .dashboard-table tbody tr.dashboard-clickable-row:focus-visible {
+            outline: 2px solid #246a86;
+            outline-offset: -2px;
+        }
+
+    .dashboard-table-card .dashboard-empty {
+        padding: 24px 8px !important;
+        color: #64748b !important;
+        text-align: center;
+    }
 
 .upcoming-defenses-table td {
     overflow-wrap: anywhere;
@@ -326,6 +435,14 @@ body {
 .recent-activities-card .time-col {
     width: 30%;
     white-space: nowrap;
+}
+
+.recent-activities-header .section-title {
+    margin: 0;
+    color: #7a7f9a;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: .03em;
 }
 
 /* Recent activity table follows the Admin dashboard's two-column layout (without icons). */

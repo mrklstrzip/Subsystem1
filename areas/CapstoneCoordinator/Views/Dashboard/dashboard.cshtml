@@ -6,7 +6,7 @@
 }
 
 <link href="@Url.Content("~/Content/css/capstonecoordinator/schedulemanagement.css")?v=4.6" rel="stylesheet" type="text/css" />
-<link href="@Url.Content("~/Content/css/capstonecoordinator/dashboard.css")?v=2.3" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/capstonecoordinator/dashboard.css")?v=2.5" rel="stylesheet" type="text/css" />
 
 <!-- Header Banner -->
 <div class="dashboard-header">
@@ -25,35 +25,39 @@
     <div class="dashboard-left-column">
 
         <!-- To Submit Section -->
-        <div class="dashboard-card">
+        <div class="dashboard-card dashboard-table-card">
             <div class="card-header-flex">
                 <h3 class="section-title">To Submit</h3>
                 <a href="@Url.Action("schedulemanagement", "ScheduleManagement")" class="view-all-link">View All</a>
             </div>
-            <table class="dashboard-table">
+            <table class="dashboard-table to-submit-table">
                 <thead>
                     <tr>
-                        <th class="column-title manuscript-col">MANUSCRIPT</th>
-                        <th class="column-title date-col">DATE</th>
-                        <th class="column-title action-col">ACTION</th>
+                        <th>MANUSCRIPT</th>
+                        <th>PROJECT MANAGER</th>
+                        <th>ADVISER</th>
+                        <th>ROOM</th>
+                        <th>DATE</th>
+                        <th>TIME</th>
                     </tr>
                 </thead>
                 <tbody>
                     @if (!Model.Schedules.Any(s => s.Status == "to-submit"))
                     {
-                        <tr class="empty-row"><td colspan="3">Nothing to submit right now.</td></tr>
+                        <tr class="empty-row"><td colspan="6" class="dashboard-empty">No records to show.</td></tr>
                     }
                     @foreach (var s in Model.Schedules.Where(x => x.Status == "to-submit").Take(3))
                     {
-                        <tr>
-                            <td>
-                                <div class="manuscript-title-text">@s.Title</div>
-                                <span class="program-badge @s.BadgeClass">@s.Badge</span>
+                        <tr class="dashboard-clickable-row" data-id="@s.Id" tabindex="0" role="button" aria-label="Open schedule for @s.Title">
+                            <td class="dashboard-manuscript">
+                                <strong>@s.Title</strong>
+                                <small>@s.Badge</small>
                             </td>
-                            <td class="date-cell">@(s.Date.HasValue ? s.Date.Value.ToString("MM-dd-yy", System.Globalization.CultureInfo.InvariantCulture) : "-")</td>
-                            <td class="action-cell">
-                                <button type="button" class="btn-view" data-id="@s.Id">View</button>
-                            </td>
+                            <td>@(String.IsNullOrWhiteSpace(s.Author) ? "-" : s.Author)</td>
+                            <td>@(String.IsNullOrWhiteSpace(s.Adviser) ? "-" : s.Adviser)</td>
+                            <td>@(String.IsNullOrWhiteSpace(s.Room) ? "-" : s.Room)</td>
+                            <td>@(s.Date.HasValue ? s.Date.Value.ToString("MM-dd-yy", System.Globalization.CultureInfo.InvariantCulture) : "-")</td>
+                            <td>@(String.IsNullOrWhiteSpace(s.Time) ? "-" : s.Time)</td>
                         </tr>
                     }
                 </tbody>
@@ -61,37 +65,39 @@
         </div>
 
         <!-- Upcoming Defenses Section -->
-        <div class="dashboard-card">
+        <div class="dashboard-card dashboard-table-card">
             <div class="card-header-flex">
                 <h3 class="section-title">Upcoming Defenses</h3>
                 <a href="@Url.Action("defenseschedule", "DefenseSchedule")" class="view-all-link">View All</a>
             </div>
-            <table class="dashboard-table">
+            <table class="dashboard-table upcoming-defenses-table">
                 <thead>
                     <tr>
-                        <th class="column-title manuscript-col">MANUSCRIPT</th>
-                        <th class="column-title date-col">DATE</th>
-                        <th class="column-title time-col">TIME</th>
-                        <th class="column-title action-col">ACTION</th>
+                        <th>MANUSCRIPT</th>
+                        <th>PROJECT MANAGER</th>
+                        <th>ADVISER</th>
+                        <th>ROOM</th>
+                        <th>DATE</th>
+                        <th>TIME</th>
                     </tr>
                 </thead>
                 <tbody>
                     @if (!Model.Upcoming.Any())
                     {
-                        <tr class="empty-row"><td colspan="4">No upcoming defenses yet.</td></tr>
+                        <tr class="empty-row"><td colspan="6" class="dashboard-empty">No records to show.</td></tr>
                     }
                     @foreach (var d in Model.Upcoming.Take(3))
                     {
-                        <tr>
-                            <td>
-                                <div class="manuscript-title-text">@d.Title</div>
-                                <span class="program-badge @d.BadgeClass">@d.Badge</span>
+                        <tr class="dashboard-clickable-row" data-id="@d.Id" data-status="@d.Status" tabindex="0" role="button" aria-label="Open defense schedule for @d.Title">
+                            <td class="dashboard-manuscript">
+                                <strong>@d.Title</strong>
+                                <small>@d.Badge</small>
                             </td>
-                            <td class="date-cell">@d.ShortDate</td>
-                            <td class="time-cell">@d.ShortTime</td>
-                            <td class="action-cell">
-                                <button type="button" class="btn-view" data-id="@d.Id" data-status="@d.Status">View</button>
-                            </td>
+                            <td>@(String.IsNullOrWhiteSpace(d.Author) ? "-" : d.Author)</td>
+                            <td>@(String.IsNullOrWhiteSpace(d.Adviser) ? "-" : d.Adviser)</td>
+                            <td>@(String.IsNullOrWhiteSpace(d.Room) ? "-" : d.Room)</td>
+                            <td>@d.DateText</td>
+                            <td>@d.TimeText</td>
                         </tr>
                     }
                 </tbody>
@@ -105,39 +111,42 @@
 
         <!-- Metric Cards Row -->
         <div class="metrics-row">
-            <div class="metric-card total-defense-card">
+            <a class="metric-card total-defense-card dashboard-metric-link" href="@Url.Action("defenseschedule", "DefenseSchedule")" aria-label="View Defense Schedule">
                 <div class="metric-title">TOTAL DEFENSES</div>
                 <div class="metric-value">@Model.TotalDefenses</div>
                 <div class="metric-subtitle">Across all buildings</div>
                 <div class="metric-icon"><i class="fa-solid fa-door-open"></i></div>
-            </div>
-            <div class="metric-card under-review-card">
+            </a>
+            <a class="metric-card under-review-card dashboard-metric-link" href="@Url.Action("conflictresult", "ConflictResult")" aria-label="View Under Review">
                 <div class="metric-title">UNDER REVIEW</div>
                 <div class="metric-value">@Model.UnderReview</div>
                 <div class="metric-subtitle">Across all buildings</div>
                 <div class="metric-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
-            </div>
+            </a>
         </div>
 
         <!-- Recent Activities Section -->
         <div class="dashboard-card recent-activities-card">
-            <h3 class="section-title">RECENT ACTIVITIES</h3>
-            <table class="dashboard-table">
+            <div class="card-header-flex recent-activities-header">
+                <h3 class="section-title">RECENT ACTIVITIES</h3>
+            </div>
+            <table id="coordinatorRecentActivitiesTable" class="dashboard-table activity-table dashboard-recent-activity">
+                <colgroup><col class="recent-date-column" style="width:120px" /><col /></colgroup>
                 <thead>
                     <tr>
-                        <th class="column-title time-col">TIME</th>
-                        <th class="column-title activity-col">ACTIVITY</th>
+                        <th>DATE</th>
+                        <th>ACTIVITY</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (var a in Model.Recent)
                     {
                         <tr>
-                            <td class="time-col">@a.At.ToString("MM-dd-yy | h:mm tt", System.Globalization.CultureInfo.InvariantCulture)</td>
-                            <td class="activity-col">@a.Text</td>
+                            <td class="recent-date-cell"><span class="recent-date-main">@a.At.ToString("MM-dd-yyyy", System.Globalization.CultureInfo.InvariantCulture)</span><span class="recent-date-time">@a.At.ToString("h:mm tt", System.Globalization.CultureInfo.InvariantCulture)</span></td>
+                            <td class="recent-activity-text">@a.Text</td>
                         </tr>
                     }
-                    @for (int k = Model.Recent.Count; k < 3; k++)
+                    @for (int k = Model.Recent.Count; k < 4; k++)
                     {
                         <tr class="empty-row"><td colspan="2"></td></tr>
                     }
@@ -156,8 +165,15 @@
 <script>
     (function () {
         document.addEventListener("click", function (e) {
-            var btn = e.target.closest ? e.target.closest(".btn-view") : null;
-            if (btn && window.CCSchedule) CCSchedule.open(btn.getAttribute("data-id"), btn.getAttribute("data-status") || "");
+            var row = e.target.closest ? e.target.closest("tr.dashboard-clickable-row[data-id]") : null;
+            if (row && window.CCSchedule) CCSchedule.open(row.getAttribute("data-id"), row.getAttribute("data-status") || "");
         });
-    })();   
+        document.addEventListener("keydown", function (e) {
+            var row = e.target.closest ? e.target.closest("tr.dashboard-clickable-row[data-id]") : null;
+            if (row && (e.key === "Enter" || e.key === " ")) {
+                e.preventDefault();
+                if (window.CCSchedule) CCSchedule.open(row.getAttribute("data-id"), row.getAttribute("data-status") || "");
+            }
+        });
+    })();
 </script>
