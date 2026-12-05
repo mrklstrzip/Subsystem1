@@ -79,10 +79,9 @@
 }
 else
 {
-    <div class="recent-pager" id="recentPager" hidden>
-        <button type="button" class="recent-pager-btn" id="recentPrev" aria-label="Newer screenings"><i class="fa fa-chevron-left"></i></button>
-        <span class="recent-pager-text" id="recentPagerText"></span>
-        <button type="button" class="recent-pager-btn" id="recentNext" aria-label="Older screenings"><i class="fa fa-chevron-right"></i></button>
+    <div class="schedule-pagination" id="recentPager" aria-label="Recent screening pages" hidden>
+        <span class="schedule-pagination-summary" id="recentPagerText" aria-live="polite"></span>
+        <div class="schedule-pagination-controls" id="recentPagerControls"></div>
     </div>
-    <script src="@Url.Content("~/Scripts/recent-pager.js")?v=1.1"></script>
+    <script src="@Url.Content("~/Scripts/recent-pager.js")?v=1.2"></script>
 }
