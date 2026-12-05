@@ -20,8 +20,8 @@
         items.forEach(function (el, i) { el.hidden = i < from || i >= to; });
         pager.hidden = pages <= 1;
         label.textContent = (from + 1) + '\u2013' + to + ' of ' + items.length;
-        prevBtn.disabled = page === 0;
-        nextBtn.disabled = page >= pages - 1;
+        prevBtn.hidden = page === 0;
+        nextBtn.hidden = page >= pages - 1;
     }
 
     prevBtn.addEventListener('click', function () {

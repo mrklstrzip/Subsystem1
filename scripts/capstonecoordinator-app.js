@@ -16,7 +16,7 @@
             tableId: 'scheduleTable',
             emptyText: 'No schedules found',
             pageSize: 8,
-            filters: { section: true, status: ['Submitted', 'Not submitted', 'Not sent to Dean', 'Submitted to Dean', 'Under Review'], adviser: true }
+            filters: { section: true, status: ['Not Sent to Dean', 'Submitted to Dean', 'Not submitted', 'Under Review'], adviser: true }
         },
         {
             tableId: 'conflictTable',
@@ -24,8 +24,28 @@
             filters: { status: ['Resolved', 'In Progress'] }
         },
         {
+            tableId: 'assessmentCasesTable',
+            emptyText: 'No assessment cases yet. Save one from a screening result.',
+            pageSize: 8,
+            paginationLabel: 'cases',
+            filters: { status: ['Reviewing', 'Approved', 'Revision Required', 'Rejected'] }
+        },
+        {
+            tableId: 'auditTable',
+            emptyText: 'No audit events have been recorded yet',
+            pageSize: 8,
+            paginationLabel: 'events',
+            searchInputId: 'auditSearch',
+            filters: {}
+        },
+        {
             tableId: 'defenseScheduleTable',
             emptyText: 'No defense schedules found',
+            pageSize: 8,
+            paginationId: 'defensePagination',
+            paginationSummaryId: 'defensePaginationSummary',
+            paginationControlsId: 'defensePaginationControls',
+            paginationLabel: 'schedules',
             filters: { program: true, status: ['Upcoming', 'Ongoing', 'Completed'], adviser: true }
         }
     ];
@@ -56,7 +76,7 @@
         var text = [];
         var cells = row.querySelectorAll('td');
         for (var i = 0; i < cells.length; i++) {
-            if (!cells[i].classList.contains('action-cell')) text.push(cells[i].textContent);   // skip "View" buttons
+            if (!cells[i].classList.contains('action-cell')) text.push(cells[i].textContent);
         }
 
         return {
@@ -151,11 +171,11 @@
         if (!table || !table.tBodies.length) return;
 
         var tbody = table.tBodies[0];
-        var searchInput = $('searchInput');
+        var searchInput = $(cfg.searchInputId || 'searchInput');
         var state = { search: '', program: 'all', section: 'all', status: 'all', adviser: 'all', page: 1 };
-        var pagination = cfg.pageSize ? $('schedulePagination') : null;
-        var paginationSummary = $('schedulePaginationSummary');
-        var paginationControls = $('schedulePaginationControls');
+        var pagination = cfg.pageSize ? $(cfg.paginationId || 'schedulePagination') : null;
+        var paginationSummary = $(cfg.paginationSummaryId || 'schedulePaginationSummary');
+        var paginationControls = $(cfg.paginationControlsId || 'schedulePaginationControls');
 
         // "No results" row (kept in the tbody, toggled with the hidden attribute)
         var cols = table.tHead ? table.tHead.rows[0].cells.length : 1;
@@ -196,7 +216,7 @@
             if (pagination && paginationSummary && paginationControls) {
                 var from = matchingRows.length ? firstIndex + 1 : 0;
                 var to = Math.min(lastIndex, matchingRows.length);
-                paginationSummary.textContent = 'Showing ' + from + '-' + to + ' of ' + matchingRows.length + ' titles';
+                paginationSummary.textContent = 'Showing ' + from + '-' + to + ' of ' + matchingRows.length + ' ' + (cfg.paginationLabel || 'titles');
                 renderPagination(totalPages);
             }
         }
@@ -214,11 +234,11 @@
                 button.setAttribute('data-page', page);
                 paginationControls.appendChild(button);
             }
-            addButton('Previous', Math.max(1, state.page - 1), false, state.page <= 1);
+            if (state.page > 1) addButton('Previous', state.page - 1, false, false);
             var start = Math.max(1, state.page - 2);
             var end = Math.min(totalPages, state.page + 2);
             for (var page = start; page <= end; page++) addButton(String(page), page, page === state.page, false);
-            addButton('Next', Math.min(totalPages, state.page + 1), false, state.page >= totalPages);
+            if (state.page < totalPages) addButton('Next', state.page + 1, false, false);
         }
 
         if (paginationControls) paginationControls.addEventListener('click', function (event) {

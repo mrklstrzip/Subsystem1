@@ -76,13 +76,12 @@
                 <th>ADVISER</th>
                 <th>DATE</th>
                 <th>STATUS</th>
-                <th class="sa-action">ACTION</th>
             </tr>
         </thead>
         <tbody>
             @foreach (var m in items)
             {
-                <tr data-id="@m.Id"
+                <tr class="sa-row-click" tabindex="0" role="button" aria-label="View schedule details for @m.Title" data-sa-open data-id="@m.Id"
                     data-sy="@(m.HasDate ? Subsystem1.Data.SchoolYear.Of(m.Date) : "")"
                     data-program="@m.Program"
                     data-status="@m.Status"
@@ -101,7 +100,6 @@
                     <td>
                         <span class="sa-status @(m.Status == "Approved" ? "st-approved" : m.Status == "Rejected" ? "st-rejected" : "st-toapprove")">@m.Status</span>
                     </td>
-                    <td class="sa-action"><button type="button" class="sa-btn-view" data-sa-open data-id="@m.Id">View</button></td>
                 </tr>
             }
         </tbody>
@@ -110,6 +108,11 @@
 </div>
 
 
+<footer class="schedule-pagination" id="saPagination" aria-label="Schedule approval pages">
+    <span class="schedule-pagination-summary" id="saPaginationSummary" aria-live="polite"></span>
+    <div class="schedule-pagination-controls" id="saPaginationControls"></div>
+</footer>
+
 @Html.Partial("_ScheduleApprovalModal")
-<script src="@Url.Content("~/Scripts/DeanSchedApproval.js")?v=1.6"></script>
+<script src="@Url.Content("~/Scripts/DeanSchedApproval.js")?v=2.0"></script>
 <script src="@Url.Content("~/Scripts/dean-select.js")?v=1.0"></script>

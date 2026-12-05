@@ -22,19 +22,23 @@
         </div>
         <div class="sa-filter">
             <label>Program</label><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i>
-            <select name="program" onchange="this.form.submit()"><option value="">All</option>@foreach (var entry in Model.Programs) { <option value="@entry.Key" @(String.Equals(Model.Program, entry.Key, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@entry.Key</option> }</select>
+            <select name="program" onchange="this.form.submit()"><option value="">All</option>@foreach (var entry in Model.Programs)
+            {<option value="@entry.Key" @(String.Equals(Model.Program, entry.Key, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@entry.Key</option>}</select>
         </div>
         <div class="sa-filter">
             <label>Status</label><i class="fa-solid fa-sliders" aria-hidden="true"></i>
-            <select name="status" onchange="this.form.submit()"><option value="">All</option>@foreach (var state in new[] { "Submitted", "Validated", "Disseminated", "Filed", "Returned", "Revision Required" }) { <option value="@state" @(String.Equals(Model.Status, state, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@state</option> }</select>
+            <select name="status" onchange="this.form.submit()"><option value="">All</option>@foreach (var state in new[] { "Submitted", "Validated", "Disseminated", "Filed", "Returned", "Revision Required" })
+            {<option value="@state" @(String.Equals(Model.Status, state, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@state</option>}</select>
         </div>
         <div class="sa-filter">
             <label>Adviser</label><i class="fa-solid fa-chalkboard-user" aria-hidden="true"></i>
-            <select name="adviser" onchange="this.form.submit()"><option value="">All</option>@foreach (var adviserName in Model.Advisers) { <option value="@adviserName" @(String.Equals(Model.Adviser, adviserName, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@adviserName</option> }</select>
+            <select name="adviser" onchange="this.form.submit()"><option value="">All</option>@foreach (var adviserName in Model.Advisers)
+            {<option value="@adviserName" @(String.Equals(Model.Adviser, adviserName, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@adviserName</option>}</select>
         </div>
         <div class="sa-filter">
             <label>Batch (Academic Year)</label><i class="fa-solid fa-calendar-days" aria-hidden="true"></i>
-            <select name="batch" onchange="this.form.submit()"><option value="">All Batches</option>@foreach (var year in Model.Batches) { <option value="@year" @(Model.Batch == year ? "selected" : "")>@year</option> }</select>
+            <select name="batch" onchange="this.form.submit()"><option value="">All Batches</option>@foreach (var year in Model.Batches)
+            {<option value="@year" @(Model.Batch == year ? "selected" : "")>@year</option>}</select>
         </div>
         <div class="sa-filter">
             <label>Sort By</label><i class="fa-solid fa-arrow-down-wide-short" aria-hidden="true"></i>
@@ -65,20 +69,28 @@
                             <td><a class="dean-submission-view" href="@Url.Action("ViewRecord", "Oversight", new { area = "Dean", id = record.Id })">View</a></td>
                         </tr>
                     }
-                    @if (Model.Records.Count == 0) { <tr><td colspan="7" class="dean-submission-empty">No records match these filters.</td></tr> }
+                    @if (Model.Records.Count == 0)
+                    {
+                        <tr><td colspan="7" class="dean-submission-empty">No records match these filters.</td></tr>
+}
                 </tbody>
             </table>
         </div>
-        <footer class="dean-submission-pagination">
-            <span>Showing @firstRow-@lastRow of @Model.Total</span>
-            <div class="dean-submission-pages">
-                @if (Model.PageNumber > 1) { <a href="@Url.Action("Records", "Oversight", new { area = "Dean", q = Model.Query, program = Model.Program, status = Model.Status, adviser = Model.Adviser, batch = Model.Batch, sortBy = Model.SortBy, page = Model.PageNumber - 1, pageSize = Model.PageSize })">‹ Previous</a> } else { <span class="disabled">‹ Previous</span> }
-                <strong>@Model.PageNumber</strong>
-                @if (Model.PageNumber < pageCount) { <a href="@Url.Action("Records", "Oversight", new { area = "Dean", q = Model.Query, program = Model.Program, status = Model.Status, adviser = Model.Adviser, batch = Model.Batch, sortBy = Model.SortBy, page = Model.PageNumber + 1, pageSize = Model.PageSize })">Next ›</a> } else { <span class="disabled">Next ›</span> }
+        <footer class="schedule-pagination">
+            <span class="schedule-pagination-summary">Showing @firstRow-@lastRow of @Model.Total</span>
+            <div class="dean-submission-pagination-actions">
+                <div class="schedule-pagination-controls">
+                    @if (Model.PageNumber > 1)
+                    {<a class="schedule-page-link" href="@Url.Action("Records", "Oversight", new { area = "Dean", q = Model.Query, program = Model.Program, status = Model.Status, adviser = Model.Adviser, batch = Model.Batch, sortBy = Model.SortBy, page = Model.PageNumber - 1, pageSize = Model.PageSize })">‹ Previous</a>}
+                    <strong class="schedule-page-link active" aria-current="page">@Model.PageNumber</strong>
+                    @if (Model.PageNumber < pageCount)
+                    {<a class="schedule-page-link" href="@Url.Action("Records", "Oversight", new { area = "Dean", q = Model.Query, program = Model.Program, status = Model.Status, adviser = Model.Adviser, batch = Model.Batch, sortBy = Model.SortBy, page = Model.PageNumber + 1, pageSize = Model.PageSize })">Next ›</a>}
+                </div>
+                <label>
+                    Rows per Page
+                    <select aria-label="Rows per page" onchange="var u=new URL(window.location.href);u.searchParams.set('pageSize',this.value);u.searchParams.set('page','1');window.location.href=u.toString();"><option value="10" @(Model.PageSize == 10 ? "selected" : "")>10</option><option value="25" @(Model.PageSize == 25 ? "selected" : "")>25</option><option value="50" @(Model.PageSize == 50 ? "selected" : "")>50</option></select>
+                </label>
             </div>
-            <label>Rows per Page
-                <select aria-label="Rows per page" onchange="var u=new URL(window.location.href);u.searchParams.set('pageSize',this.value);u.searchParams.set('page','1');window.location.href=u.toString();"><option value="10" @(Model.PageSize == 10 ? "selected" : "")>10</option><option value="25" @(Model.PageSize == 25 ? "selected" : "")>25</option><option value="50" @(Model.PageSize == 50 ? "selected" : "")>50</option></select>
-            </label>
         </footer>
     </section>
 </section>

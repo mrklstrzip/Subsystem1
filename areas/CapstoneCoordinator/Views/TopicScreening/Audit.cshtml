@@ -4,7 +4,7 @@
     var events = ViewBag.Events as System.Collections.Generic.List<MongoDB.Bson.BsonDocument>;
 }
 
-<link href="@Url.Content("~/Content/css/capstonecoordinator/audit.css")?v=3.6" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/capstonecoordinator/audit.css")?v=3.8" rel="stylesheet" type="text/css" />
 
 
 <div class="os-header">
@@ -13,8 +13,18 @@
     <i class="fa fa-clock-rotate-left os-bg-icon"></i>
 </div>
 
+<div class="audit-search-card">
+    <div class="audit-search-container">
+        <div class="audit-search">
+            <i class="fa fa-search" aria-hidden="true"></i>
+            <input type="text" id="auditSearch" placeholder="Search audit history" aria-label="Search audit history" />
+        </div>
+    </div>
+    <div class="filter-wrapper audit-filter-wrapper"></div>
+</div>
+
 <div class="audit-management-card">
-    <table class="audit-table">
+    <table class="audit-table" id="auditTable">
         <thead>
             <tr>
                 <th class="column-title">When</th>
@@ -38,10 +48,11 @@
                     </tr>
                 }
             }
-            else
-            {
-                <tr><td colspan="5" class="audit-empty">No audit events have been recorded yet.</td></tr>
-            }
         </tbody>
     </table>
 </div>
+<div class="schedule-pagination" id="schedulePagination" aria-label="Audit history pages">
+    <span class="schedule-pagination-summary" id="schedulePaginationSummary" aria-live="polite"></span>
+    <div class="schedule-pagination-controls" id="schedulePaginationControls"></div>
+</div>
+<script src="@Url.Content("~/Scripts/capstonecoordinator-app.js")?v=2.11"></script>

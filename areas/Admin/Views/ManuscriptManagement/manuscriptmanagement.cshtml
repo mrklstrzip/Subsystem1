@@ -6,7 +6,7 @@
 }
 
 <link href="@Url.Content("~/Content/css/capstonecoordinator/schedulemanagement.css")?v=4.6" rel="stylesheet" type="text/css" />
-<link href="@Url.Content("~/Content/css/admin/defenseschedule.css")?v=1.1" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/admin/defenseschedule.css")?v=1.5" rel="stylesheet" type="text/css" />
 
 <!-- Header Banner -->
 <div class="dashboard-header">
@@ -71,14 +71,16 @@
                 <th class="column-title adviser-col">ADVISER</th>
                 <th class="column-title type-col">TYPE</th>
                 <th class="column-title date-col">DATE</th>
-                <th class="column-title manuscript-status-col">MANUSCRIPT STATUS</th>
-                <th class="column-title dean-status-col">DEAN STATUS</th>
+                <th class="column-title management-status-col">STATUS</th>
             </tr>
         </thead>
         <tbody>
             @foreach (var s in Model.Schedules)
             {
-                <tr @(s.Id.StartsWith("roster-", StringComparison.OrdinalIgnoreCase) ? "" : " class=\"clickable-row\" tabindex=\"0\"") data-id="@s.Id" data-sy="@s.SchoolYear" data-program="@s.Program" data-section="@s.Section" data-manuscript-status="@(!String.IsNullOrWhiteSpace(s.Title) ? "Submitted" : "Not submitted")" data-dean-status="@s.StatusLabel">
+                var currentStatus = String.IsNullOrWhiteSpace(s.Title) ? "Not submitted" : s.Status == "to-submit" ? "Not Sent to Dean" : s.StatusLabel;
+                var currentStatusClass = String.IsNullOrWhiteSpace(s.Title) ? "not-submitted" : s.Status;
+                var isRosterRow = s.Id.StartsWith("roster-", StringComparison.OrdinalIgnoreCase);
+                <tr class="clickable-row" tabindex="0" role="button" aria-label="View manuscript details for @s.Title" data-id="@s.Id" data-roster="@isRosterRow.ToString().ToLowerInvariant()" data-title="@s.Title" data-author="@s.Author" data-program="@s.Program" data-adviser="@s.Adviser" data-sy="@s.SchoolYear" data-section="@s.Section" data-dean-status="@currentStatus">
                     <td class="manuscript-title-cell">@s.Title</td>
                     <td class="author-cell"><div class="manuscript-title-text">@s.Author</div></td>
                     <td class="section-cell">@s.Section</td>
@@ -95,17 +97,7 @@
                     </td>
                     <td class="date-cell">@s.DateText</td>
                     <td>
-                        <span class="status-badge @(!String.IsNullOrWhiteSpace(s.Title) ? "submitted" : "not-submitted")">@(!String.IsNullOrWhiteSpace(s.Title) ? "Submitted" : "Not submitted")</span>
-                    </td>
-                    <td>
-                        @if (s.Status == "")
-                        {
-                            <span class="status-empty">—</span>
-                        }
-                        else
-                        {
-                            <span class="status-badge @s.Status">@s.StatusLabel</span>
-                        }
+                        <span class="status-badge @currentStatusClass">@currentStatus</span>
                     </td>
                 </tr>
             }
@@ -222,7 +214,7 @@
     </div>
 </div>
 
-<script src="@Url.Content("~/Scripts/capstonecoordinator-app.js")?v=2.5"></script>
+<script src="@Url.Content("~/Scripts/capstonecoordinator-app.js")?v=2.11"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
     (function () {
@@ -326,11 +318,11 @@
             $("mAdviser").textContent = d.adviser;
 
             var badge = $("mStatus");
-            var rowBadge = row.querySelector("td:nth-child(8) .status-badge");
+            var rowBadge = row.querySelector("td:last-child .status-badge");
             badge.className = rowBadge ? rowBadge.className : "status-badge";
             badge.textContent = rowBadge ? rowBadge.textContent : "\u2014";
 
-            $("mSubmittedNote").textContent = d.dateSubmitted && d.dateSubmitted !== "-"
+            $("mSubmittedNote").textContent = d.dateSubmitted && d.dateSubmitted !== "-" && d.dateSubmitted !== "\u2014"
                 ? "Submitted " + d.dateSubmitted
                 : "";
             loadManuscript("/Admin/AdminApi/defenseManuscript?id=" + encodeURIComponent(d.subsystem2Id || d.id || ""));
@@ -373,7 +365,7 @@
                 list.appendChild(r);
             });
 
-            $("mTime").textContent = fmtTime(d.start) + " - " + fmtTime(d.end);
+            $("mTime").textContent = d.start && d.end ? fmtTime(d.start) + " - " + fmtTime(d.end) : "\u2014";
             $("mDate").textContent = fmtDate(d.date);
             $("mBuilding").textContent = d.building || "\u2014";
             $("mRoom").textContent = d.room || "\u2014";
@@ -385,6 +377,23 @@
 
         function openModal(row) {
             if (busy) return;
+            if (row.getAttribute("data-roster") === "true") {
+                show(row, {
+                    title: row.getAttribute("data-title") || "Manuscript details",
+                    dateSubmitted: "\u2014",
+                    student: row.getAttribute("data-author") || "\u2014",
+                    program: row.getAttribute("data-program") || "\u2014",
+                    adviser: row.getAttribute("data-adviser") || "\u2014",
+                    subsystem2Id: "",
+                    panelists: [],
+                    start: "",
+                    end: "",
+                    date: "",
+                    building: "",
+                    room: ""
+                });
+                return;
+            }
             busy = true;
 
             fetch(API + "defenseSchedule?id=" + encodeURIComponent(row.getAttribute("data-id")), {

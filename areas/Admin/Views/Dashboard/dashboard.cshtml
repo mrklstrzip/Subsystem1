@@ -50,7 +50,7 @@
         </div>
     </a>
 
-    <a class="card card-dean dashboard-stat-link" href="@Url.Action("scheduleapproval", "ScheduleApproval")" aria-label="Go to Schedule Approval">
+    <a class="card card-dean dashboard-stat-link" href="@Url.Action("manuscriptmanagement", "ManuscriptManagement")" aria-label="Go to Schedule Approval">
         <div class="card-info">
             <h4 class="card-title">UNDER REVIEW</h4>
             <p class="number" id="dash-under-review">0</p>
@@ -142,5 +142,5 @@
 </div>
 
 @Html.Partial("~/Areas/Admin/Views/ScheduleApproval/_ScheduleDetailsModal.cshtml")
-<script src="@Url.Content("~/Scripts/admin-app.js")?v=9.1"></script>
+<script src="@Url.Content("~/Scripts/admin-app.js")?v=9.3"></script>
 <script src="@Url.Content("~/Scripts/admin-scheduleapproval.js")?v=1.4"></script>

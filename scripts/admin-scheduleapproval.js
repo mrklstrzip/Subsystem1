@@ -35,23 +35,38 @@
 
     /* ---------- Filters (Schedule Approval page only) ---------- */
     if ($('saSearch')) {
+        var saPage = 1, saPageSize = 8;
         var applyFilters = function () {
             var q = $('saSearch').value.trim().toLowerCase();
             var p = $('fProgram').value, s = $('fStatus').value, a = $('fAdviser').value;
-            var shown = 0;
-            document.querySelectorAll('#saTable tbody tr').forEach(function (tr) {
+            var rows = Array.prototype.slice.call(document.querySelectorAll('#saTable tbody tr'));
+            var matching = rows.filter(function (tr) {
                 var ok = (!q || tr.dataset.search.indexOf(q) > -1) &&
                     (!p || tr.dataset.program === p) &&
                     (!s || tr.dataset.status === s) &&
                     (!a || tr.dataset.adviser === a);
-                tr.style.display = ok ? '' : 'none';
-                if (ok) shown++;
+                return ok;
             });
-            $('saEmpty').style.display = shown ? 'none' : 'block';
+            var pages = Math.max(1, Math.ceil(matching.length / saPageSize));
+            saPage = Math.min(saPage, pages);
+            rows.forEach(function (tr) { tr.style.display = 'none'; });
+            matching.slice((saPage - 1) * saPageSize, saPage * saPageSize).forEach(function (tr) { tr.style.display = ''; });
+            $('saEmpty').style.display = matching.length ? 'none' : 'block';
+            $('saPaginationSummary').textContent = 'Showing ' + (matching.length ? (saPage - 1) * saPageSize + 1 : 0) + '-' + Math.min(saPage * saPageSize, matching.length) + ' of ' + matching.length + ' schedules';
+            var controls = $('saPaginationControls'); controls.innerHTML = '';
+            function button(label, target, active, disabled) {
+                var b = document.createElement('button'); b.type = 'button'; b.className = 'schedule-page-link' + (active ? ' active' : ''); b.textContent = label; b.disabled = disabled;
+                if (active) b.setAttribute('aria-current', 'page');
+                b.addEventListener('click', function () { saPage = target; applyFilters(); }); controls.appendChild(b);
+            }
+            if (saPage > 1) button('Previous', saPage - 1, false, false);
+            for (var n = Math.max(1, saPage - 2); n <= Math.min(pages, saPage + 2); n++) button(String(n), n, n === saPage, false);
+            if (saPage < pages) button('Next', saPage + 1, false, false);
         };
         ['saSearch', 'fProgram', 'fStatus', 'fAdviser'].forEach(function (id) {
-            $(id).addEventListener(id === 'saSearch' ? 'input' : 'change', applyFilters);
+            $(id).addEventListener(id === 'saSearch' ? 'input' : 'change', function () { saPage = 1; applyFilters(); });
         });
+        applyFilters();
     }
 
     /* ---------- Modal ---------- */
@@ -187,23 +202,12 @@
         clearManuscript();
     }
 
-    // Any element with data-sa-open + data-id opens the (view-only) pop-up
-    document.addEventListener('click', function (e) {
-        var t = e.target;
-        if (!(t instanceof Element)) return;
-        var trigger = t.closest('[data-sa-open]');
-        if (!trigger) return;
-        e.preventDefault();
-        openModal(trigger.dataset.id);
-    });
-    document.addEventListener('keydown', function (e) {
-        if (e.key !== 'Enter' && e.key !== ' ') return;
-        var t = e.target;
-        if (!(t instanceof Element)) return;
-        var trigger = t.closest('[data-sa-open]');
-        if (!trigger || t.closest('button, a, input, select, textarea')) return;
-        e.preventDefault();
-        openModal(trigger.dataset.id);
+    // Schedule rows open the existing read-only details pop-up.
+    document.querySelectorAll('#saTable tbody tr[data-id]').forEach(function (row) {
+        row.addEventListener('click', function () { openModal(row.dataset.id); });
+        row.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openModal(row.dataset.id); }
+        });
     });
 
     try {

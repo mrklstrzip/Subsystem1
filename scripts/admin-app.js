@@ -32,6 +32,32 @@
 
     // Data loaded from the database (replaced on every refresh)
     var state = { users: [], tags: [], activity: [], dashboard: null };
+    var adminPages = {};
+    function paginateAdminRows(list, key, signature) {
+        var pageSize = 8, page = adminPages[key] || { number: 1, signature: null };
+        if (page.signature !== signature) { page.number = 1; page.signature = signature; }
+        var pages = Math.max(1, Math.ceil(list.length / pageSize));
+        page.number = Math.min(page.number, pages); adminPages[key] = page;
+        var start = (page.number - 1) * pageSize, end = Math.min(start + pageSize, list.length);
+        var controls = $(key + 'PaginationControls'), summary = $(key + 'PaginationSummary');
+        if (summary) summary.textContent = 'Showing ' + (list.length ? start + 1 : 0) + '-' + end + ' of ' + list.length + ' items';
+        if (controls) {
+            controls.innerHTML = '';
+            function add(label, target, active, disabled) {
+                var b = document.createElement('button'); b.type = 'button'; b.className = 'schedule-page-link' + (active ? ' active' : '');
+                b.textContent = label; b.disabled = disabled; if (active) b.setAttribute('aria-current', 'page');
+                b.addEventListener('click', function () { page.number = target; adminPages[key] = page; page.signature = signature; renderAdminPage(key); });
+                controls.appendChild(b);
+            }
+            if (page.number > 1) add('Previous', page.number - 1, false, false);
+            for (var n = Math.max(1, page.number - 2); n <= Math.min(pages, page.number + 2); n++) add(String(n), n, n === page.number, false);
+            if (page.number < pages) add('Next', page.number + 1, false, false);
+        }
+        return list.slice(start, end);
+    }
+    function renderAdminPage(key) {
+        if (key === 'users') renderUsers(); else if (key === 'faculty') renderFaculty(); else if (key === 'tags') renderTags();
+    }
 
     /* ---------------------------------------------------------------
        Server calls
@@ -807,6 +833,7 @@
             return matchesSearch && (st === 'all' || t.status === st);
         });
 
+        list = paginateAdminRows(list, 'tags', norm($('searchInput').value) + '|' + st);
         body.innerHTML = list.map(function (t) {
             return '<tr>' +
                 '<td class="name bold">' + esc(t.name) + '</td>' +
@@ -926,6 +953,7 @@
 
         list.sort(function (a, b) { return listName(a).localeCompare(listName(b)); });
 
+        list = paginateAdminRows(list, 'faculty', q);
         body.innerHTML = list.map(function (u) {
             var tags = u.expertise.map(function (n) { return '<span class="tag">' + esc(n) + '</span>'; }).join('') ||
                 '<span style="color:#9092AD; font-size:12px;">No expertise tags yet</span>';
@@ -1019,6 +1047,7 @@
             return d !== 0 ? d : listName(a).localeCompare(listName(b));
         });
 
+        list = paginateAdminRows(list, 'users', q + '|' + role + '|' + st);
         body.innerHTML = list.map(function (u) {
             var r = ROLES[u.role] || { label: u.roleLabel || u.role, cls: '' };
             var roleIcon = '<i class="fa fa-user"></i>';

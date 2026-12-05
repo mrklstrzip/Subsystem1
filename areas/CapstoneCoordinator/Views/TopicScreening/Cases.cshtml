@@ -34,7 +34,7 @@
             {
                 foreach (var c in Model)
                 {
-                    <tr data-sy="@Subsystem1.Data.SchoolYear.Of(c.UpdatedAt.ToLocalTime())">
+                    <tr data-sy="@Subsystem1.Data.SchoolYear.Of(c.UpdatedAt.ToLocalTime())" data-dean-status="@c.Status">
                         <td>@c.Reference</td>
                         <td>@c.Title</td>
                         <td>
@@ -45,15 +45,11 @@
                     </tr>
                 }
             }
-            else
-            {
-                <tr>
-                    <td colspan="5" class="cases-empty">
-                        No assessment cases yet. Save one from a screening result.
-                    </td>
-                </tr>
-            }
         </tbody>
     </table>
 </div>
-<script src="@Url.Content("~/Scripts/capstonecoordinator-app.js")?v=2.1"></script>
+<div class="schedule-pagination" id="schedulePagination" aria-label="Assessment case pages">
+    <span class="schedule-pagination-summary" id="schedulePaginationSummary" aria-live="polite"></span>
+    <div class="schedule-pagination-controls" id="schedulePaginationControls"></div>
+</div>
+<script src="@Url.Content("~/Scripts/capstonecoordinator-app.js")?v=2.11"></script>
