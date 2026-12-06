@@ -28,6 +28,7 @@
     var pdfPageNumber = 1;
     var pdfZoom = 1;
     var pdfLoadId = 0;
+    var pdfRenderId = 0;
     var pdfRenderTask = null;
 
     if (window.pdfjsLib) {
@@ -90,34 +91,58 @@
 
     function renderPdfPage() {
         if (!pdfDocument) return;
-        var canvas = $('pdfCanvas');
-        var context = canvas.getContext('2d');
-        pdfDocument.getPage(pdfPageNumber).then(function (page) {
+        var doc = pdfDocument;
+        var loadId = pdfLoadId;
+        var renderId = ++pdfRenderId;
+        var pageNumber = pdfPageNumber;
+        var zoom = pdfZoom;
+        var previousTask = pdfRenderTask;
+        pdfRenderTask = null;
+        if (previousTask) {
+            try { previousTask.cancel(); } catch (e) { }
+        }
+        var priorRender = previousTask ? previousTask.promise.catch(function () { }) : Promise.resolve();
+        $('pdfMessage').hidden = false;
+        $('pdfMessage').textContent = 'Rendering page…';
+        priorRender.then(function () {
+            if (renderId !== pdfRenderId || loadId !== pdfLoadId || doc !== pdfDocument) return null;
+            return doc.getPage(pageNumber);
+        }).then(function (page) {
+            if (!page || renderId !== pdfRenderId || loadId !== pdfLoadId || doc !== pdfDocument) return;
+            var canvas = $('pdfCanvas');
+            var context = canvas.getContext('2d');
             var base = page.getViewport({ scale: 1 });
             var wrap = $('pdfCanvasWrap');
             var wrapStyle = window.getComputedStyle(wrap);
             var horizontalPadding = (parseFloat(wrapStyle.paddingLeft) || 0) + (parseFloat(wrapStyle.paddingRight) || 0);
             var availableWidth = Math.max(1, wrap.clientWidth - horizontalPadding);
             var fitScale = availableWidth / base.width;
-            var viewport = page.getViewport({ scale: fitScale * pdfZoom });
+            var viewport = page.getViewport({ scale: fitScale * zoom });
             var ratio = window.devicePixelRatio || 1;
             canvas.width = Math.floor(viewport.width * ratio);
             canvas.height = Math.floor(viewport.height * ratio);
             canvas.style.width = Math.floor(viewport.width) + 'px';
             canvas.style.height = Math.floor(viewport.height) + 'px';
+            context.clearRect(0, 0, canvas.width, canvas.height);
             context.setTransform(ratio, 0, 0, ratio, 0, 0);
-            if (pdfRenderTask) pdfRenderTask.cancel();
             pdfRenderTask = page.render({ canvasContext: context, viewport: viewport });
-            pdfRenderTask.promise.catch(function () { });
-            $('pdfPage').textContent = pdfPageNumber;
-            $('pdfPages').textContent = pdfDocument.numPages;
-            $('pdfPrev').disabled = pdfPageNumber <= 1;
-            $('pdfNext').disabled = pdfPageNumber >= pdfDocument.numPages;
+            $('pdfPage').textContent = pageNumber;
+            $('pdfPages').textContent = doc.numPages;
+            $('pdfPrev').disabled = pageNumber <= 1;
+            $('pdfNext').disabled = pageNumber >= doc.numPages;
+            return pdfRenderTask.promise.then(function () {
+                if (renderId === pdfRenderId && loadId === pdfLoadId) $('pdfMessage').hidden = true;
+            });
+        }).catch(function (error) {
+            if (renderId !== pdfRenderId || loadId !== pdfLoadId || (error && error.name === 'RenderingCancelledException')) return;
+            $('pdfMessage').hidden = false;
+            $('pdfMessage').textContent = 'Could not render this PDF page. Use Open PDF to view the manuscript.';
         });
     }
 
     function loadManuscript(url) {
         var id = ++pdfLoadId;
+        ++pdfRenderId;
         var link = $('mManuscriptOpen');
         var message = $('pdfMessage');
         var canvas = $('pdfCanvas');

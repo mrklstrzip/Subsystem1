@@ -232,15 +232,16 @@
             if (mail && emails.indexOf(mail) === -1) { emails.push(mail); added = true; }
         });
         input.value = '';
-        if (added) { drawChips(); showError(''); checkTaken(); }
+        if (added) { drawChips(); showError(''); }
+        return checkTaken();
     }
 
     // Asks the server which of the new valid addresses already have an account and marks them.
     function checkTaken() {
         var ask = emails.filter(function (m) { return EMAIL.test(m) && taken[m] === undefined; });
-        if (!ask.length) return;
+        if (!ask.length) return Promise.resolve();
         ask.forEach(function (m) { taken[m] = false; });   // avoid asking twice while waiting
-        call('checkEmails', { emails: ask }).then(function (res) {
+        return call('checkEmails', { emails: ask }).then(function (res) {
             if (!res || !res.success) { ask.forEach(function (m) { delete taken[m]; }); return; }
             (res.taken || []).forEach(function (m) { taken[String(m).toLowerCase()] = true; });
             drawChips();
@@ -248,8 +249,11 @@
     }
 
     input.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ',' || e.key === ';' || e.key === ' ') {
-            if (input.value.trim() !== '' || e.key === 'Enter') e.preventDefault();
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            takeInput().then(function () { submit.click(); });
+        } else if (e.key === ',' || e.key === ';' || e.key === ' ') {
+            if (input.value.trim() !== '') e.preventDefault();
             takeInput();
         } else if (e.key === 'Backspace' && input.value === '' && emails.length) {
             emails.pop();

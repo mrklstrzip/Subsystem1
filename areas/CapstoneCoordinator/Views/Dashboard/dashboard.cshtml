@@ -6,7 +6,7 @@
 }
 
 <link href="@Url.Content("~/Content/css/capstonecoordinator/schedulemanagement.css")?v=4.9" rel="stylesheet" type="text/css" />
-<link href="@Url.Content("~/Content/css/capstonecoordinator/dashboard.css")?v=2.3" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/capstonecoordinator/dashboard.css")?v=2.4" rel="stylesheet" type="text/css" />
 
 <!-- Header Banner -->
 <div class="dashboard-header">
@@ -39,12 +39,13 @@
                         <th>ROOM</th>
                         <th>DATE</th>
                         <th>TIME</th>
+                        <th>ACTION</th>
                     </tr>
                 </thead>
                 <tbody>
                     @if (!Model.Schedules.Any(s => s.Status == "to-submit"))
                     {
-                        <tr class="empty-row"><td colspan="6" class="dashboard-empty">No records to show.</td></tr>
+                        <tr class="empty-row"><td colspan="7" class="dashboard-empty">No records to show.</td></tr>
                     }
                     @foreach (var s in Model.Schedules.Where(x => x.Status == "to-submit").Take(3))
                     {
@@ -53,15 +54,12 @@
                                 <div class="manuscript-title-text">@s.Title</div>
                                 <span class="program-badge @s.BadgeClass">@s.Badge</span>
                             </td>
-                            <td class="date-cell">@(s.Date.HasValue ? s.Date.Value.ToString("MM-dd-yy", System.Globalization.CultureInfo.InvariantCulture) : "-")</td>
-                            <td class="action-cell">
-                                <button type="button" class="btn-view" data-id="@s.Id">View</button>
-                            </td>
                             <td>@(String.IsNullOrWhiteSpace(s.Author) ? "-" : s.Author)</td>
                             <td>@(String.IsNullOrWhiteSpace(s.Adviser) ? "-" : s.Adviser)</td>
                             <td>@(String.IsNullOrWhiteSpace(s.Room) ? "-" : s.Room)</td>
-                            <td>@(s.Date.HasValue ? s.Date.Value.ToString("MM-dd-yy", System.Globalization.CultureInfo.InvariantCulture) : "-")</td>
-                            <td>@(String.IsNullOrWhiteSpace(s.Time) ? "-" : s.Time)</td>
+                            <td class="date-cell">@(s.Date.HasValue ? s.Date.Value.ToString("MM-dd-yy", System.Globalization.CultureInfo.InvariantCulture) : "-")</td>
+                            <td class="time-cell">@(String.IsNullOrWhiteSpace(s.Time) ? "-" : s.Time)</td>
+                            <td class="action-cell"><button type="button" class="btn-view" data-id="@s.Id">View</button></td>
                         </tr>
                     }
                 </tbody>
@@ -83,12 +81,13 @@
                         <th>ROOM</th>
                         <th>DATE</th>
                         <th>TIME</th>
+                        <th>ACTION</th>
                     </tr>
                 </thead>
                 <tbody>
                     @if (!Model.Upcoming.Any())
                     {
-                        <tr class="empty-row"><td colspan="6" class="dashboard-empty">No records to show.</td></tr>
+                        <tr class="empty-row"><td colspan="7" class="dashboard-empty">No records to show.</td></tr>
                     }
                     @foreach (var d in Model.Upcoming.Take(3))
                     {
@@ -97,16 +96,12 @@
                                 <div class="manuscript-title-text">@d.Title</div>
                                 <span class="program-badge @d.BadgeClass">@d.Badge</span>
                             </td>
-                            <td class="date-cell">@d.ShortDate</td>
-                            <td class="time-cell">@d.ShortTime</td>
-                            <td class="action-cell">
-                                <button type="button" class="btn-view" data-id="@d.Id" data-status="@d.Status">View</button>
-                            </td>
                             <td>@(String.IsNullOrWhiteSpace(d.Author) ? "-" : d.Author)</td>
                             <td>@(String.IsNullOrWhiteSpace(d.Adviser) ? "-" : d.Adviser)</td>
                             <td>@(String.IsNullOrWhiteSpace(d.Room) ? "-" : d.Room)</td>
                             <td>@d.DateText</td>
                             <td>@d.TimeText</td>
+                            <td class="action-cell"><button type="button" class="btn-view" data-id="@d.Id" data-status="@d.Status">View</button></td>
                         </tr>
                     }
                 </tbody>
@@ -170,7 +165,7 @@
 @Html.Partial("_ScheduleModal", Model)
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="@Url.Content("~/Scripts/coordinator-schedule-modal.js")?v=1.11"></script>
+<script src="@Url.Content("~/Scripts/coordinator-schedule-modal.js")?v=1.12"></script>
 <script>
     (function () {
         document.addEventListener("click", function (e) {
