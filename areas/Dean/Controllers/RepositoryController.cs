@@ -42,8 +42,15 @@ namespace Subsystem1.Areas.Dean.Controllers
             ViewBag.Title = "Cleared Manuscripts";
             return View(new DeanRepositoryVm
             {
-                Query = q ?? "", Items = rows, Program = program ?? "", Adviser = adviser ?? "", Year = year, Filing = filing ?? "",
-                Sort = sort ?? "recent", ShowArchived = showArchived,
+                Query = q ?? "",
+                Items = rows,
+                Program = program ?? "",
+                Adviser = adviser ?? "",
+                Year = year,
+                Filing = filing ?? "",
+                Sort = sort ?? "recent",
+                ShowArchived = showArchived,
+                ArchivedCount = all.Count(x => x.IsArchived),
                 Programs = all.Select(x => x.Program).Where(x => !String.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).ToList(),
                 Years = all.Select(x => (x.FiledAt ?? x.DisseminatedAt)?.Year).Where(x => x.HasValue).Select(x => x.Value).Distinct().OrderByDescending(x => x).ToList(),
                 Filings = new[] { "Filed", "Disseminated", "Historical", "Archived" },

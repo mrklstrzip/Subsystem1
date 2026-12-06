@@ -10,42 +10,61 @@
     </nav>
     <form method="get" class="dean-repository-filters">
         <div class="dean-repo-search dean-repository-filter-bar">
-            <input type="search" name="q" value="@Model.Query" placeholder="⌕  Search by title, author, adviser or keyword" aria-label="Search manuscripts" />
-            <select name="program" aria-label="Program">
-                <option value="">All Programs</option>
-                @foreach (var p in Model.Programs)
-                {
-                    <option value="@p" @(String.Equals(Model.Program, p, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@p</option>
-                }
-            </select>
-            <select name="filing" aria-label="Status">
-                <option value="">All Statuses</option>
-                @foreach (var state in Model.Filings)
-                {
-                    <option value="@state" @(String.Equals(Model.Filing, state, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@state</option>
-                }
-            </select>
-            <select name="adviser" aria-label="Adviser">
-                <option value="">All Advisers</option>
-                @foreach (var adviser in Model.Advisers)
-                {
-                    <option value="@adviser" @(String.Equals(Model.Adviser, adviser, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@adviser</option>
-                }
-            </select>
-            <select name="year" aria-label="Batch (Academic Year)">
-                <option value="">All Batches</option>
-                @foreach (var year in Model.Years)
-                {
-                    <option value="@year" @(Model.Year == year ? "selected" : "")>@year</option>
-                }
-            </select>
-            <select name="sort" aria-label="Sort results">
-                <option value="recent" @(Model.Sort == "recent" ? "selected" : "")>Newest Cleared</option>
-                <option value="oldest" @(Model.Sort == "oldest" ? "selected" : "")>Oldest Cleared</option>
-                <option value="title" @(Model.Sort == "title" ? "selected" : "")>Title A-Z</option>
-            </select>
-            <button type="submit" class="dean-page-btn light">Search</button>
-            <a class="dean-page-btn light dean-archive-toggle" href="@Url.Action("Index", "Repository", new { area = "Dean", q = Model.Query, program = Model.Program, year = Model.Year, filing = Model.ShowArchived && String.Equals(Model.Filing, "Archived", StringComparison.OrdinalIgnoreCase) ? "" : Model.Filing, adviser = Model.Adviser, sort = Model.Sort, showArchived = !Model.ShowArchived })">@(Model.ShowArchived ? "Hide Archived" : "Show Archived")</a>
+            <div class="sa-search">
+                <i class="fa fa-magnifying-glass" aria-hidden="true"></i>
+                <input type="search" name="q" value="@Model.Query" placeholder="Search by title, author, adviser or keyword" aria-label="Search manuscripts" />
+            </div>
+            <div class="sa-filter @(String.IsNullOrWhiteSpace(Model.Program) ? "" : "is-active")">
+                <label>Program</label><select name="program" aria-label="Program" onchange="this.form.submit()">
+                    <option value="">All</option>
+                    @foreach (var p in Model.Programs)
+                    {
+                        <option value="@p" @(String.Equals(Model.Program, p, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@p</option>
+                    }
+                </select><i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i>
+            </div>
+            <div class="sa-filter @(String.IsNullOrWhiteSpace(Model.Filing) ? "" : "is-active")">
+                <label>Status</label><select name="filing" aria-label="Status" onchange="this.form.submit()">
+                    <option value="">All</option>
+                    @foreach (var state in Model.Filings)
+                    {
+                        <option value="@state" @(String.Equals(Model.Filing, state, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@state</option>
+                    }
+                </select><i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i>
+            </div>
+            <div class="sa-filter @(String.IsNullOrWhiteSpace(Model.Adviser) ? "" : "is-active")">
+                <label>Adviser</label><select name="adviser" aria-label="Adviser" onchange="this.form.submit()">
+                    <option value="">All</option>
+                    @foreach (var adviser in Model.Advisers)
+                    {
+                        <option value="@adviser" @(String.Equals(Model.Adviser, adviser, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@adviser</option>
+                    }
+                </select><i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i>
+            </div>
+            <div class="sa-filter dean-repo-year @(Model.Year.HasValue ? "is-active" : "")">
+                <label>Batch</label><select name="year" aria-label="Batch (Academic Year)" onchange="this.form.submit()">
+                    <option value="">All Batches</option>
+                    @foreach (var year in Model.Years)
+                    {
+                        <option value="@year" @(Model.Year == year ? "selected" : "")>@year</option>
+                    }
+                </select><i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i>
+            </div>
+            <div class="sa-filter dean-repo-sort @(Model.Sort == "recent" ? "" : "is-active")">
+                <label>Sort By</label><select name="sort" aria-label="Sort results" onchange="this.form.submit()">
+                    <option value="recent" @(Model.Sort == "recent" ? "selected" : "")>Newest Cleared</option>
+                    <option value="oldest" @(Model.Sort == "oldest" ? "selected" : "")>Oldest Cleared</option>
+                    <option value="title" @(Model.Sort == "title" ? "selected" : "")>Title A-Z</option>
+                </select><i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i>
+            </div>
+            <a class="dean-archive-toggle" href="@Url.Action("Index", "Repository", new { area = "Dean", q = Model.Query, program = Model.Program, year = Model.Year, filing = Model.ShowArchived && String.Equals(Model.Filing, "Archived", StringComparison.OrdinalIgnoreCase) ? "" : Model.Filing, adviser = Model.Adviser, sort = Model.Sort, showArchived = !Model.ShowArchived })">
+                <i class="fa fa-box-archive" aria-hidden="true"></i>
+                @(Model.ShowArchived ? "Hide Archived" : "Show Archived")
+                @if (Model.ArchivedCount > 0)
+                {<span class="dean-archive-count">@Model.ArchivedCount</span>}
+            </a>
+            @if (Model.ShowArchived)
+            {<input type="hidden" name="showArchived" value="true" />}
         </div>
         <section>
             <p class="dean-results-count">@Model.Items.Count @(Model.Items.Count == 1 ? "Manuscript" : "Manuscripts")</p>
@@ -74,3 +93,6 @@
         </section>
     </form>
 </section>
+@section scripts {
+    <script src="@Url.Content("~/Scripts/dean-select.js")?v=1.1"></script>
+}

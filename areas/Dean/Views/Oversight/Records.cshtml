@@ -7,8 +7,11 @@
 }
 <section class="dean-page dean-submission-records">
     <header class="dean-page-banner">
-        <h1>Submission &amp; Clearance Records</h1>
-        <p>Every capstone group, its submission status and its clearance outcome (view only).</p>
+        <div>
+            <h1>Submission &amp; Clearance Records</h1>
+            <p>Every capstone group, its submission status and its clearance outcome (view only).</p>
+        </div>
+        <a class="dean-page-btn light dean-submission-export-banner" href="@Url.Action("ExportRecords", "Oversight", new { area = "Dean", q = Model.Query, program = Model.Program, status = Model.Status, adviser = Model.Adviser, batch = Model.Batch })">Export CSV</a>
     </header>
     <nav class="dean-page-tabs" aria-label="Repository pages">
         <a href="@Url.Action("Index", "Repository", new { area = "Dean" })">Exclusive Repository</a>
@@ -20,32 +23,36 @@
             <i class="fa fa-magnifying-glass" aria-hidden="true"></i>
             <input type="search" name="q" value="@Model.Query" placeholder="Search" aria-label="Search by group, title or author" autocomplete="off" />
         </div>
-        <div class="sa-filter">
-            <label>Program</label><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i>
+        <div class="sa-filter @(String.IsNullOrWhiteSpace(Model.Program) ? "" : "is-active")">
+            <label>Program</label>
             <select name="program" onchange="this.form.submit()"><option value="">All</option>@foreach (var entry in Model.Programs)
             {<option value="@entry.Key" @(String.Equals(Model.Program, entry.Key, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@entry.Key</option>}</select>
+            <i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i>
         </div>
-        <div class="sa-filter">
-            <label>Status</label><i class="fa-solid fa-sliders" aria-hidden="true"></i>
+        <div class="sa-filter @(String.IsNullOrWhiteSpace(Model.Status) ? "" : "is-active")">
+            <label>Status</label>
             <select name="status" onchange="this.form.submit()"><option value="">All</option>@foreach (var state in new[] { "Submitted", "Validated", "Disseminated", "Filed", "Returned", "Revision Required" })
             {<option value="@state" @(String.Equals(Model.Status, state, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@state</option>}</select>
+            <i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i>
         </div>
-        <div class="sa-filter">
-            <label>Adviser</label><i class="fa-solid fa-chalkboard-user" aria-hidden="true"></i>
+        <div class="sa-filter @(String.IsNullOrWhiteSpace(Model.Adviser) ? "" : "is-active")">
+            <label>Adviser</label>
             <select name="adviser" onchange="this.form.submit()"><option value="">All</option>@foreach (var adviserName in Model.Advisers)
             {<option value="@adviserName" @(String.Equals(Model.Adviser, adviserName, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@adviserName</option>}</select>
+            <i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i>
         </div>
-        <div class="sa-filter">
-            <label>Batch (Academic Year)</label><i class="fa-solid fa-calendar-days" aria-hidden="true"></i>
+        <div class="sa-filter @(Model.Batch.HasValue ? "is-active" : "")">
+            <label>Batch</label>
             <select name="batch" onchange="this.form.submit()"><option value="">All Batches</option>@foreach (var year in Model.Batches)
             {<option value="@year" @(Model.Batch == year ? "selected" : "")>@year</option>}</select>
+            <i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i>
         </div>
-        <div class="sa-filter">
-            <label>Sort By</label><i class="fa-solid fa-arrow-down-wide-short" aria-hidden="true"></i>
+        <div class="sa-filter @(Model.SortBy == "recent" ? "" : "is-active")">
+            <label>Sort By</label>
             <select name="sortBy" onchange="this.form.submit()"><option value="recent" @(Model.SortBy == "recent" ? "selected" : "")>Newest Update</option><option value="oldest" @(Model.SortBy == "oldest" ? "selected" : "")>Oldest Update</option><option value="title" @(Model.SortBy == "title" ? "selected" : "")>Title A-Z</option></select>
+            <i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i>
         </div>
         <a class="dean-submission-reset" href="@Url.Action("Records", "Oversight", new { area = "Dean" })">Reset</a>
-        <a class="dean-page-btn light dean-submission-export" href="@Url.Action("ExportRecords", "Oversight", new { area = "Dean", q = Model.Query, program = Model.Program, status = Model.Status, adviser = Model.Adviser, batch = Model.Batch })">Export CSV</a>
         <input type="hidden" name="pageSize" value="@Model.PageSize" />
     </form>
 
@@ -94,3 +101,6 @@
         </footer>
     </section>
 </section>
+@section scripts {
+    <script src="@Url.Content("~/Scripts/dean-select.js")?v=1.1"></script>
+}
