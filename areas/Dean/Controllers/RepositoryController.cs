@@ -39,6 +39,11 @@ namespace Subsystem1.Areas.Dean.Controllers
             if (sort == "oldest") rows = rows.OrderBy(x => x.FiledAt ?? x.DisseminatedAt).ToList();
             else if (sort == "title") rows = rows.OrderBy(x => x.Title).ToList();
             else rows = rows.OrderByDescending(x => x.FiledAt ?? x.DisseminatedAt).ToList();
+            int total = rows.Count;
+            const int pageSize = 10;
+            int pageCount = total == 0 ? 1 : (int)Math.Ceiling(total / (double)pageSize);
+            page = Math.Max(1, Math.Min(page, pageCount));
+            var pageRows = rows.Skip((page - 1) * pageSize).Take(pageSize).ToList();
             ViewBag.Title = "Cleared Manuscripts";
             return View(new DeanRepositoryVm
             {

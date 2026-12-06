@@ -1,4 +1,4 @@
-﻿html {
+html {
     scrollbar-gutter: stable;
 }
 
@@ -183,7 +183,7 @@ body {
 }
 
 .manuscript-col {
-    width: 26%;
+    width: 20%;
 }
 
 .author-col {
@@ -191,15 +191,19 @@ body {
 }
 
 .adviser-col {
-    width: 18%;
+    width: 16%;
+}
+
+.defense-type-col {
+    width: 9%;
 }
 
 .date-col {
-    width: 10%;
+    width: 9%;
 }
 
 .time-col {
-    width: 15%;
+    width: 13%;
 }
 
 .room-col {
@@ -207,8 +211,38 @@ body {
 }
 
 .status-col {
-    width: 7%;
+    width: 9%;
 }
+
+#defenseScheduleTable .adviser-col {
+    width: 14%;
+}
+
+#defenseScheduleTable .time-col {
+    width: 15%;
+}
+
+.defense-type-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 26px;
+    padding: 4px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #334155;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+    .defense-type-badge.redefense {
+        border-color: #ddd6fe;
+        background: #f5f3ff;
+        color: #5b21b6;
+    }
 
 .schedule-table td {
     padding: 18px 20px;
@@ -216,6 +250,22 @@ body {
     color: #1a202c;
     border-bottom: 1px solid #F4F5F7;
     vertical-align: middle;
+}
+
+#defenseScheduleTable tbody td:not(:first-child),
+#defenseScheduleTable tbody td:not(:first-child) * {
+    font-weight: 400;
+}
+
+#defenseScheduleTable tbody td:first-child .manuscript-title-text {
+    font-weight: 600;
+}
+
+#defenseScheduleTable tbody td.type-cell,
+#defenseScheduleTable tbody td.type-cell *,
+#defenseScheduleTable tbody td.status-cell,
+#defenseScheduleTable tbody td.status-cell * {
+    font-weight: 600;
 }
 
 .schedule-table tr:last-child td {
@@ -228,10 +278,20 @@ body {
     transition: background-color 0.15s ease;
 }
 
+    .schedule-table tbody tr.clickable-row:hover td,
+    .schedule-table tbody tr.clickable-row:focus td,
+    .schedule-table tbody tr.clickable-row:active td {
+        background-color: #F5F8FB;
+    }
+
+    .schedule-table tbody tr.clickable-row:focus {
+        outline: 2px solid #7890b5;
+        outline-offset: -2px;
+    }
+
     .schedule-table tbody tr.clickable-row:hover,
     .schedule-table tbody tr.clickable-row:focus {
         background-color: #F5F8FB;
-        outline: none;
     }
 
 .manuscript-title-text {

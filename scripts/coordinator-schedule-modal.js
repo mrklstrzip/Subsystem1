@@ -1,4 +1,4 @@
-﻿/* Capstone Coordinator - the "Generated Schedule" pop-up (Schedule Management and Under Review).
+/* Capstone Coordinator - the "Generated Schedule" pop-up (Schedule Management and Under Review).
    Everything is read from / saved to the database through CoordinatorApi.
    Use:  CCSchedule.open(scheduleId)   */
 (function () {

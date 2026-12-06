@@ -1,4 +1,4 @@
-﻿html {
+html {
     scrollbar-gutter: stable;
 }
 
@@ -221,7 +221,17 @@ body {
     .schedule-table tbody tr.clickable-row:hover,
     .schedule-table tbody tr.clickable-row:focus {
         background-color: #F5F8FB;
-        outline: none;
+    }
+
+        .schedule-table tbody tr.clickable-row:hover td,
+        .schedule-table tbody tr.clickable-row:focus td,
+        .schedule-table tbody tr.clickable-row:active td {
+            background-color: #F5F8FB;
+        }
+
+    .schedule-table tbody tr.clickable-row:focus {
+        outline: 2px solid #7890b5;
+        outline-offset: -2px;
     }
 
 .manuscript-title-text {

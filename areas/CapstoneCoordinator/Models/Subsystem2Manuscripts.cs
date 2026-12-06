@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -14,7 +14,7 @@ using MongoDB.Driver;
 using UglyToad.PdfPig;
 using UglyToad.PdfPig.Content;
 using Subsystem1.Data;
-using static Subsystem1.Areas.Student.Models.StudentDb;
+using static Subsystem1.Data.StudentDb;
 
 namespace Subsystem1.Areas.CapstoneCoordinator.Models
 {

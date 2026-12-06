@@ -1,4 +1,4 @@
-﻿@model Subsystem1.Areas.Dean.Models.DefenseScheduleViewModel
+@model Subsystem1.Areas.Dean.Models.DefenseScheduleViewModel
 @{
     ViewBag.Title = "DefenseScheduleView";
 }
@@ -18,6 +18,13 @@
     <div class="sa-search">
         <i class="fa fa-magnifying-glass"></i>
         <input type="text" name="search" value="@Model.Search" placeholder="Search" autocomplete="off" />
+    </div>
+
+    <div class="sa-filter">
+        <label>School Year</label>
+        <i class="fa-solid fa-calendar-days"></i>
+        <select id="fSY" data-sy-filter></select>
+        <i class="fa-solid fa-chevron-down sa-chev"></i>
     </div>
 
     <div class="sa-filter">
@@ -61,17 +68,17 @@
 }
 
 <div class="sa-card">
-    <table class="sa-table">
+    <table class="sa-table dean-defense-table">
         <thead>
             <tr>
-                <th>MANUSCRIPT</th>
-                <th>PROJECT MANAGER</th>
-                <th>ADVISER</th>
-                <th>DATE</th>
-                <th>TIME</th>
-                <th>ROOM</th>
-                <th>PANELISTS</th>
-                <th>STATUS</th>
+                <th class="ds-manuscript-col">MANUSCRIPT</th>
+                <th class="ds-author-col">PROJECT MANAGER</th>
+                <th class="ds-adviser-col">ADVISER</th>
+                <th class="ds-type-col">TYPE</th>
+                <th class="ds-date-col">DATE</th>
+                <th class="ds-time-col">TIME</th>
+                <th class="ds-room-col">ROOM</th>
+                <th class="ds-status-col">STATUS</th>
             </tr>
         </thead>
         <tbody>
@@ -81,18 +88,18 @@
             }
             @foreach (var i in Model.Items)
             {
-                <tr class="sa-row-click" data-sa-open data-id="@i.Id">
+                <tr class="sa-row-click" tabindex="0" data-sa-open data-id="@i.Id" data-sy="@Subsystem1.Data.SchoolYear.Of(i.Date)">
                     <td class="sa-title">
                         <strong>@i.Manuscript</strong>
                         <span class="sa-chip chip-@i.ProgramClass">@i.Section</span>
                     </td>
                     <td>@i.Author</td>
                     <td>@i.Adviser</td>
+                    <td class="type-cell"><span class="defense-type-badge @i.TypeClass">@i.Type</span></td>
                     <td>@i.Date.ToString("MM-dd-yy")</td>
                     <td>@i.TimeRange</td>
                     <td>@i.Room</td>
-                    <td><div class="ds-panelists">@string.Join(", ", i.Panelists)</div></td>
-                    <td><span class="sa-status st-@i.StatusClass">@i.Status</span></td>
+                    <td class="status-cell"><span class="sa-status st-@i.StatusClass">@i.Status</span></td>
                 </tr>
             }
         </tbody>

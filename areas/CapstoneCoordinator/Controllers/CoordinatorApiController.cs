@@ -7,7 +7,7 @@ using System.Web.Mvc;
 using MongoDB.Bson;
 using MongoDB.Driver;
 using Subsystem1.Areas.CapstoneCoordinator.Models;
-using static Subsystem1.Areas.Student.Models.StudentDb;
+using static Subsystem1.Data.StudentDb;
 
 namespace Subsystem1.Areas.CapstoneCoordinator.Controllers
 {
@@ -421,6 +421,21 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Controllers
         }
 
         // Validates each student by e-mail: they get a link to the Sign Up page as a Project Manager.
+        // Tells the pop-up which addresses already have an account, so they cannot be invited.
+        [HttpPost]
+        public ActionResult checkEmails(CoInviteDto dto)
+        {
+            try
+            {
+                if (dto == null || dto.Emails == null) return Json(new { success = true, taken = new string[0] });
+                return Json(new { success = true, taken = PmInvites.ExistingAccounts(dto.Emails) });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ErrorText(ex) });
+            }
+        }
+
         [HttpPost]
         public ActionResult invite(CoInviteDto dto)
         {

@@ -1,11 +1,11 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using MongoDB.Bson;
 using MongoDB.Driver;
 using Subsystem1.Data;
-using static Subsystem1.Areas.Student.Models.StudentDb;
+using static Subsystem1.Data.StudentDb;
 
 namespace Subsystem1.Areas.CapstoneCoordinator.Models
 {
@@ -17,6 +17,8 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
         public string ProjectManagerId { get; set; }
         public string ManuscriptRecordId { get; set; }
         public string Adviser { get; set; }
+        public string Room { get; set; }
+        public string Time { get; set; }
         public string Program { get; set; }
         public string Section { get; set; }
         public string Type { get; set; }
@@ -57,12 +59,15 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
         public string Title { get; set; }
         public string Author { get; set; }
         public string Adviser { get; set; }
+        public string Type { get; set; }
+        public string TypeClass { get { return Type == "Re-defense" ? "redefense" : "first-defense"; } }
         public string Program { get; set; }
         public string Section { get; set; }
         public DateTime Date { get; set; }
         public int Start { get; set; }
         public int End { get; set; }
         public string Room { get; set; }
+        public string Building { get; set; }
         public string Status { get; set; }
 
         public string Badge { get { return CoDb.SectionLabel(Section, Program); } }
@@ -212,7 +217,7 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
         }
 
         /// <param name="generate">Generate schedules for titles that have no schedule yet.</param>
-        public static CoordinatorData Load(bool generate, bool onlySubsystem2 = false)
+        public static CoordinatorData Load(bool generate, bool onlySubsystem2 = false, bool includeNotSubmitted = false, bool syncSubmissionStatus = true)
         {
             if (generate)
             {
@@ -222,6 +227,7 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
 
             var data = new CoordinatorData();
             DateTime now = NowManila();
+            var buildingOfRoom = PlanContext.BuildingNamesByRoom();
 
             List<BsonDocument> docs = Schedules().Find(new BsonDocument()).ToList();
 
@@ -332,6 +338,10 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                         Title = title,
                         Author = author,
                         Adviser = adviser,
+                        Room = Str(d, "roomName") != "" ? Str(d, "roomName") : "-",
+                        Time = Minutes(d, "start").HasValue && Minutes(d, "end").HasValue
+                            ? CoDb.FmtCompact(Minutes(d, "start").Value) + " - " + CoDb.FmtCompact(Minutes(d, "end").Value)
+                            : "-",
                         Program = program,
                         Section = section,
                         Type = revision == 2 ? "Re-defense" : "1st Defense",
@@ -369,12 +379,14 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                         Title = title,
                         Author = author,
                         Adviser = adviser,
+                        Type = revision == 2 ? "Re-defense" : "1st Defense",
                         Program = program,
                         Section = section,
                         Date = day.Value,
                         Start = st.Value,
                         End = en.Value,
                         Room = room != "" ? room : "TBA",
+                        Building = BuildingOf(d, buildingOfRoom),
                         Status = defenseStatus
                     });
                 }
@@ -605,6 +617,15 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
         // ------------------------------------------------------------------
         // One schedule, for the pop-ups
         // ------------------------------------------------------------------
+        // Building of a schedule's room: saved on the schedule when it was generated, otherwise looked up from the room.
+        internal static string BuildingOf(BsonDocument d, Dictionary<string, string> buildingOfRoom)
+        {
+            string saved = Str(d, "buildingName");
+            if (saved != "") return saved;
+            string name;
+            return buildingOfRoom != null && buildingOfRoom.TryGetValue(Str(d, "roomId"), out name) ? name : "";
+        }
+
         public static object Detail(string id)
         {
             ScheduleGenerator.RefreshPdfPanelMatching(id);

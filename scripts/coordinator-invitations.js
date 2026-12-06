@@ -18,7 +18,10 @@
     var STATUS_TEXT = { pending: 'Pending', accepted: 'Signed up', expired: 'Expired', failed: 'Not sent', revoked: 'Cancelled' };
 
     var rows = [];
+    var invitationPage = 1;
+    var invitationPageSize = 8;
     var emails = [];          // addresses typed so far (lowercase, no duplicates)
+    var taken = {};           // addresses that already have an account (cannot be invited)
     var sending = false;
     var toastTimer = null;
 
@@ -66,6 +69,10 @@
         var list = rows.filter(function (r) {
             return (!st || r.status === st) && (!q || r.email.toLowerCase().indexOf(q) !== -1);
         });
+        var totalPages = Math.max(1, Math.ceil(list.length / invitationPageSize));
+        invitationPage = Math.min(invitationPage, totalPages);
+        var pageStart = (invitationPage - 1) * invitationPageSize;
+        var pageItems = list.slice(pageStart, pageStart + invitationPageSize);
 
         body.textContent = '';
         if (!list.length) {
@@ -74,10 +81,9 @@
             td.colSpan = 5;
             tr.appendChild(td);
             body.appendChild(tr);
-            return;
         }
 
-        list.forEach(function (r) {
+        pageItems.forEach(function (r) {
             var tr = el('tr');
 
             var tdMail = el('td');
@@ -112,6 +118,26 @@
             tr.appendChild(tdAct);
             body.appendChild(tr);
         });
+
+        var summary = $('invPaginationSummary');
+        var controls = $('invPaginationControls');
+        if (summary) summary.textContent = 'Showing ' + (list.length ? pageStart + 1 : 0) + '-' + Math.min(pageStart + invitationPageSize, list.length) + ' of ' + list.length + ' invitations';
+        if (controls) {
+            controls.textContent = '';
+            function addPageButton(label, target, active, disabled) {
+                var button = el('button', 'schedule-page-link' + (active ? ' active' : ''), label);
+                button.type = 'button';
+                button.disabled = disabled;
+                if (active) button.setAttribute('aria-current', 'page');
+                button.addEventListener('click', function () { invitationPage = target; draw(); });
+                controls.appendChild(button);
+            }
+            if (invitationPage > 1) addPageButton('Previous', invitationPage - 1, false, false);
+            for (var pageNumber = Math.max(1, invitationPage - 2); pageNumber <= Math.min(totalPages, invitationPage + 2); pageNumber++) {
+                addPageButton(String(pageNumber), pageNumber, pageNumber === invitationPage, false);
+            }
+            if (invitationPage < totalPages) addPageButton('Next', invitationPage + 1, false, false);
+        }
     }
 
     function load() {
@@ -157,8 +183,8 @@
         });
     }
 
-    $('invSearch').addEventListener('input', draw);
-    $('invStatus').addEventListener('change', draw);
+    $('invSearch').addEventListener('input', function () { invitationPage = 1; draw(); });
+    $('invStatus').addEventListener('change', function () { invitationPage = 1; draw(); });
 
     /* ---------- pop-up: chips ---------- */
     var overlay = $('invModal');
@@ -177,8 +203,10 @@
     function drawChips() {
         chips.textContent = '';
         emails.forEach(function (mail, i) {
-            var chip = el('span', 'inv-chip' + (EMAIL.test(mail) ? '' : ' is-bad'));
-            chip.title = EMAIL.test(mail) ? mail : 'This is not a valid email address.';
+            var hasAccount = !!taken[mail];
+            var chip = el('span', 'inv-chip' + (EMAIL.test(mail) && !hasAccount ? '' : ' is-bad'));
+            chip.title = !EMAIL.test(mail) ? 'This is not a valid email address.'
+                : (hasAccount ? 'This email already has an account, so it cannot be invited.' : mail);
             chip.appendChild(el('span', null, mail));
             var x = el('button', null, '×');
             x.type = 'button';
@@ -204,7 +232,19 @@
             if (mail && emails.indexOf(mail) === -1) { emails.push(mail); added = true; }
         });
         input.value = '';
-        if (added) { drawChips(); showError(''); }
+        if (added) { drawChips(); showError(''); checkTaken(); }
+    }
+
+    // Asks the server which of the new valid addresses already have an account and marks them.
+    function checkTaken() {
+        var ask = emails.filter(function (m) { return EMAIL.test(m) && taken[m] === undefined; });
+        if (!ask.length) return;
+        ask.forEach(function (m) { taken[m] = false; });   // avoid asking twice while waiting
+        call('checkEmails', { emails: ask }).then(function (res) {
+            if (!res || !res.success) { ask.forEach(function (m) { delete taken[m]; }); return; }
+            (res.taken || []).forEach(function (m) { taken[String(m).toLowerCase()] = true; });
+            drawChips();
+        }).catch(function () { ask.forEach(function (m) { delete taken[m]; }); });
     }
 
     input.addEventListener('keydown', function (e) {
@@ -223,6 +263,7 @@
     /* ---------- pop-up: open / close ---------- */
     function open() {
         emails = [];
+        taken = {};
         drawChips();
         input.value = '';
         showError('');
@@ -306,6 +347,13 @@
         if (!emails.length) { showError('Add at least one email address.'); input.focus(); return; }
         var bad = emails.filter(function (m) { return !EMAIL.test(m); });
         if (bad.length) { showError('Fix or remove the highlighted address' + (bad.length === 1 ? '' : 'es') + '.'); return; }
+        var existing = emails.filter(function (m) { return taken[m]; });
+        if (existing.length) {
+            showError(existing.length === 1
+                ? existing[0] + ' already has an account. Remove it to continue.'
+                : existing.length + ' highlighted addresses already have an account. Remove them to continue.');
+            return;
+        }
         if (emails.length > MAX) { showError('You can invite up to ' + MAX + ' students at a time.'); return; }
 
         sending = true;

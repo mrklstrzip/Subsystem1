@@ -1,4 +1,4 @@
-﻿html {
+html {
     scrollbar-gutter: stable;
 }
 
@@ -215,6 +215,22 @@ body {
     vertical-align: middle;
 }
 
+.coordinator-manuscript-table tbody td:not(:first-child),
+.coordinator-manuscript-table tbody td:not(:first-child) * {
+    font-weight: 400;
+}
+
+.coordinator-manuscript-table tbody td:first-child.manuscript-title-cell {
+    font-weight: 600;
+}
+
+.coordinator-manuscript-table tbody td.type-cell,
+.coordinator-manuscript-table tbody td.type-cell *,
+.coordinator-manuscript-table tbody td.status-cell,
+.coordinator-manuscript-table tbody td.status-cell * {
+    font-weight: 600;
+}
+
 .schedule-table tr:last-child td {
     border-bottom: none;
 }
@@ -350,26 +366,33 @@ body {
         border: 1px solid #8B9CC3;
     }
 
-    /* 2. Under Review */
-    .status-badge.under-review {
-        background-color: #F89B9E;
-        color: #8C1C1E;
-        border: 1px solid #F37B80;
-    }
+/* 1. To Submit */
+.status-badge.to-submit {
+    background-color: #A4B2D6;
+    color: #203158;
+    border: 1px solid #8B9CC3;
+}
 
-    /* 3. Submitted */
-    .status-badge.submitted {
-        background-color: #C3C8D0;
-        color: #2D333C;
-        border: 1px solid #B0B6C0;
-    }
+/* 2. Under Review */
+.status-badge.under-review {
+    background-color: #F89B9E;
+    color: #8C1C1E;
+    border: 1px solid #F37B80;
+}
 
-    /* 4. Pending Submission */
-    .status-badge.pending-submission {
-        background-color: #FDE68A;
-        color: #854D0E;
-        border: 1px solid #FACC15;
-    }
+/* 3. Submitted */
+.status-badge.submitted {
+    background-color: #C3C8D0;
+    color: #2D333C;
+    border: 1px solid #B0B6C0;
+}
+
+/* 4. Pending Submission */
+.status-badge.pending-submission {
+    background-color: #FDE68A;
+    color: #854D0E;
+    border: 1px solid #FACC15;
+}
 
 .action-cell {
     text-align: right;

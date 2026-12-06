@@ -1,0 +1,66 @@
+@{
+    ViewBag.Title = "Room Management";
+}
+
+<link href="@Url.Content("~/Content/css/admin/roomschedule.css")?v=1.2" rel="stylesheet" type="text/css" />
+<div class="dashboard-header">
+    <div class="header-text">
+        <h1 class="page-title">Room Management</h1>
+        <p class="welcome-text">View campus rooms and buildings and their status (view only)</p>
+    </div>
+    <div class="header-bg-icon">
+        <i class="fa fa-door-open"></i>
+    </div>
+</div>
+
+<div class="cdc-card">
+    <div class="cdc-search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="rm-search" placeholder="Search rooms or buildings..." autocomplete="off" />
+    </div>
+
+    <div class="cdc-filters">
+        <div class="cdc-select" id="rm-building-box">
+            <span class="cdc-legend">Building</span>
+            <div class="cdc-selected">
+                <i class="fa-solid fa-building"></i>
+                <span class="cdc-selected-text">All buildings</span>
+                <i class="fa-solid fa-chevron-down cdc-chevron"></i>
+            </div>
+            <div class="cdc-dropdown"></div>
+            <select id="rm-building" style="display:none;"><option value="all">All buildings</option></select>
+        </div>
+    </div>
+</div>
+
+<div class="rmx-panels">
+    <div class="rmx-panel">
+        <div class="rmx-head">
+            <h3>Rooms</h3>
+            <small id="rooms-count"></small>
+        </div>
+        <div class="rmx-scroll">
+            <table class="rmx-table">
+                <thead><tr><th>Building</th><th>Room</th><th class="rmx-c">Status</th></tr></thead>
+                <tbody id="rooms-tbody"></tbody>
+            </table>
+        </div>
+        <div class="rmx-foot" id="rooms-foot"></div>
+    </div>
+
+    <div class="rmx-panel">
+        <div class="rmx-head">
+            <h3>Buildings</h3>
+            <small id="buildings-count"></small>
+        </div>
+        <div class="rmx-scroll">
+            <table class="rmx-table">
+                <thead><tr><th>Building</th><th>Code</th><th class="rmx-c">Status</th></tr></thead>
+                <tbody id="buildings-tbody"></tbody>
+            </table>
+        </div>
+        <div class="rmx-foot" id="buildings-foot"></div>
+    </div>
+</div>
+
+<script src="@Url.Content("~/Scripts/admin-roommanagement.js")?v=1.0"></script>

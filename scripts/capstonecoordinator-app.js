@@ -1,4 +1,4 @@
-﻿/* ==========================================================================
+/* ==========================================================================
    Capstone Coordinator - search & filters for the Schedule Management,
    Under Review and Defense Schedule tables.
    The rows themselves come from the database (drawn by the server).
@@ -24,8 +24,28 @@
             filters: { status: ['Resolved', 'In Progress'] }
         },
         {
+            tableId: 'assessmentCasesTable',
+            emptyText: 'No assessment cases yet. Save one from a screening result.',
+            pageSize: 8,
+            paginationLabel: 'cases',
+            filters: { status: ['Reviewing', 'Approved', 'Revision Required', 'Rejected'] }
+        },
+        {
+            tableId: 'auditTable',
+            emptyText: 'No audit events have been recorded yet',
+            pageSize: 8,
+            paginationLabel: 'events',
+            searchInputId: 'auditSearch',
+            filters: {}
+        },
+        {
             tableId: 'defenseScheduleTable',
             emptyText: 'No defense schedules found',
+            pageSize: 8,
+            paginationId: 'defensePagination',
+            paginationSummaryId: 'defensePaginationSummary',
+            paginationControlsId: 'defensePaginationControls',
+            paginationLabel: 'schedules',
             filters: { program: true, status: ['Upcoming', 'Ongoing', 'Completed'], adviser: true }
         }
     ];
@@ -56,7 +76,7 @@
         var text = [];
         var cells = row.querySelectorAll('td');
         for (var i = 0; i < cells.length; i++) {
-            if (!cells[i].classList.contains('action-cell')) text.push(cells[i].textContent);   // skip "View" buttons
+            if (!cells[i].classList.contains('action-cell')) text.push(cells[i].textContent);
         }
 
         return {

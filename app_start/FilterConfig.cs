@@ -19,9 +19,6 @@ namespace Subsystem1.App_Start
 
             // And the Dean area.
             filters.Add(new Subsystem1.Areas.Dean.Controllers.DeanAuthorizeAttribute());
-
-            // Same for the Student (project manager) area.
-            filters.Add(new Subsystem1.Areas.Student.Controllers.StudentAuthorizeAttribute());
         }
     }
 }
