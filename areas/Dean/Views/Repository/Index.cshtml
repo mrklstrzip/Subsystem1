@@ -43,7 +43,7 @@
             </div>
             <div class="sa-filter dean-repo-year @(Model.Year.HasValue ? "is-active" : "")">
                 <label>Batch</label><select name="year" aria-label="Batch (Academic Year)" onchange="this.form.submit()">
-                    <option value="">All Batches</option>
+                    <option value="">All</option>
                     @foreach (var year in Model.Years)
                     {
                         <option value="@year" @(Model.Year == year ? "selected" : "")>@year</option>
@@ -52,8 +52,8 @@
             </div>
             <div class="sa-filter dean-repo-sort @(Model.Sort == "recent" ? "" : "is-active")">
                 <label>Sort By</label><select name="sort" aria-label="Sort results" onchange="this.form.submit()">
-                    <option value="recent" @(Model.Sort == "recent" ? "selected" : "")>Newest Cleared</option>
-                    <option value="oldest" @(Model.Sort == "oldest" ? "selected" : "")>Oldest Cleared</option>
+                    <option value="recent" @(Model.Sort == "recent" ? "selected" : "")>Newest</option>
+                    <option value="oldest" @(Model.Sort == "oldest" ? "selected" : "")>Oldest</option>
                     <option value="title" @(Model.Sort == "title" ? "selected" : "")>Title A-Z</option>
                 </select><i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i>
             </div>
@@ -63,11 +63,12 @@
                 @if (Model.ArchivedCount > 0)
                 {<span class="dean-archive-count">@Model.ArchivedCount</span>}
             </a>
+            <input type="hidden" name="page" value="1" />
             @if (Model.ShowArchived)
             {<input type="hidden" name="showArchived" value="true" />}
         </div>
         <section>
-            <p class="dean-results-count">@Model.Items.Count @(Model.Items.Count == 1 ? "Manuscript" : "Manuscripts")</p>
+            <p class="dean-results-count">@Model.Total @(Model.Total == 1 ? "Manuscript" : "Manuscripts")</p>
             @foreach (var item in Model.Items)
             {
                 <article class="dean-result-card">
@@ -91,6 +92,26 @@
             @if (Model.Items.Count == 0)
             {<div class="dean-empty">No manuscripts match. Try fewer filters or another keyword.</div>}
         </section>
+        @{
+            int repoFirstRow = Model.Total == 0 ? 0 : ((Model.Page - 1) * Model.PageSize) + 1;
+            int repoLastRow = Math.Min(Model.Page * Model.PageSize, Model.Total);
+            int repoFirstPage = Math.Max(1, Model.Page - 2);
+            int repoLastPage = Math.Min(Model.PageCount, Model.Page + 2);
+        }
+        <footer class="schedule-pagination dean-repository-pagination" aria-label="Exclusive repository pages">
+            <span class="schedule-pagination-summary">Showing @repoFirstRow-@repoLastRow of @Model.Total manuscripts</span>
+            <div class="schedule-pagination-controls">
+                @if (Model.Page > 1)
+                {<a class="schedule-page-link" href="@Url.Action("Index", "Repository", new { area = "Dean", q = Model.Query, program = Model.Program, year = Model.Year, filing = Model.Filing, adviser = Model.Adviser, sort = Model.Sort, showArchived = Model.ShowArchived, page = Model.Page - 1 })">‹ Previous</a>}
+                @for (int pageNumber = repoFirstPage; pageNumber <= repoLastPage; pageNumber++)
+                {
+                    bool isCurrentPage = pageNumber == Model.Page;
+                    <a class="schedule-page-link @(isCurrentPage ? "active" : "")" href="@Url.Action("Index", "Repository", new { area = "Dean", q = Model.Query, program = Model.Program, year = Model.Year, filing = Model.Filing, adviser = Model.Adviser, sort = Model.Sort, showArchived = Model.ShowArchived, page = pageNumber })" aria-current="@(isCurrentPage ? "page" : "")">@pageNumber</a>
+                }
+                @if (Model.Page < Model.PageCount)
+                {<a class="schedule-page-link" href="@Url.Action("Index", "Repository", new { area = "Dean", q = Model.Query, program = Model.Program, year = Model.Year, filing = Model.Filing, adviser = Model.Adviser, sort = Model.Sort, showArchived = Model.ShowArchived, page = Model.Page + 1 })">Next ›</a>}
+            </div>
+        </footer>
     </form>
 </section>
 @section scripts {

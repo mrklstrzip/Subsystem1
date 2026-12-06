@@ -2174,6 +2174,14 @@
         box-shadow: none !important;
     }
 
+    .dean-repository-filters .dean-repository-filter-bar > .sa-filter select {
+        font-weight: 700;
+    }
+
+    .dean-repository-filters .dean-repository-filter-bar > .sa-filter .select-option {
+        font-weight: 700;
+    }
+
 .dean-repository-filters .dean-repository-filter-bar > .dean-repo-year {
     flex-basis: 155px;
 }
@@ -2487,4 +2495,418 @@
         .dean-page-tabs a {
             flex: 0 0 auto;
         }
+}
+
+/* Dean Monitoring filters use the shared search and dropdown controls. */
+.dean-exception-filters,
+.dean-performance-filters {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 0 0 18px;
+    padding: 16px 24px;
+    border: 0;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 4px 16px rgba(0,0,0,.05);
+}
+
+    .dean-exception-filters .sa-search,
+    .dean-performance-filters .sa-search {
+        flex: 1 1 280px;
+        min-width: 220px;
+    }
+
+        .dean-exception-filters .sa-search input,
+        .dean-performance-filters .sa-search input {
+            box-sizing: border-box;
+            width: 100%;
+            height: 48px;
+            padding: 0 16px 0 44px;
+            border: 1.5px solid #374a60;
+            border-radius: 12px;
+            background: #fff;
+            color: #223249;
+            font: 14px 'Inter', sans-serif;
+        }
+
+    .dean-exception-filters .sa-filter,
+    .dean-performance-filters .sa-filter {
+        box-sizing: border-box;
+        flex: 0 1 160px;
+        width: 160px;
+        min-width: 145px;
+        height: 48px;
+    }
+
+        .dean-exception-filters .sa-filter label,
+        .dean-performance-filters .sa-filter label {
+            position: absolute;
+            top: -7px;
+            left: 12px;
+            display: block;
+            padding: 0 4px;
+            background: #fff;
+            color: #374a60;
+            font-size: 10px;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .dean-exception-filters .sa-filter select,
+        .dean-performance-filters .sa-filter select {
+            box-sizing: border-box;
+            width: 100%;
+            height: 100%;
+            padding: 0 22px 0 0;
+            appearance: none;
+            border: 0 !important;
+            border-radius: 0;
+            outline: 0 !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            color: #1a202c;
+            font: 600 14px 'Inter', sans-serif;
+        }
+
+        .dean-exception-filters .sa-filter.is-active,
+        .dean-performance-filters .sa-filter.is-active,
+        .dean-exception-filters .sa-filter.open,
+        .dean-performance-filters .sa-filter.open {
+            z-index: 5;
+            border-color: #374a60;
+            box-shadow: 0 0 0 2px rgba(55,74,96,.14);
+        }
+
+    .dean-exception-filters .dean-exception-reset,
+    .dean-performance-filters .dean-performance-reset {
+        min-height: 42px;
+        margin-left: auto;
+        padding: 0 4px;
+    }
+
+    .dean-performance-filters .dean-performance-sort {
+        flex-basis: 225px;
+        width: 225px;
+    }
+
+    .dean-performance-filters .dean-performance-reset {
+        flex: 0 0 68px;
+        justify-content: center;
+        line-height: 1.15;
+        text-align: center;
+        white-space: normal;
+    }
+
+@media(max-width:700px) {
+    .dean-performance-filters {
+        display: flex;
+        grid-template-columns: none;
+        align-items: center;
+    }
+
+        .dean-performance-filters .sa-search {
+            flex-basis: 100%;
+        }
+
+        .dean-performance-filters .sa-filter {
+            flex: 1 1 145px;
+            min-width: 0;
+        }
+
+        .dean-performance-filters .dean-performance-reset {
+            margin-left: 0;
+        }
+}
+
+@media(max-width:650px) {
+    .dean-exception-filters {
+        display: flex;
+        grid-template-columns: none;
+        padding: 14px;
+    }
+
+        .dean-exception-filters .sa-search {
+            flex-basis: 100%;
+        }
+
+        .dean-exception-filters .sa-filter {
+            flex: 1 1 145px;
+            min-width: 0;
+        }
+
+        .dean-exception-filters .dean-exception-reset {
+            margin-left: 0;
+        }
+}
+
+.dean-repository-pagination {
+    margin: 14px 0 24px;
+}
+
+.dean-submission-records .dean-submission-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 14px 0 24px;
+    padding: 12px 16px;
+    color: #596b84;
+    font-size: 12px;
+}
+
+.dean-submission-page-size {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #596b84;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+    .dean-submission-page-size select {
+        height: 34px;
+        padding: 0 8px;
+        border: 1px solid #d5dceb;
+        border-radius: 8px;
+        background: #fff;
+        color: #223249;
+        font: inherit;
+    }
+
+@media(max-width:640px) {
+    .dean-submission-records .dean-submission-pagination {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .dean-submission-page-size {
+        align-self: flex-start;
+    }
+}
+
+/* Reports controls and chart labels. */
+.dean-report-page .dean-report-filters {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 0 0 18px;
+    padding: 16px 24px;
+    border: 0;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 4px 16px rgba(0,0,0,.05);
+}
+
+.dean-report-page .dean-report-date {
+    position: relative;
+    display: block;
+    box-sizing: border-box;
+    flex: 0 1 165px;
+    min-width: 150px;
+    height: 48px;
+    padding: 0 12px;
+    border: 1.5px solid #374a60;
+    border-radius: 12px;
+    background: #fff;
+}
+
+    .dean-report-page .dean-report-date span {
+        position: absolute;
+        top: -7px;
+        left: 12px;
+        padding: 0 4px;
+        background: #fff;
+        color: #374a60;
+        font-size: 10px;
+        font-weight: 700;
+        line-height: 1;
+    }
+
+    .dean-report-page .dean-report-date input {
+        box-sizing: border-box;
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+        padding: 8px 0 0;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        color: #1a202c;
+        font: 600 13px 'Inter', sans-serif;
+    }
+
+    .dean-report-page .dean-report-date:focus-within {
+        border-color: #374a60;
+        box-shadow: 0 0 0 2px rgba(55,74,96,.14);
+    }
+
+.dean-report-page .dean-report-filters .sa-filter {
+    box-sizing: border-box;
+    flex: 0 1 165px;
+    width: 165px;
+    min-width: 150px;
+    height: 48px;
+}
+
+.dean-report-page .dean-report-filters .dean-report-program-filter {
+    flex-basis: 190px;
+    width: 190px;
+}
+
+.dean-report-page .dean-report-filters .dean-report-type-filter {
+    flex-basis: 220px;
+    width: 220px;
+}
+
+.dean-report-page .dean-report-filters .sa-filter label {
+    position: absolute;
+    top: -7px;
+    left: 12px;
+    display: block;
+    padding: 0 4px;
+    background: #fff;
+    color: #374a60;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.dean-report-page .dean-report-filters .sa-filter select {
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    padding: 0 22px 0 0;
+    appearance: none;
+    border: 0 !important;
+    border-radius: 0;
+    outline: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #1a202c;
+    font: 600 14px 'Inter', sans-serif;
+}
+
+.dean-report-page .dean-report-filters .sa-filter.is-active,
+.dean-report-page .dean-report-filters .sa-filter.open {
+    z-index: 5;
+    border-color: #374a60;
+    box-shadow: 0 0 0 2px rgba(55,74,96,.14);
+}
+
+.dean-report-page .dean-report-chart-wrap {
+    height: 220px;
+    margin: 20px 0 34px;
+}
+
+.dean-report-page .dean-report-chart {
+    height: 220px;
+    min-width: 0;
+    align-items: flex-end;
+}
+
+.dean-report-page .dean-report-bar-group {
+    min-width: 0;
+    height: 100%;
+}
+
+    .dean-report-page .dean-report-bar-group small {
+        top: calc(100% + 7px);
+        color: #52647d;
+        font-size: 11px;
+        white-space: nowrap;
+    }
+
+.dean-report-page .dean-report-axis-title {
+    height: auto;
+    margin: 0 0 10px 42px;
+    color: #52647d;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+    .dean-report-page .dean-report-axis-title span {
+        margin-top: 2px;
+    }
+
+.dean-report-page .dean-report-legend {
+    margin: 0 0 12px;
+}
+
+/* Audit Trail: reserve enough room for dates, actions, targets and long details. */
+.dean-audit-card {
+    overflow-x: auto;
+}
+
+.dean-audit-table {
+    width: 100%;
+    min-width: 1100px;
+    table-layout: fixed;
+}
+
+    .dean-audit-table .audit-date-col {
+        width: 16%;
+    }
+
+    .dean-audit-table .audit-module-col {
+        width: 11%;
+    }
+
+    .dean-audit-table .audit-actor-col {
+        width: 12%;
+    }
+
+    .dean-audit-table .audit-action-col {
+        width: 11%;
+    }
+
+    .dean-audit-table .audit-target-col {
+        width: 20%;
+    }
+
+    .dean-audit-table .audit-details-col {
+        width: 30%;
+    }
+
+    .dean-audit-table th,
+    .dean-audit-table td {
+        padding: 15px 16px;
+    }
+
+    .dean-audit-table td {
+        line-height: 1.45;
+        vertical-align: top;
+        overflow-wrap: anywhere;
+        word-break: normal;
+    }
+
+        .dean-audit-table th:first-child,
+        .dean-audit-table td:first-child {
+            white-space: nowrap;
+        }
+
+@media(max-width:760px) {
+    .dean-report-page .dean-report-filters {
+        padding: 14px;
+    }
+
+        .dean-report-page .dean-report-date,
+        .dean-report-page .dean-report-filters .sa-filter {
+            flex: 1 1 calc(50% - 8px);
+            min-width: 0;
+        }
+
+        .dean-report-page .dean-report-filters .dean-report-program-filter,
+        .dean-report-page .dean-report-filters .dean-report-type-filter {
+            flex-basis: calc(50% - 8px);
+            width: auto;
+        }
+
+    .dean-report-page .dean-report-preview {
+        padding: 16px;
+    }
 }

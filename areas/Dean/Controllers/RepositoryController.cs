@@ -10,7 +10,7 @@ namespace Subsystem1.Areas.Dean.Controllers
     // Schedule approvals remain in the existing Subsystem 1 controllers.
     public sealed class RepositoryController : DeanControllerBase
     {
-        public ActionResult Index(string q, string program, int? year, string filing, string adviser, string sort, bool showArchived = false)
+        public ActionResult Index(string q, string program, int? year, string filing, string adviser, string sort, bool showArchived = false, int page = 1)
         {
             // The Dean's exclusive archive contains the published/filed repository
             // catalog (including historical records) as well as cleared disseminations.
@@ -39,11 +39,16 @@ namespace Subsystem1.Areas.Dean.Controllers
             if (sort == "oldest") rows = rows.OrderBy(x => x.FiledAt ?? x.DisseminatedAt).ToList();
             else if (sort == "title") rows = rows.OrderBy(x => x.Title).ToList();
             else rows = rows.OrderByDescending(x => x.FiledAt ?? x.DisseminatedAt).ToList();
+            int total = rows.Count;
+            const int pageSize = 10;
+            int pageCount = total == 0 ? 1 : (int)Math.Ceiling(total / (double)pageSize);
+            page = Math.Max(1, Math.Min(page, pageCount));
+            var pageRows = rows.Skip((page - 1) * pageSize).Take(pageSize).ToList();
             ViewBag.Title = "Cleared Manuscripts";
             return View(new DeanRepositoryVm
             {
                 Query = q ?? "",
-                Items = rows,
+                Items = pageRows,
                 Program = program ?? "",
                 Adviser = adviser ?? "",
                 Year = year,
@@ -51,6 +56,9 @@ namespace Subsystem1.Areas.Dean.Controllers
                 Sort = sort ?? "recent",
                 ShowArchived = showArchived,
                 ArchivedCount = all.Count(x => x.IsArchived),
+                Page = page,
+                PageSize = pageSize,
+                Total = total,
                 Programs = all.Select(x => x.Program).Where(x => !String.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).ToList(),
                 Years = all.Select(x => (x.FiledAt ?? x.DisseminatedAt)?.Year).Where(x => x.HasValue).Select(x => x.Value).Distinct().OrderByDescending(x => x).ToList(),
                 Filings = new[] { "Filed", "Disseminated", "Historical", "Archived" },

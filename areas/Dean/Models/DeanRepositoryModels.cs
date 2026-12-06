@@ -14,6 +14,10 @@ namespace Subsystem1.Areas.Dean.Models
         public string Sort { get; set; }
         public bool ShowArchived { get; set; }
         public int ArchivedCount { get; set; }
+        public int Page { get; set; } = 1;
+        public int PageSize { get; set; } = 10;
+        public int Total { get; set; }
+        public int PageCount { get { return Total == 0 ? 1 : (int)System.Math.Ceiling(Total / (double)PageSize); } }
         public IList<string> Programs { get; set; }
         public IList<int> Years { get; set; }
         public IList<string> Filings { get; set; }
