@@ -208,8 +208,7 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
 
         private static BsonDocument ManagerOf(BsonDocument title)
         {
-            ObjectId? oid = ParseId(Str(title, "studentId"));
-            return oid.HasValue ? Users().Find(Builders<BsonDocument>.Filter.Eq("_id", oid.Value)).FirstOrDefault() : null;
+            return Subsystem1.Data.AccountIdentity.FindUser(Str(title, "studentId"));
         }
 
         /// <summary>Schedules every title that has no schedule yet. Returns how many were handled.</summary>

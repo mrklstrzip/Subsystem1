@@ -7,6 +7,7 @@ using MongoDB.Bson;
 using MongoDB.Driver;
 using Subsystem1.Areas.CapstoneCoordinator.Models;
 using Subsystem1.Areas.Student.Models;
+using Subsystem1.Data;
 
 namespace Subsystem1.Areas.Auth.Controllers
 {
@@ -29,7 +30,7 @@ namespace Subsystem1.Areas.Auth.Controllers
     // Sign Up for a student the Capstone Coordinator validated as a Project Manager.
     // The e-mail link is /Auth/Signup/signup?token=...  (see PmInvites). The e-mail address comes from
     // the invitation, not from the form, so only the invited address can be used.
-    // The account is saved in users exactly like the Admin's "Create User" (role "Student").
+    // The account uses the shared Project Manager profile used by Subsystems 2 and 3.
     public class SignupController : Controller
     {
         private static readonly string[] Suffixes = { "", "Jr.", "Sr.", "II", "III", "IV", "V" };
@@ -112,7 +113,7 @@ namespace Subsystem1.Areas.Auth.Controllers
             string middle = Regex.Replace(StudentDb.Clean(i.MiddleName), @"\s+", " ");
             string suffix = StudentDb.Clean(i.Suffix);
             string email = StudentDb.Str(invite, "email").Trim().ToLowerInvariant();
-            string idNumber = StudentDb.Clean(i.IDNumber);
+            string idNumber = AccountIdentity.NormalizeStudentNumber(i.IDNumber);
             string program = StudentDb.Clean(i.Program).ToUpperInvariant();
             string section = Regex.Replace(StudentDb.Clean(i.Section), @"\s+", "").ToUpperInvariant();
             string password = i.Password ?? "";
@@ -120,7 +121,7 @@ namespace Subsystem1.Areas.Auth.Controllers
             if (last == "" || first == "") return "Enter your first and last name.";
             if (last.Length > 60 || first.Length > 60 || middle.Length > 60) return "A name is too long (60 characters max).";
             if (!Suffixes.Contains(suffix)) return "Choose a valid suffix.";
-            if (idNumber == "" || idNumber.Length > 30) return "Enter your ID number.";
+            if (!AccountIdentity.IsSchoolNumber(idNumber)) return "Enter a six-digit student ID, for example 24-1636.";
 
             string prefix;
             if (!SectionPrefix.TryGetValue(program, out prefix)) return "Choose your program.";
@@ -143,6 +144,7 @@ namespace Subsystem1.Areas.Auth.Controllers
 
             if (password.Length < 8) return "Your password must be at least 8 characters.";
             if (password.Length > 128) return "Your password is too long (128 characters max).";
+            if (System.Text.Encoding.UTF8.GetByteCount(password) > 72) return "Use a password of 72 UTF-8 bytes or fewer.";
             if (!Regex.IsMatch(password, "[a-z]") || !Regex.IsMatch(password, "[A-Z]") || !Regex.IsMatch(password, @"\d"))
             {
                 return "Your password needs upper and lower case letters and a number.";
@@ -151,50 +153,66 @@ namespace Subsystem1.Areas.Auth.Controllers
 
             // No second account for the same email or ID number.
             var f = Builders<BsonDocument>.Filter;
+            var users = StudentDb.Users();
             var exact = new BsonRegularExpression("^" + Regex.Escape(email) + "$", "i");
-            if (StudentDb.Users().Find(f.Regex("email", exact)).Any())
+            if (users.Find(f.Or(f.Regex("email", exact), f.Regex("subsystem3.Email", exact))).Any())
             {
                 return "An account with that email already exists. Try logging in instead.";
             }
-            var idExact = new BsonRegularExpression("^" + Regex.Escape(idNumber) + "$", "i");
-            if (StudentDb.Users().Find(f.Or(
-                f.Regex("studentId", idExact), f.Regex("student_id", idExact), f.Regex("studentID", idExact),
-                f.Regex("idNumber", idExact), f.Regex("subsystem3.StudentNumber", idExact))).Any())
+            if (users.Find(AccountIdentity.MatchStudentNumber(idNumber)).Any())
             {
                 return "An account with that ID number already exists. Try logging in instead.";
             }
 
-            // Use the invitation up first: if two people open the link at once, only one gets through.
-            ObjectId inviteId = invite["_id"].AsObjectId;
-            if (!PmInvites.Claim(inviteId))
-            {
-                return "This sign-up link was already used or has expired. Ask the Capstone Coordinator for a new one.";
-            }
+            users.Indexes.CreateOne(new CreateIndexModel<BsonDocument>(Builders<BsonDocument>.IndexKeys.Ascending("email"),
+                new CreateIndexOptions<BsonDocument>
+                {
+                    Name = "shared_account_email_unique",
+                    Unique = true,
+                    PartialFilterExpression = new BsonDocument
+                    {
+                        { AccountIdentity.SharedAccountFlag, true }, { "email", new BsonDocument("$gt", "") }
+                    }
+                }));
 
             DateTime now = DateTime.UtcNow;
             var doc = new BsonDocument
             {
+                { "_id", idNumber },
+                { "studentId", idNumber },
+                { AccountIdentity.StudentNumberIsId, true },
                 { "lastName", last },
                 { "firstName", first },
                 { "middleName", middle },
-                { "suffix", suffix },
+                { "nameExtension", suffix },
+                { "name", string.Join(" ", new[] { first, middle, last, suffix }.Where(part => part != "")) },
                 { "email", email },
                 { "password", BCrypt.Net.BCrypt.HashPassword(password) },
-                { "role", "Student" },
-                { "studentId", idNumber },
+                { "role", "ProjectManager" },
                 { "program", program },
                 { "section", section },
                 { "adviserId", StudentDb.DocId(adviser) },
+                { "groupId", ObjectId.GenerateNewId().ToString() },
                 { "isActive", true },
                 { "signupSource", "coordinator-invite" },
+                { "subsystem3", new BsonDocument("UseSharedAccount", true) },
                 { "invitedById", StudentDb.Str(invite, "invitedById") },
                 { "createdAt", now },
                 { "updatedAt", now }
             };
 
+            ObjectId inviteId = invite["_id"].AsObjectId;
+            if (!PmInvites.Claim(inviteId))
+                return "This sign-up link was already used or has expired. Ask the Capstone Coordinator for a new one.";
+
             try
             {
-                StudentDb.Users().InsertOne(doc);
+                users.InsertOne(doc);
+            }
+            catch (MongoWriteException error) when (error.WriteError.Category == ServerErrorCategory.DuplicateKey)
+            {
+                PmInvites.Release(inviteId);
+                return "An account with that email or student ID already exists.";
             }
             catch
             {

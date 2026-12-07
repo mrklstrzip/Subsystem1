@@ -113,7 +113,7 @@ namespace Subsystem1.Areas.Student.Models
 
         public static string PlainName(BsonDocument d)
         {
-            string suf = Str(d, "suffix");
+            string suf = AccountIdentity.NameExtensionOf(d);
             return (Str(d, "firstName") + " " + Str(d, "lastName") + (suf != "" ? " " + suf : "")).Trim();
         }
 

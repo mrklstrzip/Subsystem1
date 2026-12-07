@@ -98,18 +98,12 @@ namespace Subsystem1.Data
 
         public static string IdOf(BsonDocument d)
         {
-            string[] names = { "studentId", "idNumber", "studentID", "employeeId" };
-            foreach (string n in names)
-            {
-                string s = Str(d, n).Trim();
-                if (s != "") return s;
-            }
-            return "";
+            return AccountIdentity.UserIdentifierOf(d);
         }
 
         public static string PlainName(BsonDocument d)
         {
-            string suf = Str(d, "suffix");
+            string suf = AccountIdentity.NameExtensionOf(d);
             return (Str(d, "firstName") + " " + Str(d, "lastName") + (suf != "" ? " " + suf : "")).Trim();
         }
 

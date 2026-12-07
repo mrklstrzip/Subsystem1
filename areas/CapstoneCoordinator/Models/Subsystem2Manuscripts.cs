@@ -59,15 +59,10 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                 if (subsystem2Id == "") continue;
 
                 string studentNumber = First(manuscript, "StudentId", submission, "studentId");
-                string userId = StudentUserId(studentNumber);
                 string submittedById = AnyStr(submission, "submittedById");
-
-                BsonValue managerValue = Value(submission, "projectManagerId");
-                if (userId == "" && managerValue != null && managerValue.IsObjectId)
-                    userId = managerValue.AsObjectId.ToString();
-                if (userId == "" && managerValue != null && managerValue.IsString)
-                    userId = managerValue.AsString;
-                if (userId == "") userId = AnyStr(submission, "submittedById");
+                string userId = AnyStr(submission, "projectManagerId");
+                if (userId == "") userId = submittedById;
+                if (userId == "") userId = StudentUserId(studentNumber);
                 if (userId == "") userId = studentNumber;
 
                 string id = First(manuscript, "GroupId", submission, "groupId");
@@ -251,18 +246,10 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
 
             if (studentName == "")
             {
-                ObjectId? managerId = ParseId(record.StudentUserId);
-                if (!managerId.HasValue) managerId = ParseId(AnyStr(record.Submission, "submittedById"));
-                if (!managerId.HasValue) managerId = ParseId(AnyStr(record.Submission, "projectManagerId"));
-
-                if (managerId.HasValue)
-                {
-                    BsonDocument manager = Users()
-                        .Find(Builders<BsonDocument>.Filter.Eq("_id", managerId.Value))
-                        .FirstOrDefault();
-
-                    if (manager != null) studentName = PlainName(manager);
-                }
+                BsonDocument manager = Subsystem1.Data.AccountIdentity.FindUser(record.StudentUserId)
+                    ?? Subsystem1.Data.AccountIdentity.FindUser(record.SubmittedById)
+                    ?? Subsystem1.Data.AccountIdentity.FindUser(AnyStr(record.Submission, "projectManagerId"));
+                if (manager != null) studentName = PlainName(manager);
             }
             if (studentName == "") studentName = record.StudentNumber;
 
@@ -489,14 +476,13 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
         {
             if (string.IsNullOrWhiteSpace(studentNumber)) return "";
 
-            var filter = Builders<BsonDocument>.Filter;
-            BsonDocument student = Users().Find(filter.Or(
-                filter.Eq("studentId", studentNumber),
-                filter.Eq("studentID", studentNumber),
-                filter.Eq("idNumber", studentNumber)))
-                .FirstOrDefault();
+            var number = Subsystem1.Data.AccountIdentity.NormalizeStudentNumber(studentNumber);
+            var f = Builders<BsonDocument>.Filter;
+            var direct = Users().Find(f.Eq("_id", number) & f.Eq(Subsystem1.Data.AccountIdentity.StudentNumberIsId, true)).FirstOrDefault();
+            if (direct != null) return DocId(direct);
 
-            return student == null ? "" : DocId(student);
+            var matches = Users().Find(Subsystem1.Data.AccountIdentity.MatchStudentNumber(number)).Limit(2).ToList();
+            return matches.Count == 1 ? DocId(matches[0]) : "";
         }
 
         private static string Normalize(string value)

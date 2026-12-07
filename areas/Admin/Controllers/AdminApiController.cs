@@ -169,6 +169,7 @@ namespace Subsystem1.Areas.Admin.Controllers
                 case "adviser":
                 case "advisor": return "adviser";
                 case "student":
+                case "projectmanager":
                 case "project manager": return "project-manager";
                 default: return r.Replace(" ", "-");
             }
@@ -821,7 +822,7 @@ namespace Subsystem1.Areas.Admin.Controllers
                     );
                 }
 
-                ObjectId oid = ObjectId.Empty;
+                BsonValue oid = BsonNull.Value;
                 BsonDocument existing = null;
 
                 var users = Users();
@@ -829,15 +830,18 @@ namespace Subsystem1.Areas.Admin.Controllers
 
                 if (isEdit)
                 {
-                    if (!ObjectId.TryParse(dto.Id, out oid)) return Fail("Account not found.");
-                    existing = users.Find(Builders<BsonDocument>.Filter.Eq("_id", oid)).FirstOrDefault();
+                    existing = Subsystem1.Data.AccountIdentity.FindUser(dto.Id);
                     if (existing == null) return Fail("Account not found.");
+                    oid = existing["_id"];
                     if (RoleKey(Str(existing, "role")) == "admin")
                     {
                         return Fail("Admin accounts cannot be edited.");
                     }
                 }
                 string selfId = isEdit ? oid.ToString() : "";
+                bool hasStudentNumberId = Subsystem1.Data.AccountIdentity.HasStudentNumberId(existing);
+                if (hasStudentNumberId && (!isStudent || Subsystem1.Data.AccountIdentity.NormalizeStudentNumber(idNumber) != selfId))
+                    return Fail("This account uses its student number as its permanent ID.");
 
                 // ----- uniqueness checks -----
                 if (all.Any(d => DocId(d) != selfId
@@ -900,6 +904,8 @@ namespace Subsystem1.Areas.Admin.Controllers
 
                     var doc = new BsonDocument
                     {
+                        { "_id", ObjectId.GenerateNewId() },
+                        { isStudent ? "studentId" : "idNumber", idNumber },
                         { "lastName", lastName },
                         { "firstName", firstName },
                         { "middleName", middleName },
@@ -914,12 +920,10 @@ namespace Subsystem1.Areas.Admin.Controllers
 
                     if (isStudent)
                     {
-                        doc["studentId"] = idNumber;
                         doc["program"] = program;
                         doc["section"] = section;
                         doc["adviserId"] = adviserId;
                     }
-                    else doc["idNumber"] = idNumber;
 
                     if (isCoordinator) doc["program"] = program;
 
@@ -974,18 +978,35 @@ namespace Subsystem1.Areas.Admin.Controllers
                     b.Set("lastName", lastName),
                     b.Set("firstName", firstName),
                     b.Set("middleName", middleName),
-                    b.Set("suffix", suffix),
                     b.Set("email", email),
                     b.Set("role", dbRole),
                     b.Set("isActive", newActive),
                     b.Set("updatedAt", now)
                 };
+                if (Subsystem1.Data.AccountIdentity.UsesRootProfile(existing))
+                {
+                    changes.Add(b.Set("name", string.Join(" ", new[] { firstName, middleName, lastName, suffix }.Where(part => part != ""))));
+                    changes.Add(b.Set("nameExtension", suffix));
+                    changes.Add(b.Unset("suffix"));
+                    changes.Add(b.Unset("subsystem3.Name"));
+                    changes.Add(b.Unset("subsystem3.FirstName"));
+                    changes.Add(b.Unset("subsystem3.MiddleName"));
+                    changes.Add(b.Unset("subsystem3.LastName"));
+                    changes.Add(b.Unset("subsystem3.Suffix"));
+                    changes.Add(b.Unset("subsystem3.Email"));
+                    if (Subsystem1.Data.AccountIdentity.UsesSharedAccount(existing))
+                    {
+                        changes.Add(b.Set("status", newActive ? "Active" : "Inactive"));
+                        if (oldActive != newActive) changes.Add(b.Inc("subsystem3.SessionVersion", 1));
+                    }
+                }
+                else changes.Add(b.Set("suffix", suffix));
 
                 if (isStudent)
                 {
-                    changes.Add(b.Set("studentId", idNumber));
+                    changes.Add(b.Set("studentId", hasStudentNumberId ? selfId : idNumber));
                     changes.Add(b.Unset("idNumber"));
-                    changes.Add(b.Unset("student_id"));
+                    if (hasStudentNumberId) changes.Add(b.Unset("student_id"));
                     changes.Add(b.Unset("studentID"));
                     changes.Add(b.Unset("adviser_id"));
                     changes.Add(b.Set("program", program));
@@ -1038,15 +1059,15 @@ namespace Subsystem1.Areas.Admin.Controllers
         {
             try
             {
-                ObjectId oid;
-                if (dto == null || !ObjectId.TryParse(Clean(dto.Id), out oid))
+                if (dto == null || Clean(dto.Id) == "")
                 {
                     return Fail("Account not found.");
                 }
 
                 var users = Users();
-                var doc = users.Find(Builders<BsonDocument>.Filter.Eq("_id", oid)).FirstOrDefault();
+                var doc = Subsystem1.Data.AccountIdentity.FindUser(dto.Id);
                 if (doc == null) return Fail("Account not found.");
+                var oid = doc["_id"];
 
                 string key = RoleKey(Str(doc, "role"));
                 if (key == "admin") return Fail("Admin accounts cannot be deleted.");

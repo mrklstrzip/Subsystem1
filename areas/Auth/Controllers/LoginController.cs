@@ -44,7 +44,8 @@ namespace Subsystem1.Areas.Auth.Controllers
                 email.Trim().ToLower()
             );
 
-            var user = users.Find(filter).FirstOrDefault();
+            var matches = users.Find(filter).Limit(2).ToList();
+            var user = matches.Count == 1 ? matches[0] : null;
 
             if (user == null)
             {
@@ -126,7 +127,8 @@ namespace Subsystem1.Areas.Auth.Controllers
                     lastName = user.GetValue("lastName", "").ToString(),
                     middleName = user.GetValue("middleName", "").ToString(),
                     email = user.GetValue("email", "").ToString(),
-                    role = dbRole,
+                    role = roleKey == "project-manager" && !string.Equals(dbRole, "Student", System.StringComparison.OrdinalIgnoreCase)
+                        ? "Project Manager" : dbRole,
                     program = program,
                     section = section
                 }
