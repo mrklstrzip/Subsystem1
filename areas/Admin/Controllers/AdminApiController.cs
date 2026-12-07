@@ -225,13 +225,7 @@ namespace Subsystem1.Areas.Admin.Controllers
 
         private static string IdOf(BsonDocument d)
         {
-            string[] names = { "idNumber", "studentId", "studentID", "adminId", "employeeId" };
-            foreach (string n in names)
-            {
-                string s = Str(d, n).Trim();
-                if (s != "") return s;
-            }
-            return "";
+            return AccountIdentity.UserIdentifierOf(d);
         }
 
         private static bool IsActive(BsonDocument d)
@@ -913,7 +907,6 @@ namespace Subsystem1.Areas.Admin.Controllers
                         { "email", email },
                         { "password", BCrypt.Net.BCrypt.HashPassword(password) },
                         { "role", dbRole },
-                        { "idNumber", idNumber },
                         { "isActive", true },
                         { "createdAt", now },
                         { "updatedAt", now }
@@ -921,11 +914,12 @@ namespace Subsystem1.Areas.Admin.Controllers
 
                     if (isStudent)
                     {
-                        doc["studentId"] = idNumber; // the student login reads this field
+                        doc["studentId"] = idNumber;
                         doc["program"] = program;
                         doc["section"] = section;
                         doc["adviserId"] = adviserId;
                     }
+                    else doc["idNumber"] = idNumber;
 
                     if (isCoordinator) doc["program"] = program;
 
@@ -983,7 +977,6 @@ namespace Subsystem1.Areas.Admin.Controllers
                     b.Set("suffix", suffix),
                     b.Set("email", email),
                     b.Set("role", dbRole),
-                    b.Set("idNumber", idNumber),
                     b.Set("isActive", newActive),
                     b.Set("updatedAt", now)
                 };
@@ -991,12 +984,17 @@ namespace Subsystem1.Areas.Admin.Controllers
                 if (isStudent)
                 {
                     changes.Add(b.Set("studentId", idNumber));
+                    changes.Add(b.Unset("idNumber"));
+                    changes.Add(b.Unset("student_id"));
+                    changes.Add(b.Unset("studentID"));
+                    changes.Add(b.Unset("adviser_id"));
                     changes.Add(b.Set("program", program));
                     changes.Add(b.Set("section", section));
                     changes.Add(b.Set("adviserId", adviserId));
                 }
                 else
                 {
+                    changes.Add(b.Set("idNumber", idNumber));
                     changes.Add(b.Unset("studentId"));
                     if (isCoordinator) changes.Add(b.Set("program", program));
                     else changes.Add(b.Unset("program"));

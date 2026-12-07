@@ -111,9 +111,7 @@ namespace Subsystem1.Areas.Auth.Controllers
 
             Session[sessionKey] = userId;
 
-            string idNumber = user.GetValue("studentId", "").ToString();
-            if (idNumber == "") idNumber = user.GetValue("adminId", "").ToString();
-            if (idNumber == "") idNumber = user.GetValue("idNumber", "").ToString();
+            string idNumber = Subsystem1.Data.AccountIdentity.LoginIdentifierOf(user);
 
             string program = user.GetValue("program", "").ToString();
             string section = user.GetValue("section", "").ToString();

@@ -114,8 +114,7 @@ namespace Subsystem1.Areas.Auth.Controllers
                 {
                     return "An account with that email already exists. Try logging in instead.";
                 }
-                if (string.Equals(StudentDb.Str(u, "studentId").Trim(), idNumber, StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(StudentDb.Str(u, "idNumber").Trim(), idNumber, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(StudentDb.IdOf(u), idNumber, StringComparison.OrdinalIgnoreCase))
                 {
                     return "An account with that ID number already exists. Try logging in instead.";
                 }

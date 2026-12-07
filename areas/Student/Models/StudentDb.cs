@@ -108,13 +108,7 @@ namespace Subsystem1.Areas.Student.Models
 
         public static string IdOf(BsonDocument d)
         {
-            string[] names = { "studentId", "idNumber", "studentID", "employeeId" };
-            foreach (string n in names)
-            {
-                string s = Str(d, n).Trim();
-                if (s != "") return s;
-            }
-            return "";
+            return Subsystem1.Data.AccountIdentity.StudentNumberOf(d);
         }
 
         public static string PlainName(BsonDocument d)

@@ -203,13 +203,7 @@ namespace Subsystem1.Areas.CampusDirector.Controllers
 
         private static string IdOf(BsonDocument d)
         {
-            string[] names = { "idNumber", "studentId", "studentID", "adminId", "employeeId" };
-            foreach (string n in names)
-            {
-                string s = Str(d, n).Trim();
-                if (s != "") return s;
-            }
-            return "";
+            return AccountIdentity.UserIdentifierOf(d);
         }
 
         private static string StatusOf(BsonDocument d)

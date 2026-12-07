@@ -157,7 +157,9 @@ namespace Subsystem1.Areas.Auth.Controllers
                 return "An account with that email already exists. Try logging in instead.";
             }
             var idExact = new BsonRegularExpression("^" + Regex.Escape(idNumber) + "$", "i");
-            if (StudentDb.Users().Find(f.Or(f.Regex("studentId", idExact), f.Regex("idNumber", idExact))).Any())
+            if (StudentDb.Users().Find(f.Or(
+                f.Regex("studentId", idExact), f.Regex("student_id", idExact), f.Regex("studentID", idExact),
+                f.Regex("idNumber", idExact), f.Regex("subsystem3.StudentNumber", idExact))).Any())
             {
                 return "An account with that ID number already exists. Try logging in instead.";
             }
@@ -179,8 +181,7 @@ namespace Subsystem1.Areas.Auth.Controllers
                 { "email", email },
                 { "password", BCrypt.Net.BCrypt.HashPassword(password) },
                 { "role", "Student" },
-                { "idNumber", idNumber },
-                { "studentId", idNumber },     // the student login reads this field
+                { "studentId", idNumber },
                 { "program", program },
                 { "section", section },
                 { "adviserId", StudentDb.DocId(adviser) },
