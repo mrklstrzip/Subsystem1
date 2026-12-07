@@ -5,7 +5,6 @@
 
     if (!bell || !panel) return;
 
-    const items = panel.querySelectorAll('.notif-item');
     const categoryTabs = panel.querySelectorAll('.notif-category-tabs .notif-tab');
     const standardTabs = panel.querySelectorAll('.notif-tabs:not(.notif-category-tabs) .notif-tab');
 
@@ -66,7 +65,7 @@
         const filter = activeStandardTab ? (activeStandardTab.getAttribute('data-filter') || activeStandardTab.getAttribute('data-tab')) : 'all';
         const type = activeCategoryTab ? activeCategoryTab.getAttribute('data-type') : 'all';
 
-        items.forEach(function (item) {
+        panel.querySelectorAll('.notif-item').forEach(function (item) {
             const isUnread = item.classList.contains('unread');
             const itemType = item.getAttribute('data-type');
 
@@ -147,6 +146,8 @@
         // Re-apply filters to update view based on counts/status changes
         applyFilters();
     }
+
+    document.addEventListener('coordinator:notifications-loaded', refreshCounts);
 
     // Item click handling: button actions vs. read-only item click
     panel.addEventListener('click', function (e) {
