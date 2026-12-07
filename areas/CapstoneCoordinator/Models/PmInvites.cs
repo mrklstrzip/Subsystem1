@@ -147,6 +147,7 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                 {
                     // still waiting (or expired): give it a fresh link and a fresh deadline
                     Invites().UpdateOne(f.Eq("_id", open["_id"]), u.Combine(
+                        u.Set("id", open["_id"].ToString()),
                         u.Set("tokenHash", Hash(token)),
                         u.Set("expiresAt", expires),
                         u.Set("invitedById", DocId(me)),
@@ -157,8 +158,11 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                 }
                 else
                 {
+                    ObjectId invitationId = ObjectId.GenerateNewId();
                     var doc = new BsonDocument
                     {
+                        { "_id", invitationId },
+                        { "id", invitationId.ToString() },
                         { "email", email },
                         { "tokenHash", Hash(token) },
                         { "status", "Pending" },
@@ -171,7 +175,7 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                         { "resendCount", 0 }
                     };
                     Invites().InsertOne(doc);
-                    toSend.Add(Tuple.Create(email, doc["_id"].AsObjectId, token, false));
+                    toSend.Add(Tuple.Create(email, invitationId, token, false));
                 }
             }
 

@@ -278,73 +278,7 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Controllers
 
         private string StudentSignupEndpoint()
         {
-            string configured;
-            Uri currentUrl = Request == null ? null : Request.Url;
-            bool runningLocally = currentUrl != null &&
-                (currentUrl.IsLoopback || currentUrl.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase));
-            if (runningLocally)
-            {
-                string localSignupEndpoint = null;
-                configured = Environment.GetEnvironmentVariable("SUBSYSTEM2_LOCAL_STUDENT_SIGNUP_URL");
-                if (!String.IsNullOrWhiteSpace(configured))
-                {
-                    configured = ValidateStudentSignupEndpoint(configured);
-                    if (IsLocalStudentSignupRunning(configured)) return configured;
-                    localSignupEndpoint = configured;
-                }
-
-                string[] localEndpoints =
-                {
-                    "https://localhost:44346/Account/StudentSignup",
-                    "http://localhost:5068/Account/StudentSignup",
-                    "http://localhost:51978/Account/StudentSignup"
-                };
-                foreach (string localEndpoint in localEndpoints)
-                    if (IsLocalStudentSignupRunning(localEndpoint)) return localEndpoint;
-
-                // Local invitations must stay in the local environment even if Subsystem 2
-                // is still starting. Otherwise a local invite token can be sent to Vercel.
-                return localSignupEndpoint ?? "https://localhost:44346/Account/StudentSignup";
-            }
-
-            configured = Environment.GetEnvironmentVariable("SUBSYSTEM2_STUDENT_SIGNUP_URL");
-            if (!String.IsNullOrWhiteSpace(configured))
-                return ValidateStudentSignupEndpoint(configured);
-
             return "https://subsystem2.vercel.app/Account/StudentSignup";
-        }
-
-        private static string ValidateStudentSignupEndpoint(string configured)
-        {
-            Uri signupUri;
-            if (!Uri.TryCreate(configured, UriKind.Absolute, out signupUri) ||
-                !(signupUri.Scheme == Uri.UriSchemeHttps || Uri.UriSchemeHttp.Equals(signupUri.Scheme, StringComparison.OrdinalIgnoreCase) &&
-                    (signupUri.IsLoopback || signupUri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase))))
-                throw new InvalidOperationException("Subsystem 2 student signup URL is not configured safely.");
-            return signupUri.AbsoluteUri;
-        }
-
-        private static bool IsLocalStudentSignupRunning(string endpoint)
-        {
-            try
-            {
-                var request = (HttpWebRequest)WebRequest.Create(endpoint);
-                request.Method = "GET";
-                request.Timeout = 1500;
-                request.ReadWriteTimeout = 1500;
-                request.AllowAutoRedirect = false;
-                using (var response = (HttpWebResponse)request.GetResponse())
-                using (var reader = new StreamReader(response.GetResponseStream()))
-                {
-                    if ((int)response.StatusCode < 200 || (int)response.StatusCode >= 300)
-                        return false;
-                    string body = reader.ReadToEnd();
-                    return body.IndexOf("student-signup-card", StringComparison.OrdinalIgnoreCase) >= 0;
-                }
-            }
-            catch (WebException) { return false; }
-            catch (IOException) { return false; }
-            catch (InvalidOperationException) { return false; }
         }
 
         private static string SignupLink(string token, string endpoint)

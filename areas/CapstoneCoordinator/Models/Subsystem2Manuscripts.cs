@@ -165,7 +165,9 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
 
         public static List<BsonDocument> SchedulingTitles()
         {
-            return SchedulableRecords(true).Select(ToCoordinatorTitle).ToList();
+            // Scheduling uses title and author metadata only. Loading revision cases here
+            // added one database lookup per submitted manuscript without affecting scheduling.
+            return SchedulableRecords(false).Select(ToCoordinatorTitle).ToList();
         }
 
         public static HashSet<string> SubmissionIds()

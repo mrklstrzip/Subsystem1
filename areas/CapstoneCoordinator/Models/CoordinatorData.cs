@@ -357,11 +357,9 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
 
             data.FacultyNames.Sort(StringComparer.OrdinalIgnoreCase);
 
-            var ctx = PlanContext.Load();
-            data.RoomNames = ctx.Rooms
-                .Select(r => r.Name)
-                .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
-                .ToList();
+            // The page only needs room names. Loading a full scheduling context here
+            // also reread faculty, class schedules, and bookings on every page request.
+            data.RoomNames = PlanContext.LoadAvailableRoomNames();
 
             return data;
         }

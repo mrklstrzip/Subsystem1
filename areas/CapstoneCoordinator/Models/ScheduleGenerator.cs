@@ -49,17 +49,7 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                 foreach (string v in FacultyNames.Variants(u)) if (!c.NameIndex.ContainsKey(v)) c.NameIndex[v] = id;
             }
 
-            var buildings = new Dictionary<string, BsonDocument>();
-            foreach (BsonDocument b in Db.Database.GetCollection<BsonDocument>("buildings").Find(new BsonDocument()).ToList()) buildings[DocId(b)] = b;
-            foreach (BsonDocument r in Rooms_().Find(new BsonDocument()).ToList())
-            {
-                if (!CoDb.IsFree(r)) continue;
-                BsonDocument b = null;
-                string bid = AnyStr(r, "buildingId");
-                if (bid != "" && buildings.TryGetValue(bid, out b) && !CoDb.IsFree(b)) continue;
-                if (IsExcludedRoom(r, b)) continue;     // IE (Korphil) is never used for defenses
-                c.Rooms.Add(new EngRoom { Id = DocId(r), Name = Str(r, "name") });
-            }
+            c.Rooms = LoadAvailableRooms();
 
             c.Classes = Db.Database.GetCollection<BsonDocument>("class_schedules").Find(new BsonDocument()).ToList();
 
@@ -95,6 +85,40 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                 c.Bookings.Add(b);
             }
             return c;
+        }
+
+        public static List<EngRoom> LoadAvailableRooms()
+        {
+            var buildings = new Dictionary<string, BsonDocument>();
+            foreach (BsonDocument building in Db.Database.GetCollection<BsonDocument>("buildings")
+                .Find(new BsonDocument()).ToList())
+            {
+                buildings[DocId(building)] = building;
+            }
+
+            var rooms = new List<EngRoom>();
+            foreach (BsonDocument room in Rooms_().Find(new BsonDocument()).ToList())
+            {
+                if (!CoDb.IsFree(room)) continue;
+
+                BsonDocument building = null;
+                string buildingId = AnyStr(room, "buildingId");
+                if (buildingId != "" && buildings.TryGetValue(buildingId, out building) && !CoDb.IsFree(building))
+                    continue;
+                if (IsExcludedRoom(room, building)) continue;
+
+                rooms.Add(new EngRoom { Id = DocId(room), Name = Str(room, "name") });
+            }
+
+            return rooms;
+        }
+
+        public static List<string> LoadAvailableRoomNames()
+        {
+            return LoadAvailableRooms()
+                .Select(room => room.Name)
+                .OrderBy(name => name, System.StringComparer.OrdinalIgnoreCase)
+                .ToList();
         }
 
         private static IMongoCollection<BsonDocument> Rooms_() { return SharedDb.Rooms(); }
