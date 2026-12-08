@@ -478,11 +478,11 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                 .ThenBy(d => d.Start)
                 .ToList();
 
-            var ctx = PlanContext.Load();
-            data.RoomBuildings = ctx.Rooms
+            var availableRooms = PlanContext.LoadAvailableRooms();
+            data.RoomBuildings = availableRooms
                 .GroupBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(g => g.Key, g => g.First().Building ?? "", StringComparer.OrdinalIgnoreCase);
-            data.RoomNames = ctx.Rooms
+            data.RoomNames = availableRooms
                 .Select(r => r.Name)
                 .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
                 .ToList();
@@ -822,10 +822,16 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
         {
             string myId = DocId(me);
             DateTime now = NowManila();
+            DateTime recentSinceUtc = DateTime.UtcNow.AddDays(-30);
             EnsureIndex();
 
-            // Existing student_titles notifications are left as-is.
-            foreach (BsonDocument t in Titles().Find(new BsonDocument()).ToList())
+            var filters = Builders<BsonDocument>.Filter;
+            var titleProjection = Builders<BsonDocument>.Projection
+                .Include("_id").Include("submittedAt").Include("section").Include("title");
+            foreach (BsonDocument t in Titles()
+                .Find(filters.Gte("submittedAt", recentSinceUtc))
+                .Project(titleProjection)
+                .ToList())
             {
                 DateTime? at = Stamp(t, "submittedAt");
                 if (!at.HasValue || (now - at.Value).TotalDays > 30) continue;
@@ -841,7 +847,20 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                     at.Value.AddHours(-8));
             }
 
-            foreach (BsonDocument d in Schedules().Find(new BsonDocument()).ToList())
+            var recentSchedule = filters.Or(
+                filters.Gte("generatedAt", recentSinceUtc),
+                filters.Gte("createdAt", recentSinceUtc),
+                filters.Gte("approvedAt", recentSinceUtc),
+                filters.Gte("declinedAt", recentSinceUtc),
+                filters.Gte("updatedAt", recentSinceUtc));
+            var scheduleProjection = Builders<BsonDocument>.Projection
+                .Include("_id").Include("status").Include("title").Include("problem")
+                .Include("generatedAt").Include("createdAt").Include("approvedAt")
+                .Include("declinedAt").Include("updatedAt");
+            foreach (BsonDocument d in Schedules()
+                .Find(recentSchedule)
+                .Project(scheduleProjection)
+                .ToList())
             {
                 string raw = CoDb.StatusOf(d);
                 string title = Str(d, "title");

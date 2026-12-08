@@ -544,18 +544,11 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
 
             if (studentName == "")
             {
-                ObjectId? managerId = ParseId(record.StudentUserId);
-                if (!managerId.HasValue) managerId = ParseId(AnyStr(record.Submission, "submittedById"));
-                if (!managerId.HasValue) managerId = ParseId(AnyStr(record.Submission, "projectManagerId"));
-
-                if (managerId.HasValue)
-                {
-                    BsonDocument manager = Users()
-                        .Find(Builders<BsonDocument>.Filter.Eq("_id", managerId.Value))
-                        .FirstOrDefault();
-
-                    if (manager != null) studentName = PlainName(manager);
-                }
+                BsonDocument manager = FindUserReference(record.StudentUserId)
+                    ?? FindUserReference(record.SubmittedById)
+                    ?? AccountIdentity.FindUniqueStudent(record.StudentNumber)
+                    ?? FindUserReference(AnyStr(record.Submission, "projectManagerId"));
+                if (manager != null) studentName = PlainName(manager);
             }
             if (studentName == "") studentName = record.StudentNumber;
 
@@ -783,14 +776,20 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
         {
             if (string.IsNullOrWhiteSpace(studentNumber)) return "";
 
-            var filter = Builders<BsonDocument>.Filter;
-            BsonDocument student = Users().Find(filter.Or(
-                filter.Eq("studentId", studentNumber),
-                filter.Eq("studentID", studentNumber),
-                filter.Eq("idNumber", studentNumber)))
-                .FirstOrDefault();
+            BsonDocument student = FindUniqueStudent(studentNumber);
 
             return student == null ? "" : DocId(student);
+        }
+
+        private static BsonDocument FindUniqueStudent(string studentNumber)
+        {
+            return AccountIdentity.FindUniqueStudent(studentNumber);
+        }
+
+        private static BsonDocument FindUserReference(string userReference)
+        {
+            return AccountIdentity.FindUser(userReference)
+                ?? AccountIdentity.FindUniqueStudent(userReference);
         }
 
         private static string Normalize(string value)

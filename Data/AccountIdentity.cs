@@ -63,6 +63,18 @@ namespace Subsystem1.Data
                 .Select(field => filters.Regex(field, pattern)));
         }
 
+        public static BsonDocument FindUniqueStudent(string studentNumber)
+        {
+            if (string.IsNullOrWhiteSpace(studentNumber)) return null;
+
+            var matches = SharedDb.Users()
+                .Find(MatchStudentNumber(NormalizeStudentNumber(studentNumber)))
+                .Limit(2)
+                .ToList();
+
+            return matches.Count == 1 ? matches[0] : null;
+        }
+
         public static string NameExtensionOf(BsonDocument account)
         {
             return account.Contains("nameExtension") ? FirstNonEmpty(account, "nameExtension") : FirstNonEmpty(account, "suffix");

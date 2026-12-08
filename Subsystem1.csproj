@@ -384,12 +384,9 @@
     <Compile Include="Areas\Dean\Models\NotificationModels.cs" />
     <Compile Include="Areas\Dean\Models\ScheduleApprovalModels.cs" />
     <Compile Include="Data\Db.cs" />
-<<<<<<< HEAD
     <Compile Include="Data\AccountIdentity.cs" />
-=======
     <Compile Include="Data\SchoolYear.cs" />
     <Compile Include="Data\StudentDb.cs" />
->>>>>>> alcantara
     <Compile Include="Data\ProfileUpdater.cs" />
     <Compile Include="Data\FacultyNames.cs" />
     <Compile Include="Data\SharedDb.cs" />
