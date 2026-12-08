@@ -99,8 +99,9 @@
     </table>
     <div class="sa-empty" id="saEmpty" style="display:@(items.Any() ? "none" : "block");">@(items.Any() ? "No results found." : "No submitted schedules yet.")</div>
 </div>
+<div class="schedule-pagination" id="saPagination" aria-label="Schedule approval pages"><span class="schedule-pagination-summary" id="saPaginationSummary" aria-live="polite"></span><div class="schedule-pagination-controls" id="saPaginationControls"></div></div>
 
 
 @Html.Partial("_ScheduleDetailsModal")
-<script src="@Url.Content("~/Scripts/admin-scheduleapproval.js")?v=1.4"></script>
+<script src="@Url.Content("~/Scripts/admin-scheduleapproval.js")?v=1.7"></script>
 <script src="@Url.Content("~/Scripts/dean-select.js")?v=1.0"></script>

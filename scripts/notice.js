@@ -41,6 +41,8 @@
         onClose = typeof cb === "function" ? cb : null;
         overlay.classList.add("open");
         overlay.setAttribute("aria-hidden", "false");
+        // a page can name the button (the Admin pages use "Done")
+        btn.textContent = (document.body && document.body.getAttribute("data-notice-button")) || "OK";
         btn.focus();
     }
 

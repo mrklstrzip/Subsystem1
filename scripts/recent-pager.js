@@ -1,9 +1,9 @@
-/* Title Screening > Recent screenings: 5 at a time, with the same pagination bar as Manuscript Management
+/* Title Screening > Recent screenings: 8 at a time, with the same pagination bar as Manuscript Management
    ("Showing 1-5 of 30 screenings" + Previous / 1 2 3 / Next). */
 (function () {
     'use strict';
 
-    var PAGE_SIZE = 5;
+    var PAGE_SIZE = 8;
     var items = Array.prototype.slice.call(document.querySelectorAll('#recentScreenings .recent-item'));
     var bar = document.getElementById('schedulePagination');
     var summary = document.getElementById('schedulePaginationSummary');
@@ -31,9 +31,9 @@
         summary.textContent = 'Showing ' + (first + 1) + '-' + last + ' of ' + items.length + ' screenings';
 
         controls.innerHTML = '';
-        button('Previous', Math.max(1, page - 1), false, page <= 1);
+        if (page > 1) button('Previous', page - 1, false, false);
         for (var p = Math.max(1, page - 2); p <= Math.min(totalPages, page + 2); p++) button(String(p), p, p === page, false);
-        button('Next', Math.min(totalPages, page + 1), false, page >= totalPages);
+        if (page < totalPages) button('Next', page + 1, false, false);
     }
 
     controls.addEventListener('click', function (event) {
@@ -41,8 +41,6 @@
         if (!b || b.disabled) return;
         page = parseInt(b.getAttribute('data-page'), 10) || 1;
         draw();
-        var list = document.getElementById('recentScreenings');
-        if (list && list.scrollIntoView) list.scrollIntoView({ block: 'start', behavior: 'smooth' });
     });
 
     draw();

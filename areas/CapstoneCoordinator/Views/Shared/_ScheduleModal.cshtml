@@ -1,6 +1,12 @@
 ﻿@model Subsystem1.Areas.CapstoneCoordinator.Models.CoordinatorData
+<style>
+    .manuscript-keywords { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0; }
+    .manuscript-keywords[hidden] { display: none; }
+    .manuscript-keywords .kw-label { font-size: 11px; font-weight: 700; color: #596b84; letter-spacing: .4px; text-transform: uppercase; margin-right: 2px; }
+    .manuscript-keywords .kw-chip { display: inline-block; padding: 3px 10px; border-radius: 999px; border: 1px solid #d5dceb; background: #f1f5f9; color: #334155; font-size: 11px; font-weight: 600; }
+</style>
 @* Schedule pop-up (view / edit panelists, date, time and room). Used by Manuscript Management and the Dashboard. *@
-<div class="modal-overlay" id="scheduleModal" aria-hidden="true">
+<div class="modal-overlay" id="scheduleModal" aria-hidden="true" data-api-base="@Url.Content("~/CapstoneCoordinator/CoordinatorApi/")">
     <div class="schedule-modal" role="dialog" aria-modal="true" aria-labelledby="modalHeading">
 
         <button type="button" class="modal-close-icon" id="modalCloseIcon" aria-label="Close">
@@ -68,6 +74,10 @@
                     </div>
                 </div>
                 <span class="panel-footnote" id="mSubmittedNote"></span>
+                <div class="keyword-summary">
+                    <h4>Extracted Keywords</h4>
+                    <p id="mKeywordNote" class="panel-footnote"></p>
+                </div>
             </div>
 
             <div class="modal-panel panelists-panel">
@@ -91,7 +101,6 @@
                     <span>Expertise Match</span>
                 </div>
                 <div id="mPanelists"></div>
-                <p class="panel-footnote" id="mKeywordNote"></p>
 
                 <h3 class="panel-title schedule-title">Proposed Defense Schedule</h3>
                 <dl class="defense-schedule">

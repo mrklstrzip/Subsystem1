@@ -17,7 +17,7 @@
             emptyText: 'No schedules found',
             pageSize: 8,
             noun: 'titles',
-            filters: { section: true, status: ['Not Submitted', 'Not Scheduled', 'To Submit', 'Under Review', 'Submitted', 'Rejected'], adviser: true }
+            filters: { section: true, status: ['Submitted', 'To be submitted'], adviser: true }
         },
         {
             tableId: 'assessmentCasesTable',
@@ -41,6 +41,11 @@
         {
             tableId: 'defenseScheduleTable',
             emptyText: 'No defense schedules found',
+            pageSize: 8,
+            paginationId: 'defensePagination',
+            paginationSummaryId: 'defensePaginationSummary',
+            paginationControlsId: 'defensePaginationControls',
+            noun: 'schedules',
             filters: { program: true, status: ['Upcoming', 'Ongoing', 'Completed'], adviser: true }
         }
     ];
@@ -169,9 +174,12 @@
         var tbody = table.tBodies[0];
         var searchInput = $('searchInput');
         var state = { search: '', program: 'all', section: 'all', status: 'all', adviser: 'all', action: 'all', page: 1 };
-        var pagination = cfg.pageSize ? $('schedulePagination') : null;
-        var paginationSummary = $('schedulePaginationSummary');
-        var paginationControls = $('schedulePaginationControls');
+        // client-side pages only when the page carries its own pagination footer
+        // (the Coordinator Defense Schedule page is paged by the server instead)
+        var pageSize = cfg.pageSize && (!cfg.paginationId || $(cfg.paginationId)) ? cfg.pageSize : 0;
+        var pagination = pageSize ? $(cfg.paginationId || 'schedulePagination') : null;
+        var paginationSummary = $(cfg.paginationSummaryId || 'schedulePaginationSummary');
+        var paginationControls = $(cfg.paginationControlsId || 'schedulePaginationControls');
 
         // "No results" row (kept in the tbody, toggled with the hidden attribute)
         var cols = table.tHead ? table.tHead.rows[0].cells.length : 1;
@@ -204,10 +212,10 @@
                 if (ok) matchingRows.push(row);
             });
 
-            var totalPages = cfg.pageSize ? Math.max(1, Math.ceil(matchingRows.length / cfg.pageSize)) : 1;
+            var totalPages = pageSize ? Math.max(1, Math.ceil(matchingRows.length / pageSize)) : 1;
             state.page = Math.max(1, Math.min(state.page, totalPages));
-            var firstIndex = cfg.pageSize ? (state.page - 1) * cfg.pageSize : 0;
-            var lastIndex = cfg.pageSize ? firstIndex + cfg.pageSize : matchingRows.length;
+            var firstIndex = pageSize ? (state.page - 1) * pageSize : 0;
+            var lastIndex = pageSize ? firstIndex + pageSize : matchingRows.length;
             var visibleRows = matchingRows.slice(firstIndex, lastIndex);
             var visibleSet = new Set(visibleRows);
             dataRows().forEach(function (row) { row.hidden = !visibleSet.has(row); });
@@ -236,11 +244,11 @@
                 button.setAttribute('data-page', page);
                 paginationControls.appendChild(button);
             }
-            addButton('Previous', Math.max(1, state.page - 1), false, state.page <= 1);
+            if (state.page > 1) addButton('Previous', state.page - 1, false, false);
             var start = Math.max(1, state.page - 2);
             var end = Math.min(totalPages, state.page + 2);
             for (var page = start; page <= end; page++) addButton(String(page), page, page === state.page, false);
-            addButton('Next', Math.min(totalPages, state.page + 1), false, state.page >= totalPages);
+            if (state.page < totalPages) addButton('Next', state.page + 1, false, false);
         }
 
         if (paginationControls) paginationControls.addEventListener('click', function (event) {

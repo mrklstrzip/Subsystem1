@@ -109,7 +109,7 @@ namespace Subsystem1.Areas.Dean.Controllers
         {
             return String.IsNullOrWhiteSpace(first) ? (second ?? "") : first;
         }
-        private ActionResult Page(string title, string q, string program, string status, string viewName = "Index", DateTime? from = null, DateTime? to = null, string reportType = null, int? batch = null, string ranking = null, string sortBy = null, int pageNumber = 1, int pageSize = 10, string adviser = null)
+        private ActionResult Page(string title, string q, string program, string status, string viewName = "Index", DateTime? from = null, DateTime? to = null, string reportType = null, int? batch = null, string ranking = null, string sortBy = null, int pageNumber = 1, int pageSize = 8, string adviser = null)
         {
             var all = Load();
             IEnumerable<OversightRecord> filtered = all;
@@ -133,7 +133,7 @@ namespace Subsystem1.Areas.Dean.Controllers
                     : ranking == "rechecks"
                         ? filtered.OrderByDescending(x => x.RecheckingCycles).ThenBy(x => x.Title).ToList()
                         : filtered.OrderByDescending(x => x.WaitingPeriodDays ?? -1).ThenBy(x => x.Title).ToList();
-            int safePageSize = new[] { 10, 25, 50 }.Contains(pageSize) ? pageSize : 10;
+            int safePageSize = new[] { 8, 10, 25, 50 }.Contains(pageSize) ? pageSize : 8;
             int safePageNumber = Math.Max(1, pageNumber);
             var vm = new OversightVm { PageTitle=title, Query=q, Program=program, Status=status, Adviser=adviser, Records=viewName == "Records" ? rows.Skip((safePageNumber - 1) * safePageSize).Take(safePageSize).ToList() : rows, From=from, To=to, ReportType=reportType, Batch=batch, Total=rows.Count, SortBy=sortBy ?? "recent", PageNumber=safePageNumber, PageSize=safePageSize,
                 Submitted=rows.Count(x=>String.Equals(x.Status,"submitted",StringComparison.OrdinalIgnoreCase)||String.Equals(x.Status,"pending",StringComparison.OrdinalIgnoreCase)||String.Equals(x.Status,"validated",StringComparison.OrdinalIgnoreCase)),
@@ -181,7 +181,7 @@ namespace Subsystem1.Areas.Dean.Controllers
         private static bool IsIncomplete(string status) { return new[] { "returned", "revision required", "rejected", "draft" }.Contains(status ?? "", StringComparer.OrdinalIgnoreCase); }
         public ActionResult Index(string q, string program) { return Page("Research Oversight",q,program,null); }
         public ActionResult Repository(string q, string program) { return Page("Research Repository",q,program,null); }
-        public ActionResult Records(string q, string program, string status, string adviser, int? batch, string sortBy, int page = 1, int pageSize = 10) { return Page("Submission & Clearance Records",q,program,status,"Records",batch:batch,sortBy:sortBy,pageNumber:page,pageSize:pageSize,adviser:adviser); }
+        public ActionResult Records(string q, string program, string status, string adviser, int? batch, string sortBy, int page = 1, int pageSize = 8) { return Page("Submission & Clearance Records",q,program,status,"Records",batch:batch,sortBy:sortBy,pageNumber:page,pageSize:pageSize,adviser:adviser); }
         public ActionResult ViewRecord(string id)
         {
             OversightRecord record = Load().FirstOrDefault(x => String.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));

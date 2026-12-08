@@ -110,6 +110,11 @@
 </div>
 
 
+<footer class="schedule-pagination" id="saPagination" aria-label="Schedule approval pages">
+    <span class="schedule-pagination-summary" id="saPaginationSummary" aria-live="polite"></span>
+    <div class="schedule-pagination-controls" id="saPaginationControls"></div>
+</footer>
+
 @Html.Partial("_ScheduleApprovalModal")
-<script src="@Url.Content("~/Scripts/DeanSchedApproval.js")?v=1.6"></script>
+<script src="@Url.Content("~/Scripts/DeanSchedApproval.js")?v=2.0"></script>
 <script src="@Url.Content("~/Scripts/dean-select.js")?v=1.0"></script>

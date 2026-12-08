@@ -760,3 +760,7 @@ body.modal-open {
     .panelist-role.chairman {
         color: #A33F53;
     }
+
+.keyword-summary { margin: 10px 0 0; padding: 10px 12px; border: 1px solid #e5eaf1; border-radius: 9px; background: #f8fafc; }
+.keyword-summary h4 { margin: 0 0 5px; color: #374a60; font-size: 10px; font-weight: 700; letter-spacing: .35px; text-transform: uppercase; }
+.keyword-summary .panel-footnote { margin: 0; color: #64748b; line-height: 1.45; overflow-wrap: anywhere; }

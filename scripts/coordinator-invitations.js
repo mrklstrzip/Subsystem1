@@ -81,9 +81,9 @@
             b.addEventListener('click', function () { page = target; draw(); });
             controls.appendChild(b);
         }
-        add('Previous', Math.max(1, page - 1), false, page <= 1);
+        if (page > 1) add('Previous', page - 1, false, false);
         for (var p = Math.max(1, page - 2); p <= Math.min(totalPages, page + 2); p++) add(String(p), p, p === page, false);
-        add('Next', Math.min(totalPages, page + 1), false, page >= totalPages);
+        if (page < totalPages) add('Next', page + 1, false, false);
     }
 
     function draw() {

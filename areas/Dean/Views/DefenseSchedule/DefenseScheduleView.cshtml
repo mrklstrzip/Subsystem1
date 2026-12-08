@@ -2,7 +2,7 @@
 @{
     ViewBag.Title = "DefenseScheduleView";
 }
-<link href="@Url.Content("~/Content/css/Dean.css")?v=1.5" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/Dean.css")?v=4.7" rel="stylesheet" type="text/css" />
 <div class="dashboard-header">
     <div class="header-text">
         <h1 class="page-title">Defense Schedule</h1>
@@ -112,21 +112,21 @@
     int defenseFirstPage = Math.Max(1, Model.Page - 2);
     int defenseLastPage = Math.Min(Model.PageCount, Model.Page + 2);
 }
-<footer class="dean-defense-pagination">
-    <span>Showing @defenseFirstRow-@defenseLastRow of @Model.Total defenses</span>
-    <div class="dean-defense-pages">
+<footer class="schedule-pagination">
+    <span class="schedule-pagination-summary">Showing @defenseFirstRow-@defenseLastRow of @Model.Total defenses</span>
+    <div class="schedule-pagination-controls">
         @if (Model.Page > 1)
         {
-            <a href="@Url.Action("DefenseScheduleView", "DefenseSchedule", new { area = "Dean", search = Model.Search, program = Model.Program, status = Model.Status, adviser = Model.Adviser, page = Model.Page - 1 })">‹ Previous</a>
+            <a class="schedule-page-link" href="@Url.Action("DefenseScheduleView", "DefenseSchedule", new { area = "Dean", search = Model.Search, program = Model.Program, status = Model.Status, adviser = Model.Adviser, page = Model.Page - 1 })">Previous</a>
         }
         @for (int pageNumber = defenseFirstPage; pageNumber <= defenseLastPage; pageNumber++)
         {
             bool isCurrentPage = pageNumber == Model.Page;
-            <a class="@(isCurrentPage ? "active" : "")" href="@Url.Action("DefenseScheduleView", "DefenseSchedule", new { area = "Dean", search = Model.Search, program = Model.Program, status = Model.Status, adviser = Model.Adviser, page = pageNumber })" aria-current="@(isCurrentPage ? "page" : "")">@pageNumber</a>
+            <a class="schedule-page-link @(isCurrentPage ? "active" : "")" href="@Url.Action("DefenseScheduleView", "DefenseSchedule", new { area = "Dean", search = Model.Search, program = Model.Program, status = Model.Status, adviser = Model.Adviser, page = pageNumber })" aria-current="@(isCurrentPage ? "page" : "")">@pageNumber</a>
         }
         @if (Model.Page < Model.PageCount)
         {
-            <a href="@Url.Action("DefenseScheduleView", "DefenseSchedule", new { area = "Dean", search = Model.Search, program = Model.Program, status = Model.Status, adviser = Model.Adviser, page = Model.Page + 1 })">Next ›</a>
+            <a class="schedule-page-link" href="@Url.Action("DefenseScheduleView", "DefenseSchedule", new { area = "Dean", search = Model.Search, program = Model.Program, status = Model.Status, adviser = Model.Adviser, page = Model.Page + 1 })">Next</a>
         }
     </div>
 </footer>
@@ -134,7 +134,7 @@
 @Html.Partial("_ScheduleApprovalModal")
 
 @section scripts {
-    <script src="@Url.Content("~/Scripts/DeanSchedApproval.js")?v=1.4"></script>
+    <script src="@Url.Content("~/Scripts/DeanSchedApproval.js")?v=1.5"></script>
     <script src="@Url.Content("~/Scripts/DeanDefenseSched.js")?v=1.0"></script>
     <script src="@Url.Content("~/Scripts/dean-select.js")?v=1.0"></script>
 }

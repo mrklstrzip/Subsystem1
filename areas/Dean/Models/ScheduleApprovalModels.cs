@@ -11,8 +11,12 @@ namespace Subsystem1.Areas.Dean.Models
         public string Program { get; set; }   // e.g. "BSCS"
         public string ProjectManager { get; set; }
         public string Adviser { get; set; }
+        public string Type { get; set; }
+        public string TypeClass { get { return Type == "Re-defense" ? "redefense" : "first-defense"; } }
         public DateTime Date { get; set; }
         public bool HasDate { get; set; }
+        public string Time { get; set; }
+        public string Room { get; set; }
         public string Status { get; set; }    // "To Approve" | "Approved" | "Rejected"
     }
 

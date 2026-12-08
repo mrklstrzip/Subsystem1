@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Web.Mvc;
 using MongoDB.Bson;
@@ -203,12 +204,7 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Controllers
                 }
 
                 if (schedule == null)
-                {
-                    string why = ScheduleGenerator.WhyNotScheduled(parsedVersion.ToString("D"));
-                    return Json(new { success = false, message = String.IsNullOrEmpty(why)
-                        ? "The schedule could not be generated right now. Please try again in a moment."
-                        : why }, JsonRequestBehavior.AllowGet);
-                }
+                    return Json(new { success = false, message = "A defense schedule is not available for this manuscript yet. Check that its defense version is eligible for scheduling." }, JsonRequestBehavior.AllowGet);
 
                 return Json(new
                 {
@@ -470,7 +466,12 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Controllers
                     sent = sent,
                     skipped = skipped,
                     failed = failed,
-                    results = results
+                    results = results.Select(r => new
+                    {
+                        email = r.Email,
+                        status = r.Status,
+                        message = r.Message
+                    })
                 });
             }
             catch (Exception ex)

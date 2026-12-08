@@ -58,10 +58,7 @@ namespace Subsystem1.Areas.Admin.Controllers
             var f = Builders<BsonDocument>.Filter;
 
             var forwarded = requests.Find(f.Eq("status", "Forwarded")).ToList();
-            // Archive: account requests already created more than 30 days ago leave the drawer
-            var created = requests.Find(f.Eq("status", "Created")).ToList()
-                .Where(d => (DateTime.UtcNow.AddHours(8) - When(d, "createdAt", "forwardedAt")).TotalDays <= 30)
-                .ToList();
+            var created = requests.Find(f.Eq("status", "Created")).ToList();
 
             Func<BsonDocument, string> nameOf = d =>
                 (Str(d, "firstName") + " " + Str(d, "lastName") + (Str(d, "suffix") != "" ? " " + Str(d, "suffix") : "")).Trim();

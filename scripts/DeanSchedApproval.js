@@ -39,25 +39,28 @@
 
     /* ---------- Filters (Schedule Approval page only) ---------- */
     if ($('saSearch')) {
+        var saPage = 1;
+        var saPageSize = 8;
         var applyFilters = function () {
             var q = $('saSearch').value.trim().toLowerCase();
             var p = $('fProgram').value, s = $('fStatus').value, a = $('fAdviser').value;
             var sy = $('fSY') ? $('fSY').value : 'all';
-            var rows = document.querySelectorAll('#saTable tbody tr[data-id]');
-            var shown = 0;
-            rows.forEach(function (tr) {
+            var rows = Array.prototype.slice.call(document.querySelectorAll('#saTable tbody tr[data-id]'));
+            var matchingRows = rows.filter(function (tr) {
                 var field = tr.dataset.search;
                 var yearMatches = !sy || sy === 'all' || !tr.dataset.sy || tr.dataset.sy === sy;
-                var ok = (!q || (field || '').indexOf(q) > -1) &&
+                return (!q || (field || '').indexOf(q) > -1) &&
                     (!p || tr.dataset.program === p) &&
                     (!s || tr.dataset.status === s) &&
                     (!a || tr.dataset.adviser === a) && yearMatches;
-                tr.style.display = ok ? '' : 'none';
-                if (ok) shown++;
             });
+            var totalPages = Math.max(1, Math.ceil(matchingRows.length / saPageSize));
+            saPage = Math.min(saPage, totalPages);
+            rows.forEach(function (tr) { tr.style.display = 'none'; });
+            matchingRows.slice((saPage - 1) * saPageSize, saPage * saPageSize).forEach(function (tr) { tr.style.display = ''; });
 
             var empty = $('saEmpty');
-            if (shown) {
+            if (matchingRows.length) {
                 empty.style.display = 'none';
             } else {
                 empty.textContent = rows.length === 0 ? 'No submitted schedules yet.' :
@@ -67,10 +70,29 @@
             document.querySelectorAll('#saTable .sy-empty-row').forEach(function (row) {
                 row.style.display = 'none';
             });
+
+            $('saPaginationSummary').textContent = 'Showing ' + (matchingRows.length ? (saPage - 1) * saPageSize + 1 : 0) + '-' + Math.min(saPage * saPageSize, matchingRows.length) + ' of ' + matchingRows.length + ' schedules';
+            var controls = $('saPaginationControls');
+            controls.textContent = '';
+            function addPageButton(label, page, active, disabled) {
+                var button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'schedule-page-link' + (active ? ' active' : '');
+                button.textContent = label;
+                button.disabled = !!disabled;
+                if (active) button.setAttribute('aria-current', 'page');
+                button.addEventListener('click', function () { saPage = page; applyFilters(); });
+                controls.appendChild(button);
+            }
+            if (saPage > 1) addPageButton('Previous', saPage - 1, false, false);
+            for (var pageNumber = Math.max(1, saPage - 2); pageNumber <= Math.min(totalPages, saPage + 2); pageNumber++) {
+                addPageButton(String(pageNumber), pageNumber, pageNumber === saPage, false);
+            }
+            if (saPage < totalPages) addPageButton('Next', saPage + 1, false, false);
         };
-        $('saSearch').addEventListener('input', applyFilters);
+        $('saSearch').addEventListener('input', function () { saPage = 1; applyFilters(); });
         ['fSY', 'fProgram', 'fStatus', 'fAdviser'].forEach(function (id) {
-            if ($(id)) $(id).addEventListener('change', applyFilters);
+            if ($(id)) $(id).addEventListener('change', function () { saPage = 1; applyFilters(); });
         });
         applyFilters();
     }
@@ -299,6 +321,15 @@
         if (!(t instanceof Element)) return;
         var trigger = t.closest('[data-sa-open]');
         if (!trigger) return;
+        e.preventDefault();
+        openModal(trigger.dataset.id);
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        var t = e.target;
+        if (!(t instanceof Element)) return;
+        var trigger = t.closest('[data-sa-open]');
+        if (!trigger || t.closest('button, a, input, select, textarea')) return;
         e.preventDefault();
         openModal(trigger.dataset.id);
     });

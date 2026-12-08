@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -17,6 +17,8 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
         public string ProjectManagerId { get; set; }
         public string ManuscriptRecordId { get; set; }
         public string Adviser { get; set; }
+        public string Room { get; set; }
+        public string Time { get; set; }
         public string Program { get; set; }
         public string Section { get; set; }
         public string Type { get; set; }
@@ -28,7 +30,7 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
         public bool Declined { get; set; }
         public bool HasSchedule { get; set; }
         public bool HasManuscript { get; set; }
-        // false for a submitted manuscript whose version cannot be scheduled yet (no defense schedule can be made for it)
+        // false for a submitted manuscript whose version cannot be scheduled yet (used by the Schedule Management UI)
         public bool Schedulable { get; set; }
 
         public string Badge { get { return CoDb.SectionLabel(Section, Program); } }
@@ -37,23 +39,22 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
         {
             get
             {
-                return Status == "under-review" ? "Under Review"
-                    : Status == "submitted" ? "Submitted to Dean"
-                    : Status == "to-submit" ? "Not sent to Dean"
-                    : "—";
+                return Status == "submitted" || Status == "under-review"
+                    ? "Submitted"
+                    : "To be submitted";
             }
         }
         public string DateText
         {
             get
             {
-                return Date.HasValue
-                    ? Date.Value.ToString("MM-dd-yy", CultureInfo.InvariantCulture)
+                return SubmittedAt.HasValue
+                    ? SubmittedAt.Value.ToString("MM-dd-yy", CultureInfo.InvariantCulture)
                     : "-------";
             }
         }
 
-        // Manuscript Management: the day the student submitted the manuscript
+        // Manuscript Management / Schedule Management UI: the day the student submitted the manuscript
         public string SubmittedText
         {
             get
@@ -64,7 +65,7 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
             }
         }
 
-        // Manuscript Management: one status for the whole row
+        // Manuscript Management / Schedule Management UI: one status for the whole row
         public string StatusText
         {
             get
@@ -97,6 +98,8 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
         public string Title { get; set; }
         public string Author { get; set; }
         public string Adviser { get; set; }
+        public string Type { get; set; }
+        public string TypeClass { get { return Type == "Re-defense" ? "redefense" : "first-defense"; } }
         public string Program { get; set; }
         public string Section { get; set; }
         public DateTime Date { get; set; }
@@ -374,6 +377,10 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                         Title = title,
                         Author = author,
                         Adviser = adviser,
+                        Room = Str(d, "roomName") != "" ? Str(d, "roomName") : "-",
+                        Time = Minutes(d, "start").HasValue && Minutes(d, "end").HasValue
+                            ? CoDb.FmtCompact(Minutes(d, "start").Value) + " - " + CoDb.FmtCompact(Minutes(d, "end").Value)
+                            : "-",
                         Program = program,
                         Section = section,
                         Type = revision == 2 ? "Re-defense" : "1st Defense",
@@ -384,8 +391,8 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                         Date = day,
                         Status = status,
                         HasSchedule = true,
-                        Schedulable = true,
                         HasManuscript = true,
+                        Schedulable = true,
                         Declined = CoDb.StatusOf(d) == "declined" ||
                                    CoDb.StatusOf(d) == "rejected"
                     });
@@ -412,6 +419,7 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                         Title = title,
                         Author = author,
                         Adviser = adviser,
+                        Type = revision == 2 ? "Re-defense" : "1st Defense",
                         Program = program,
                         Section = section,
                         Date = day.Value,
@@ -505,12 +513,10 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                     .ToList();
             }
 
-            // Ongoing first, then Upcoming (soonest first), then Completed (latest first)
             data.Defenses = data.Defenses
-                .OrderBy(d => d.Status == "ongoing" ? 0 : d.Status == "upcoming" ? 1 : 2)
-                .ThenBy(d => d.Status == "completed"
-                    ? -d.Date.AddMinutes(d.Start).Ticks
-                    : d.Date.AddMinutes(d.Start).Ticks)
+                .OrderBy(d => d.Status == "upcoming" ? 0 : d.Status == "ongoing" ? 1 : 2)
+                .ThenBy(d => d.Date)
+                .ThenBy(d => d.Start)
                 .ToList();
 
             var ctx = PlanContext.Load();
@@ -521,35 +527,6 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                 .Select(r => r.Name)
                 .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
                 .ToList();
-
-            // Every schedule marked Under Review must have an open case in the Under Review tab.
-            // A schedule without one (older data, or a case that was removed) gets its case created here.
-            if (generate)
-            {
-                try
-                {
-                    var haveCase = new HashSet<string>(
-                        CoDb.Conflicts().Find(new BsonDocument()).ToList().Select(c => Str(c, "scheduleId")),
-                        StringComparer.OrdinalIgnoreCase);
-                    foreach (BsonDocument d in docs)
-                    {
-                        if (CoDb.StatusOf(d) != "under-review" || haveCase.Contains(DocId(d))) continue;
-                        string problem = Str(d, "problem");
-                        CoDb.Conflicts().InsertOne(new BsonDocument
-                        {
-                            { "scheduleId", DocId(d) },
-                            { "titleId", Str(d, "titleId") },
-                            { "type", problem != "" ? problem : "Needs Review" },
-                            { "description", problem != "" ? problem : "This schedule was marked for review." },
-                            { "steps", new BsonArray() },
-                            { "status", "in-progress" },
-                            { "detectedAt", Stamp(d, "generatedAt") ?? Stamp(d, "createdAt") ?? DateTime.UtcNow },
-                            { "resolvedAt", BsonNull.Value }
-                        });
-                    }
-                }
-                catch { /* the page still loads; the next load tries again */ }
-            }
 
             // Conflicts
             var byId = data.Schedules.ToDictionary(s => s.Id, s => s);
@@ -888,27 +865,19 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
             DateTime now = NowManila();
             EnsureIndex();
 
-            // Archive: a notification older than 30 days is removed on its own
-            DateTime archiveBefore = DateTime.UtcNow.AddDays(-30);
-            try { CoDb.Notes().DeleteMany(Builders<BsonDocument>.Filter.Lt("createdAt", archiveBefore)); } catch { }
-
-            // Titles: every manuscript a project manager submitted (plus any older student_titles), last 30 days
-            var titleSources = new List<BsonDocument>();
-            try { titleSources.AddRange(Subsystem2Manuscripts.RosterTitles()); } catch { }
-            try { titleSources.AddRange(Titles().Find(new BsonDocument()).ToList()); } catch { }
-            foreach (BsonDocument t in titleSources)
+            // Existing student_titles notifications are left as-is.
+            foreach (BsonDocument t in Titles().Find(new BsonDocument()).ToList())
             {
                 DateTime? at = Stamp(t, "submittedAt");
                 if (!at.HasValue || (now - at.Value).TotalDays > 30) continue;
 
                 string section = Str(t, "section");
-                string who = Str(t, "projectManager");
                 Remember(
                     myId,
                     "title:" + DocId(t),
                     "title",
-                    "Manuscript Submitted",
-                    (who != "" ? who + " submitted " : "A new manuscript was submitted: ") + "\"" + Str(t, "title") + "\"" +
+                    "Title Proposal Submitted",
+                    "New capstone title submitted \"" + Str(t, "title") + "\"" +
                         (section != "" ? " (" + section + ")." : "."),
                     at.Value.AddHours(-8));
             }
@@ -934,14 +903,13 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                         "New generated schedule for review: \"" + title + "\".",
                         made.Value.AddHours(-8));
                 }
-                else if (raw == "under-review" && changed.HasValue && (now - changed.Value).TotalDays <= 30)
+                else if (raw == "under-review" && made.HasValue && (now - made.Value).TotalDays <= 30)
                 {
-                    string problem = Str(d, "problem");
                     Remember(
                         myId, "review:" + key, "review", "Schedule Under Review",
-                        "\"" + title + "\" needs your review" + (problem != "" ? ": " + problem : ".") +
-                            (problem != "" && !problem.EndsWith(".") ? "." : ""),
-                        changed.Value.AddHours(-8));
+                        "Conflict detected: \"" + title + "\" has been placed under review (" +
+                            Str(d, "problem") + ").",
+                        made.Value.AddHours(-8));
                 }
                 else if (raw == "approved" && changed.HasValue && (now - changed.Value).TotalDays <= 30)
                 {
@@ -958,35 +926,20 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                         "The Dean declined the submitted defense schedule for \"" + title + "\".",
                         changed.Value.AddHours(-8));
                 }
-            }
-
-            // Review: every conflict that is still under review (the Conflict Result page)
-            var scheduleTitles = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (BsonDocument sd in Schedules().Find(new BsonDocument()).ToList())
-                scheduleTitles[DocId(sd)] = Str(sd, "title");
-            foreach (BsonDocument c in CoDb.Conflicts().Find(new BsonDocument()).ToList())
-            {
-                if (Str(c, "status") == "resolved") continue;
-                string cTitle;
-                if (!scheduleTitles.TryGetValue(Str(c, "scheduleId"), out cTitle) || cTitle == "") continue;
-                DateTime? found = Stamp(c, "detectedAt");
-                if (found.HasValue && (now - found.Value).TotalDays > 30) continue;   // archived: do not bring it back
-                string what = Str(c, "type");
-                string detail = Str(c, "description");
-                Remember(
-                    myId, "conflict:" + DocId(c), "review", "Under Review: " + (what != "" ? what : "Schedule Conflict"),
-                    "\"" + cTitle + "\" is under review" + (detail != "" ? ": " + detail : ".") +
-                        (detail != "" && !detail.EndsWith(".") ? "." : ""),
-                    (found ?? now).AddHours(-8));
+                else if ((raw == "cancelled" || raw == "canceled") &&
+                         changed.HasValue && (now - changed.Value).TotalDays <= 30)
+                {
+                    Remember(
+                        myId, "cancel:" + key, "cancel", "Schedule Cancellation",
+                        "The defense of \"" + title + "\" was cancelled.",
+                        changed.Value.AddHours(-8));
+                }
             }
 
             return CoDb.Notes()
-                .Find(Builders<BsonDocument>.Filter.And(
-                    Builders<BsonDocument>.Filter.Eq("coordinatorId", myId),
-                    Builders<BsonDocument>.Filter.Ne("type", "cancel"),
-                    Builders<BsonDocument>.Filter.Gte("createdAt", archiveBefore)))
+                .Find(Builders<BsonDocument>.Filter.Eq("coordinatorId", myId))
                 .Sort(Builders<BsonDocument>.Sort.Descending("createdAt"))
-                .Limit(100)
+                .Limit(40)
                 .ToList()
                 .Select(n =>
                 {

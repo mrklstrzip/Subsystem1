@@ -14,8 +14,8 @@
     var advisers = ViewBag.Advisers as IList<string> ?? new List<string>();
 }
 
-<link href="@Url.Content("~/Content/css/capstonecoordinator/defenseschedule.css")?v=2.7" rel="stylesheet" type="text/css" />
-<link href="@Url.Content("~/Content/css/capstonecoordinator/clearedsubmissions.css")?v=2.3" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/capstonecoordinator/defenseschedule.css")?v=2.8" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/capstonecoordinator/clearedsubmissions.css")?v=2.5" rel="stylesheet" type="text/css" />
 
 <div class="dashboard-header">
     <div class="header-text">
@@ -26,30 +26,79 @@
 </div>
 
 <form method="get" class="completed-manuscripts-filter-bar">
-    <input type="search" name="q" value="@query" placeholder="Search by title, author, adviser or keyword" aria-label="Search manuscripts" />
-    <select name="section" aria-label="Section" data-autosubmit>
-        <option value="">All Sections</option>
-        @foreach (var value in sections) { <option value="@value" @(String.Equals(selectedSection, value, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@value</option> }
-    </select>
-    <select name="status" aria-label="Status" data-autosubmit>
-        <option value="">All Statuses</option>
-        @foreach (var value in statuses) { <option value="@value" @(String.Equals(selectedStatus, value, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@value</option> }
-    </select>
-    <select name="adviser" aria-label="Adviser" data-autosubmit>
-        <option value="">All Advisers</option>
-        @foreach (var value in advisers) { <option value="@value" @(String.Equals(selectedAdviser, value, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@value</option> }
-    </select>
-    <button type="submit" class="completed-filter-search">Search</button>
+    <div class="completed-manuscripts-search">
+        <i class="fa fa-search" aria-hidden="true"></i>
+        <input type="search" name="q" value="@query" placeholder="Search by title, author, adviser or keyword" aria-label="Search manuscripts" />
+    </div>
+    <div class="completed-filter-control @(String.IsNullOrWhiteSpace(selectedSection) ? "" : "is-active")" data-filter-control>
+        <span class="completed-filter-label" id="completedSectionLabel">Section</span>
+        <select name="section" aria-label="Section" tabindex="-1" aria-hidden="true">
+            <option value="">All</option>
+            @foreach (var value in sections)
+            {
+                <option value="@value" @(String.Equals(selectedSection, value, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@value</option>
+            }
+        </select>
+        <button type="button" class="completed-filter-toggle" aria-labelledby="completedSectionLabel" aria-haspopup="listbox" aria-expanded="false">
+            <span class="completed-filter-value">@(String.IsNullOrWhiteSpace(selectedSection) ? "All" : selectedSection)</span><span class="completed-filter-chevron" aria-hidden="true"></span>
+        </button>
+        <div class="completed-filter-menu" role="listbox" aria-labelledby="completedSectionLabel">
+            <button type="button" class="completed-filter-option @(String.IsNullOrWhiteSpace(selectedSection) ? "selected" : "")" role="option" aria-selected="@(String.IsNullOrWhiteSpace(selectedSection) ? "true" : "false")" data-value="">All</button>
+            @foreach (var value in sections)
+            {
+                var isSelected = String.Equals(selectedSection, value, StringComparison.OrdinalIgnoreCase);<button type="button" class="completed-filter-option @(isSelected ? "selected" : "")" role="option" aria-selected="@(isSelected ? "true" : "false")" data-value="@value">@value</button>}
+        </div>
+    </div>
+    <div class="completed-filter-control @(String.IsNullOrWhiteSpace(selectedStatus) ? "" : "is-active")" data-filter-control>
+        <span class="completed-filter-label" id="completedStatusLabel">Status</span>
+        <select name="status" aria-label="Status" tabindex="-1" aria-hidden="true">
+            <option value="">All</option>
+            @foreach (var value in statuses)
+            {
+                <option value="@value" @(String.Equals(selectedStatus, value, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@value</option>
+            }
+        </select>
+        <button type="button" class="completed-filter-toggle" aria-labelledby="completedStatusLabel" aria-haspopup="listbox" aria-expanded="false">
+            <span class="completed-filter-value">@(String.IsNullOrWhiteSpace(selectedStatus) ? "All" : selectedStatus)</span><span class="completed-filter-chevron" aria-hidden="true"></span>
+        </button>
+        <div class="completed-filter-menu" role="listbox" aria-labelledby="completedStatusLabel">
+            <button type="button" class="completed-filter-option @(String.IsNullOrWhiteSpace(selectedStatus) ? "selected" : "")" role="option" aria-selected="@(String.IsNullOrWhiteSpace(selectedStatus) ? "true" : "false")" data-value="">All</button>
+            @foreach (var value in statuses)
+            {
+                var isSelected = String.Equals(selectedStatus, value, StringComparison.OrdinalIgnoreCase);<button type="button" class="completed-filter-option @(isSelected ? "selected" : "")" role="option" aria-selected="@(isSelected ? "true" : "false")" data-value="@value">@value</button>}
+        </div>
+    </div>
+    <div class="completed-filter-control @(String.IsNullOrWhiteSpace(selectedAdviser) ? "" : "is-active")" data-filter-control>
+        <span class="completed-filter-label" id="completedAdviserLabel">Adviser</span>
+        <select name="adviser" aria-label="Adviser" tabindex="-1" aria-hidden="true">
+            <option value="">All</option>
+            @foreach (var value in advisers)
+            {
+                <option value="@value" @(String.Equals(selectedAdviser, value, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@value</option>
+            }
+        </select>
+        <button type="button" class="completed-filter-toggle" aria-labelledby="completedAdviserLabel" aria-haspopup="listbox" aria-expanded="false">
+            <span class="completed-filter-value">@(String.IsNullOrWhiteSpace(selectedAdviser) ? "All" : selectedAdviser)</span><span class="completed-filter-chevron" aria-hidden="true"></span>
+        </button>
+        <div class="completed-filter-menu" role="listbox" aria-labelledby="completedAdviserLabel">
+            <button type="button" class="completed-filter-option @(String.IsNullOrWhiteSpace(selectedAdviser) ? "selected" : "")" role="option" aria-selected="@(String.IsNullOrWhiteSpace(selectedAdviser) ? "true" : "false")" data-value="">All</button>
+            @foreach (var value in advisers)
+            {
+                var isSelected = String.Equals(selectedAdviser, value, StringComparison.OrdinalIgnoreCase);<button type="button" class="completed-filter-option @(isSelected ? "selected" : "")" role="option" aria-selected="@(isSelected ? "true" : "false")" data-value="@value">@value</button>}
+        </div>
+    </div>
     <a class="completed-archive-toggle" href="@Url.Action("Index", "ClearedSubmissions", new { area = "CapstoneCoordinator", q = query, section = selectedSection, status = showArchived && String.Equals(selectedStatus, "Archived", StringComparison.OrdinalIgnoreCase) ? "" : selectedStatus, adviser = selectedAdviser, showArchived = !showArchived })">
         <i class="fa fa-box-archive" aria-hidden="true"></i>
         @(showArchived ? "Hide Archived" : "Show Archived")
-        @if (archivedCount > 0) { <span class="completed-archive-count">@archivedCount</span> }
+        @if (archivedCount > 0)
+        {<span class="completed-archive-count">@archivedCount</span>}
     </a>
 </form>
+<script src="@Url.Content("~/Scripts/completed-manuscripts-filters.js")?v=1.0"></script>
 
-<div class="schedule-management-card completed-manuscripts-card">
+<div class="schedule-management-card completed-manuscripts-card" data-pager-wrap>
     <div class="completed-manuscripts-table-wrap">
-        <table class="schedule-table completed-manuscripts-table">
+        <table class="schedule-table completed-manuscripts-table" data-pager data-pager-noun="manuscripts">
             <thead>
                 <tr>
                     <th class="column-title completed-manuscript-col">MANUSCRIPT / GROUP</th>
@@ -97,4 +146,3 @@
     </div>
 </div>
 
-<script src="@Url.Content("~/Scripts/dean-autosubmit.js")?v=1.0"></script>

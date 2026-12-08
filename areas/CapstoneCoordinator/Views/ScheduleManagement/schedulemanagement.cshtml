@@ -5,7 +5,7 @@
     ViewBag.Title = "Manuscript Management";
 }
 
-<link href="@Url.Content("~/Content/css/capstonecoordinator/schedulemanagement.css")?v=4.8" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/capstonecoordinator/schedulemanagement.css")?v=5.2" rel="stylesheet" type="text/css" />
 
 <!-- Header Banner -->
 <div class="dashboard-header">
@@ -66,7 +66,7 @@
 </div>
 
 <!-- Schedule Management Table Section -->
-<div class="schedule-management-card">
+<div class="schedule-management-card manuscript-table-card">
     <table class="schedule-table" id="scheduleTable">
         <thead>
             <tr>
@@ -76,15 +76,15 @@
                 <th class="column-title adviser-col">ADVISER</th>
                 <th class="column-title type-col">TYPE</th>
                 <th class="column-title date-col">DATE</th>
-                <th class="column-title manuscript-status-col">STATUS</th>
+                <th class="column-title dean-status-col">STATUS</th>
             </tr>
         </thead>
         <tbody>
             @foreach (var s in Model.Schedules)
             {
                 bool isRoster = s.Id.StartsWith("roster-", StringComparison.OrdinalIgnoreCase);
-                bool canOpen = !String.IsNullOrWhiteSpace(s.Title) && (s.HasSchedule || s.Schedulable);
-                <tr @Html.Raw(canOpen ? "class=\"clickable-row\" tabindex=\"0\"" : "") data-id="@s.Id" data-sy="@s.SchoolYear" data-program="@s.Program" data-section="@s.Section" data-manuscript-status="@s.StatusText" data-dean-status="@s.StatusText" data-has-schedule="@(isRoster ? "false" : "true")" data-manuscript-id="@(isRoster ? s.Id.Substring(7) : "")">
+                bool canOpen = !String.IsNullOrWhiteSpace(s.Title);   // every submitted manuscript opens; the schedule is generated on click if it has none yet
+                <tr @Html.Raw(canOpen ? "class=\"clickable-row\" tabindex=\"0\"" : "") data-id="@s.Id" data-sy="@s.SchoolYear" data-program="@s.Program" data-section="@s.Section" data-manuscript-status="@s.StatusLabel" data-dean-status="@s.StatusLabel" data-has-schedule="@(isRoster ? "false" : "true")" data-manuscript-id="@(isRoster ? s.Id.Substring(7) : "")">
                     <td class="manuscript-title-cell">@s.Title</td>
                     <td class="author-cell"><div class="manuscript-title-text">@s.Author</div></td>
                     <td class="section-cell">
@@ -109,8 +109,8 @@
                         }
                     </td>
                     <td class="date-cell">@s.SubmittedText</td>
-                    <td>
-                        <span class="status-badge @s.StatusClass">@s.StatusText</span>
+                    <td class="status-cell">
+                        <span class="status-badge @(s.StatusLabel == "Submitted" ? "submitted" : "to-submit")">@s.StatusLabel</span>
                     </td>
                 </tr>
             }
@@ -126,9 +126,9 @@
 
 @Html.Partial("_ScheduleModal", Model)
 
-<script src="@Url.Content("~/Scripts/capstonecoordinator-app.js")?v=3.0"></script>
+<script src="@Url.Content("~/Scripts/capstonecoordinator-app.js")?v=4.0"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="@Url.Content("~/Scripts/coordinator-schedule-modal.js")?v=1.7"></script>
+<script src="@Url.Content("~/Scripts/coordinator-schedule-modal.js")?v=2.0"></script>
 <script>
     (function () {
         // clicking a row opens the pop-up of its schedule (the data comes from the database)

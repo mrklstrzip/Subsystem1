@@ -234,6 +234,7 @@
     <Content Include="Content\css\capstonecoordinator\defenseschedule.css" />
     <Content Include="Content\css\capstonecoordinator\schedulemanagement.css" />
     <Content Include="Content\css\capstonecoordinator\dashboard.css" />
+    <Content Include="Content\css\admin\admin-modals.css" />
     <Content Include="Content\css\admin\dashboard.css" />
     <Content Include="Content\css\Dean.css" />
     <Content Include="Content\css\modal-system.css" />
@@ -310,6 +311,7 @@
     <Content Include="Scripts\dean-schedule-privacy.js" />
     <Content Include="Scripts\modal-system.js" />
     <Content Include="Scripts\recent-pager.js" />
+    <Content Include="Scripts\table-pager.js" />
     <Content Include="Scripts\school-year-filter.js" />
     <Content Include="Scripts\search-experience.js" />
     <Content Include="Scripts\dummy-users.js" />
@@ -323,6 +325,8 @@
     <Content Include="Areas\Auth\Views\Signup\signup.cshtml" />
     <Content Include="Content\css\capstonecoordinator\invitations.css" />
     <Content Include="Content\css\capstonecoordinator\cc-pagination.css" />
+    <Content Include="Scripts\completed-manuscripts-filters.js" />
+    <Content Include="Scripts\xlsx-table.js" />
     <Content Include="Scripts\coordinator-invitations.js" />
   </ItemGroup>
   <ItemGroup>
@@ -459,6 +463,8 @@
     <Content Include="Areas\Auth\Views\ForgotPassword\forgotpassword.cshtml" />
     <Content Include="Areas\CapstoneCoordinator\Views\ScheduleManagement\schedulemanagement.cshtml" />
     <Content Include="Areas\CapstoneCoordinator\Views\ClearedSubmissions\Index.cshtml" />
+    <Content Include="Areas\CapstoneCoordinator\Views\ClearedSubmissions\ViewManuscript.cshtml" />
+    <Content Include="Areas\CapstoneCoordinator\Views\Shared\_ScheduleModal.cshtml" />
     <Content Include="Content\css\capstonecoordinator\clearedsubmissions.css" />
     <Content Include="Areas\CapstoneCoordinator\Views\Shared\_NotificationItems.cshtml" />
     <Content Include="Areas\Dean\Views\Shared\_NotificationItems.cshtml" />

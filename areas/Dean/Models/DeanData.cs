@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -23,7 +23,7 @@ namespace Subsystem1.Areas.Dean.Models
     internal class DeanSched
     {
         public BsonDocument Doc;
-        public string Id, Title, Program, Section, Author, Adviser, Room, Raw, SubmittedBy;
+        public string Id, Title, Type, Program, Section, Author, Adviser, Room, Raw, SubmittedBy;
         public DateTime? Day, SubmittedAt, ApprovedAt, RejectedAt;
         public string RejectReason = "";
         public int? Start, End;
@@ -67,6 +67,7 @@ namespace Subsystem1.Areas.Dean.Models
             {
                 foreach (BsonDocument t in Titles().Find(Builders<BsonDocument>.Filter.In("_id", titleOids)).ToList()) titles[DocId(t)] = t;
             }
+            var revisionNumbers = Subsystem2Manuscripts.RevisionNumbers(docs.Select(d => Str(d, "titleId")));
 
             foreach (BsonDocument d in docs)
             {
@@ -76,11 +77,22 @@ namespace Subsystem1.Areas.Dean.Models
                 string title = Pick(d, "title", t, "title");
                 if (title == "") continue;
 
+                int revision;
+                if (!int.TryParse(Str(d, "revisionNumber"), NumberStyles.Integer, CultureInfo.InvariantCulture, out revision) || revision < 1)
+                {
+                    if (!revisionNumbers.TryGetValue(Str(d, "titleId"), out revision) || revision < 1)
+                    {
+                        if (!int.TryParse(t == null ? "" : Str(t, "versionNumber"), NumberStyles.Integer, CultureInfo.InvariantCulture, out revision) || revision < 1)
+                            revision = 1;
+                    }
+                }
+
                 var s = new DeanSched
                 {
                     Doc = d,
                     Id = DocId(d),
                     Title = title,
+                    Type = revision == 2 ? "Re-defense" : "1st Defense",
                     Program = CoDb.ProgramCode(Pick(d, "program", t, "program")),
                     Section = Pick(d, "section", t, "section"),
                     Author = Pick(d, "manager", t, "projectManager"),
@@ -267,8 +279,11 @@ namespace Subsystem1.Areas.Dean.Models
                     Program = s.Program,
                     ProjectManager = s.Author,
                     Adviser = s.Adviser,
+                    Type = s.Type,
                     Date = s.Day ?? DateTime.MinValue,
                     HasDate = s.Day.HasValue,
+                    Time = TimeText(s),
+                    Room = s.Room != "" ? s.Room : "-",
                     Status = s.Approved ? "Approved" : s.Rejected ? "Rejected" : "To Approve"
                 }).ToList();
         }
@@ -479,9 +494,17 @@ namespace Subsystem1.Areas.Dean.Models
                 .OrderBy(s => s.Day.Value).ThenBy(s => s.Start.Value)
                 .Select(s => new DefenseScheduleItem
                 {
-                    Id = s.Id, Manuscript = s.Title, Section = s.Badge, Author = s.Author, Adviser = s.Adviser,
-                    Date = s.Day.Value, StartTime = TimeSpan.FromMinutes(s.Start.Value), EndTime = TimeSpan.FromMinutes(s.End.Value),
-                    Room = s.Room != "" ? s.Room : "-", Panelists = s.Panel,
+                    Id = s.Id,
+                    Manuscript = s.Title,
+                    Section = s.Badge,
+                    Author = s.Author,
+                    Adviser = s.Adviser,
+                    Type = s.Type,
+                    Date = s.Day.Value,
+                    StartTime = TimeSpan.FromMinutes(s.Start.Value),
+                    EndTime = TimeSpan.FromMinutes(s.End.Value),
+                    Room = s.Room != "" ? s.Room : "-",
+                    Panelists = s.Panel,
                     Status = s.DefenseStatus(now) == "completed" ? "Completed" : s.DefenseStatus(now) == "ongoing" ? "Ongoing" : "Upcoming"
                 }).ToList();
 
@@ -490,13 +513,18 @@ namespace Subsystem1.Areas.Dean.Models
             {
                 string k = search.Trim().ToLowerInvariant();
                 q = q.Where(x => x.Manuscript.ToLowerInvariant().Contains(k) || x.Author.ToLowerInvariant().Contains(k)
+                              || x.Type.ToLowerInvariant().Contains(k)
                               || x.Adviser.ToLowerInvariant().Contains(k) || x.Panelists.Any(p => p.ToLowerInvariant().Contains(k)));
             }
             if (!string.IsNullOrEmpty(program) && program != "All") q = q.Where(x => x.Program == program);
             if (!string.IsNullOrEmpty(status) && status != "All") q = q.Where(x => x.Status == status);
             if (!string.IsNullOrEmpty(adviser) && adviser != "All") q = q.Where(x => x.Adviser == adviser);
 
-            List<DefenseScheduleItem> filtered = q.ToList();
+            List<DefenseScheduleItem> filtered = q
+                .OrderBy(x => x.Status == "Upcoming" ? 0 : x.Status == "Ongoing" ? 1 : 2)
+                .ThenBy(x => x.Date)
+                .ThenBy(x => x.StartTime)
+                .ToList();
             int safePageSize = Math.Max(1, pageSize);
             int total = filtered.Count;
             int pageCount = total == 0 ? 1 : (int)Math.Ceiling(total / (double)safePageSize);
@@ -564,10 +592,6 @@ namespace Subsystem1.Areas.Dean.Models
             var f = Builders<BsonDocument>.Filter;
             var u = Builders<BsonDocument>.Update;
 
-            // Archive: a notification older than 30 days is removed on its own
-            DateTime archiveBefore = DateTime.UtcNow.AddDays(-30);
-            try { Notes().DeleteMany(f.Lt("createdAt", archiveBefore)); } catch { }
-
             foreach (BsonDocument d in Schedules().Find(f.In("status", wanted)).ToList())
             {
                 DateTime? at = Stamp(d, "submittedAt");
@@ -596,7 +620,7 @@ namespace Subsystem1.Areas.Dean.Models
                 catch (MongoWriteException) { }
             }
 
-            return Notes().Find(f.And(f.Eq("deanId", myId), f.Gte("createdAt", archiveBefore)))
+            return Notes().Find(f.Eq("deanId", myId))
                 .Sort(Builders<BsonDocument>.Sort.Descending("createdAt"))
                 .Limit(40)
                 .ToList()

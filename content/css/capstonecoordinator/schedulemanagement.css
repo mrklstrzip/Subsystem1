@@ -1026,3 +1026,29 @@ body.modal-open {
 #scheduleTable .manuscript-status-col { width: 13%; min-width: 0; }
 #scheduleTable th, #scheduleTable td { padding-left: 12px; padding-right: 12px; overflow-wrap: anywhere; }
 #scheduleTable .status-badge, #scheduleTable .defense-type-badge, #scheduleTable .program-badge { white-space: nowrap; }
+
+/* Manuscript Management (Coordinator + Admin): table always fits the card - no horizontal scrollbar */
+.schedule-management-card.manuscript-table-card { overflow-x: hidden; }
+#scheduleTable.schedule-table { width: 100%; min-width: 0; table-layout: fixed; }
+#scheduleTable thead th:nth-child(1) { width: 25%; min-width: 0; }
+#scheduleTable thead th:nth-child(2) { width: 17%; min-width: 0; }
+#scheduleTable thead th:nth-child(3) { width: 11%; min-width: 0; }
+#scheduleTable thead th:nth-child(4) { width: 14%; min-width: 0; }
+#scheduleTable thead th:nth-child(5) { width: 11%; min-width: 0; }
+#scheduleTable thead th:nth-child(6) { width: 9%;  min-width: 0; }
+#scheduleTable thead th:nth-child(7) { width: 13%; min-width: 0; }
+#scheduleTable th, #scheduleTable td { padding-left: 10px; padding-right: 10px; overflow-wrap: anywhere; }
+#scheduleTable td.status-cell .status-badge,
+#scheduleTable td:last-child .status-badge { white-space: normal; text-align: center; max-width: 100%; box-sizing: border-box; line-height: 1.25; }
+
+.keyword-summary { margin: 10px 0 0; padding: 10px 12px; border: 1px solid #e5eaf1; border-radius: 9px; background: #f8fafc; }
+.keyword-summary h4 { margin: 0 0 5px; color: #374a60; font-size: 10px; font-weight: 700; letter-spacing: .35px; text-transform: uppercase; }
+.keyword-summary .panel-footnote { margin: 0; color: #64748b; line-height: 1.45; overflow-wrap: anywhere; }
+
+/* Manuscript Management: hard guarantee - no horizontal scrollbar, status badge always inside its cell */
+.schedule-management-card.manuscript-table-card { overflow-x: hidden !important; }
+.schedule-management-card.manuscript-table-card #scheduleTable.schedule-table { width: 100% !important; min-width: 0 !important; max-width: 100% !important; table-layout: fixed !important; }
+#scheduleTable th.column-title { padding: 16px 10px !important; letter-spacing: .5px; overflow-wrap: anywhere; }
+#scheduleTable td { padding: 16px 10px !important; }
+#scheduleTable td.status-cell { padding-right: 10px !important; overflow: hidden; }
+#scheduleTable td.status-cell .status-badge { display: inline-block; max-width: 100%; box-sizing: border-box; padding: 5px 10px; white-space: normal !important; line-height: 1.25; }

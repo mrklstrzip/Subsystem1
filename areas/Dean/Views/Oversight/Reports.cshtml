@@ -10,16 +10,21 @@
         <a class="active" href="@Url.Action("Reports", "Oversight", new { area = "Dean" })">Reports</a>
         <a href="@Url.Action("Audit", "Oversight", new { area = "Dean" })">Audit Trail</a>
     </nav>
-    <form method="get" class="dean-report-filters">
-        <label>From<input type="date" name="from" value="@(Model.From.HasValue ? Model.From.Value.ToString("yyyy-MM-dd") : "")" /></label>
-        <label>To<input type="date" name="to" value="@(Model.To.HasValue ? Model.To.Value.ToString("yyyy-MM-dd") : "")" /></label>
-        <label>Batch (Academic Year)<select name="batch"><option value="">All Batches</option>@foreach (var batch in Model.Batches) { <option value="@batch" @(Model.Batch == batch ? "selected" : "")>@batch</option> }</select></label>
-        <label>Program<select name="program"><option value="">All Programs</option>@foreach (var p in Model.Programs) { <option value="@p.Key" @(Model.Program == p.Key ? "selected" : "")>@p.Key</option> }</select></label>
-        <label>Report Type<select name="type">
-            @foreach (var type in new[] { "Compliance Summary", "Submission Status", "Clearance Overview" })
-            { <option value="@type" @(reportTitle == type ? "selected" : "")>@type</option> }
-        </select></label>
-        <button type="submit" class="dean-page-btn">Update</button>
+    <form method="get" class="sa-toolbar dean-report-filters">
+        <label class="dean-report-date"><span>From</span><input type="date" name="from" value="@(Model.From.HasValue ? Model.From.Value.ToString("yyyy-MM-dd") : "")" data-autosubmit /></label>
+        <label class="dean-report-date"><span>To</span><input type="date" name="to" value="@(Model.To.HasValue ? Model.To.Value.ToString("yyyy-MM-dd") : "")" data-autosubmit /></label>
+        <div class="sa-filter @(Model.Batch.HasValue ? "is-active" : "")"><label>Batch</label><select name="batch" data-autosubmit><option value="">All</option>@foreach (var batch in Model.Batches)
+        {<option value="@batch" @(Model.Batch == batch ? "selected" : "")>@batch</option>}</select><i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i></div>
+        <div class="sa-filter dean-report-program-filter @(String.IsNullOrWhiteSpace(Model.Program) ? "" : "is-active")"><label>Program</label><select name="program" data-autosubmit><option value="">All</option>@foreach (var p in Model.Programs)
+        {<option value="@p.Key" @(Model.Program == p.Key ? "selected" : "")>@p.Key</option>}</select><i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i></div>
+        <div class="sa-filter dean-report-type-filter">
+            <label>Report Type</label><select name="type" data-autosubmit>
+                @foreach (var type in new[] { "Compliance Summary", "Submission Status", "Clearance Overview" })
+                {
+                    <option value="@type" @(reportTitle == type ? "selected" : "")>@type</option>
+}
+            </select><i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i>
+        </div>
     </form>
     <div class="dean-page-panel dean-report-preview">
         <div class="dean-report-preview-head">
@@ -42,22 +47,29 @@
                 {
                     <div class="dean-report-bar-group"><div class="dean-report-bar" style="height:@(Math.Max(2, row.CompletionRate))%"><span>@row.CompletionRate%</span></div><small>@row.Batch</small></div>
                 }
-                @if (Model.BatchSummaries.Count == 0) { <div class="dean-report-chart-empty">No batch data is available for this report range.</div> }
+                @if (Model.BatchSummaries.Count == 0)
+                {<div class="dean-report-chart-empty">No batch data is available for this report range.</div>}
             </div>
         </div>
         <div class="dean-report-axis-title">Completion Rate (%)<span>Batch</span></div>
         <div class="dean-report-legend"><i></i> Completion Rate (%)</div>
-        <div style="overflow-x:auto">
-            <table class="dean-record-table dean-report-table">
+        <div style="overflow-x:auto" data-pager-wrap>
+            <table class="dean-record-table dean-report-table" data-pager data-pager-noun="batches">
                 <thead><tr><th>Batch</th><th>Total Submissions</th><th>Cleared</th><th>Pending</th><th>Incomplete</th><th>Completion Rate</th></tr></thead>
                 <tbody>
-                @foreach (var row in Model.BatchSummaries)
-                {
-                    <tr><td>@row.Batch</td><td>@row.Total</td><td>@row.Cleared</td><td>@row.Pending</td><td>@row.Incomplete</td><td>@row.CompletionRate%</td></tr>
-                }
-                @if (Model.BatchSummaries.Count == 0) { <tr><td colspan="6" class="dean-empty">No batches match the selected filters.</td></tr> }
+                    @foreach (var row in Model.BatchSummaries)
+                    {
+                        <tr><td>@row.Batch</td><td>@row.Total</td><td>@row.Cleared</td><td>@row.Pending</td><td>@row.Incomplete</td><td>@row.CompletionRate%</td></tr>
+                    }
+                    @if (Model.BatchSummaries.Count == 0)
+                    {
+                        <tr><td colspan="6" class="dean-empty">No batches match the selected filters.</td></tr>
+}
                 </tbody>
             </table>
         </div>
     </div>
 </section>
+@section scripts {
+    <script src="@Url.Content("~/Scripts/dean-select.js")?v=1.1"></script>
+}
