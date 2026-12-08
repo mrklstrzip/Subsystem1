@@ -50,6 +50,107 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Controllers
             return debug ? "Server error: " + ex.Message : "Something went wrong. Please try again.";
         }
 
+        // Manuscript Management > Notify PM: reminds every Project Manager who has not submitted a manuscript yet.
+        // Each one gets a notification in their drawer (once per day) and, when e-mail is set up, an e-mail too.
+        [HttpPost]
+        public ActionResult notifyPms()
+        {
+            try
+            {
+                CoordinatorData data = CoordinatorData.Load(false, onlySubsystem2: true);
+                var waiting = data.Schedules
+                    .Where(r => !r.HasManuscript && !r.HasSchedule && !String.IsNullOrEmpty(r.ProjectManagerId))
+                    .GroupBy(r => r.ProjectManagerId, StringComparer.OrdinalIgnoreCase)
+                    .Select(g => g.First().ProjectManagerId)
+                    .ToList();
+
+                if (waiting.Count == 0)
+                    return Json(new { success = true, total = 0, notified = 0, already = 0, emailed = 0,
+                        message = "Every project manager has already submitted a manuscript." });
+
+                string day = NowManila().ToString("yyyy-MM-dd");
+                string coordinator = PlainName(Me);
+                const string text = "Reminder from the Capstone Coordinator: you have not submitted your manuscript yet. Please submit it as soon as you can.";
+
+                var emails = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+                int notified = 0, already = 0;
+                foreach (string pmId in waiting)
+                {
+                    ObjectId? oid = ParseId(pmId);
+                    BsonDocument user = oid.HasValue
+                        ? Users().Find(Builders<BsonDocument>.Filter.Eq("_id", oid.Value)).FirstOrDefault()
+                        : null;
+                    if (user != null) emails[pmId] = new[] { PlainName(user), Str(user, "email").Trim() };
+
+                    if (PushPmReminder(pmId, "submit-reminder:" + day, "Manuscript Not Yet Submitted", text)) notified++;
+                    else already++;
+                }
+
+                // E-mail is a bonus: if it is not set up, the in-app notification above is still delivered.
+                int emailed = 0;
+                if (Subsystem1.Services.Mailer.Problem() == null)
+                {
+                    try
+                    {
+                        using (var client = Subsystem1.Services.Mailer.Connect())
+                        {
+                            foreach (KeyValuePair<string, string[]> pm in emails)
+                            {
+                                if (pm.Value[1] == "") continue;
+                                string html = "<p>Hello " + Subsystem1.Services.Mailer.Html(pm.Value[0]) + ",</p><p>" +
+                                    Subsystem1.Services.Mailer.Html(text) + "</p><p>- " + Subsystem1.Services.Mailer.Html(coordinator) + ", Capstone Coordinator</p>";
+                                string plain = "Hello " + pm.Value[0] + ",\n\n" + text + "\n\n- " + coordinator + ", Capstone Coordinator";
+                                try
+                                {
+                                    using (var msg = Subsystem1.Services.Mailer.Compose(pm.Value[1], "Reminder: submit your capstone manuscript", html, plain))
+                                    {
+                                        if (Subsystem1.Services.Mailer.TrySend(client, msg) == null) emailed++;
+                                    }
+                                }
+                                catch (FormatException) { }
+                            }
+                        }
+                    }
+                    catch { }
+                }
+
+                CoDb.Log("Reminded " + waiting.Count + " project manager" + (waiting.Count == 1 ? "" : "s") + " to submit their manuscript.");
+
+                return Json(new { success = true, total = waiting.Count, notified = notified, already = already, emailed = emailed,
+                    message = notified > 0
+                        ? "Reminder sent to " + notified + " project manager" + (notified == 1 ? "" : "s") + " who haven't submitted their manuscript."
+                        : "All " + waiting.Count + " project manager" + (waiting.Count == 1 ? " was" : "s were") + " already reminded today." });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ErrorText(ex) });
+            }
+        }
+
+        // Adds one notification to a student's drawer (student_notifications). Same key twice = only once.
+        private static bool PushPmReminder(string studentId, string key, string title, string text)
+        {
+            var f = Builders<BsonDocument>.Filter;
+            var u = Builders<BsonDocument>.Update;
+            try
+            {
+                UpdateResult r = Notifications().UpdateOne(
+                    f.And(f.Eq("studentId", studentId), f.Eq("key", key)),
+                    u.Combine(
+                        u.SetOnInsert("type", "reminder"),
+                        u.SetOnInsert("title", title),
+                        u.SetOnInsert("text", text),
+                        u.SetOnInsert("read", false),
+                        u.SetOnInsert("createdAt", DateTime.UtcNow)),
+                    new UpdateOptions { IsUpsert = true });
+                return r.UpsertedId != null;
+            }
+            catch (MongoWriteException)
+            {
+                return false;
+            }
+        }
+
         [HttpGet]
         public ActionResult me()
         {
