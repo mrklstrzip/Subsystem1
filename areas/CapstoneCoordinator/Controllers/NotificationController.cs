@@ -3,10 +3,10 @@ using Subsystem1.Areas.CapstoneCoordinator.Models;
 
 namespace Subsystem1.Areas.CapstoneCoordinator.Controllers
 {
-    // Draws the notification drawer's items inside the layout (see _CapstoneCoordinatorLayout.cshtml).
+    // Returns notification markup asynchronously so the hidden drawer does not delay page rendering.
     public class NotificationController : CoordinatorControllerBase
     {
-        [ChildActionOnly]
+        [HttpGet]
         public ActionResult items()
         {
             return PartialView("_NotificationItems", CoordinatorNotifications.Load(Me));

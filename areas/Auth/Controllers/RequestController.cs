@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 using System.Web.Mvc;
 using MongoDB.Bson;
 using MongoDB.Driver;
-using Subsystem1.Areas.Student.Models;
+using Subsystem1.Data;
 
 namespace Subsystem1.Areas.Auth.Controllers
 {
@@ -114,8 +114,7 @@ namespace Subsystem1.Areas.Auth.Controllers
                 {
                     return "An account with that email already exists. Try logging in instead.";
                 }
-                if (string.Equals(StudentDb.Str(u, "studentId").Trim(), idNumber, StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(StudentDb.Str(u, "idNumber").Trim(), idNumber, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(StudentDb.IdOf(u), idNumber, StringComparison.OrdinalIgnoreCase))
                 {
                     return "An account with that ID number already exists. Try logging in instead.";
                 }

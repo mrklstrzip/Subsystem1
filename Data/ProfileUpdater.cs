@@ -72,14 +72,20 @@ namespace Subsystem1.Data
                 return "That email is already used by another account.";
 
             var u = Builders<BsonDocument>.Update;
-            users.UpdateOne(
-                Builders<BsonDocument>.Filter.Eq("_id", me["_id"]),
-                u.Combine(
-                    u.Set("firstName", firstName),
-                    u.Set("middleName", middleName),
-                    u.Set("lastName", lastName),
-                    u.Set("email", email),
-                    u.Set("updatedAt", DateTime.UtcNow)));
+            var update = u.Set("firstName", firstName).Set("middleName", middleName).Set("lastName", lastName)
+                .Set("email", email).Set("updatedAt", DateTime.UtcNow);
+            if (AccountIdentity.UsesRootProfile(me))
+                update = update.Set("name", Clean(string.Join(" ", firstName, middleName, lastName, AccountIdentity.NameExtensionOf(me))))
+                    .Unset("subsystem3.Name").Unset("subsystem3.FirstName").Unset("subsystem3.MiddleName")
+                    .Unset("subsystem3.LastName").Unset("subsystem3.Email");
+            try
+            {
+                users.UpdateOne(Builders<BsonDocument>.Filter.Eq("_id", me["_id"]), update);
+            }
+            catch (MongoWriteException error) when (error.WriteError.Category == ServerErrorCategory.DuplicateKey)
+            {
+                return "That email is already used by another account.";
+            }
 
             return null;
         }

@@ -2,8 +2,8 @@ using System;
 using System.Web;
 using System.Web.Mvc;
 using MongoDB.Bson;
-using MongoDB.Driver;
 using Subsystem1.Areas.Student.Models;
+using Subsystem1.Data;
 using AdminApi = Subsystem1.Areas.Admin.Controllers.AdminApiController;
 
 namespace Subsystem1.Areas.Student.Controllers
@@ -103,13 +103,9 @@ namespace Subsystem1.Areas.Student.Controllers
 
         public static BsonDocument LoadStudent(HttpSessionStateBase session)
         {
-            ObjectId oid;
-            if (session == null || !ObjectId.TryParse(Convert.ToString(session["StudentId"]), out oid))
-            {
-                return null;
-            }
+            if (session == null) return null;
 
-            BsonDocument doc = StudentDb.Users().Find(Builders<BsonDocument>.Filter.Eq("_id", oid)).FirstOrDefault();
+            BsonDocument doc = AccountIdentity.FindUser(Convert.ToString(session["StudentId"]));
             if (doc == null
                 || !StudentDb.IsActive(doc)
                 || AdminApi.RoleKey(StudentDb.Str(doc, "role")) != "project-manager")

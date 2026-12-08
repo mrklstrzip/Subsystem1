@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Security.Cryptography;
+using System.Text;
 using System.Web.Mvc;
 using MongoDB.Bson;
 using MongoDB.Driver;
@@ -103,7 +104,7 @@ namespace Subsystem1.Areas.Auth.Controllers
                         { "expiresAt", now.AddMinutes(CodeMinutes) },
                         { "attempts", 0 }
                     },
-                    new UpdateOptions { IsUpsert = true });
+                    new ReplaceOptions { IsUpsert = true });
 
                 string name = (Str(user, "firstName") + " " + Str(user, "lastName")).Trim();
                 string html, text;
@@ -152,14 +153,18 @@ namespace Subsystem1.Areas.Auth.Controllers
                 newPassword = newPassword ?? "";
                 if (newPassword.Length < MinPasswordLength) return Fail("New password must be at least " + MinPasswordLength + " characters long.");
                 if (newPassword.Length > 128) return Fail("New password is too long (128 characters max).");
+                if (Encoding.UTF8.GetByteCount(newPassword) > 72) return Fail("Use a password of 72 UTF-8 bytes or fewer.");
 
                 string error = CheckCode(email, code, true);
                 if (error != null) return Fail(error);
 
-                var u = Builders<BsonDocument>.Update;
-                var res = Users().UpdateOne(
-                    Builders<BsonDocument>.Filter.Eq("email", email),
-                    u.Combine(u.Set("password", BCrypt.Net.BCrypt.HashPassword(newPassword)), u.Set("updatedAt", DateTime.UtcNow)));
+                var users = Users();
+                var f = Builders<BsonDocument>.Filter;
+                var accounts = users.Find(f.Eq("email", email)).Limit(2).ToList();
+                if (accounts.Count != 1) return Fail("No unique account found with that email address.");
+                var account = accounts[0];
+                var res = users.UpdateOne(f.Eq("_id", account["_id"]) & f.Eq("email", email),
+                    Subsystem1.Data.AccountIdentity.ReplacePassword(account, newPassword));
                 if (res.MatchedCount == 0) return Fail("No account found with that email address.");
 
                 Resets().DeleteOne(Builders<BsonDocument>.Filter.Eq("email", email));

@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Admin - @ViewBag.Title</title>
-    <link href="@Url.Content("~/Content/css/layout.css")?v=1.1" rel="stylesheet" type="text/css" />
+    <link href="@Url.Content("~/Content/css/layout.css")?v=1.7" rel="stylesheet" type="text/css" />
     <link href="@Url.Content("~/Content/fontawesome/css/all.min.css")?v=1.0" rel="stylesheet" />
     <link href="@Url.Content("~/Content/css/logout-confirm.css")?v=1.0" rel="stylesheet" type="text/css" />
     <link href="@Url.Content("~/Content/css/fonts.css")?v=1.0" rel="stylesheet" type="text/css" />
@@ -16,6 +16,7 @@
     <link href="@Url.Content("~/Content/css/notice.css")?v=1.0" rel="stylesheet" type="text/css" />
 
 
+    <script src="@Url.Content("~/Scripts/modal-system.js")?v=1.1"></script>
 </head>
 <body class="admin-theme">
     <header class="layout-header">
@@ -34,7 +35,7 @@
         </div>
     </header>
 
-    <div class="layout-wrapper sidebar-rail" id="layoutWrapper">
+    <div class="layout-wrapper sidebar-rail sb-labels-wide" id="layoutWrapper">
         <aside class="layout-sidebar" id="sidebar">
             <div class="sb-top">
                 <span class="sb-menu-label">MAIN MENU</span>
@@ -58,6 +59,22 @@
                 <a href="@Url.Action("expertisetag", "ExpertiseTag")" class="@(currentController == "ExpertiseTag" ? "active" : "")" title="Expertise Tag">
                     <i class="fa fa-tags"></i>
                     <span class="nav-label">Expertise Tag</span>
+                </a>
+                <a href="@Url.Action("defenseschedule", "DefenseSchedule")" class="@(currentController == "DefenseSchedule" ? "active" : "")" title="Defense Schedule">
+                    <i class="fa fa-calendar-day"></i>
+                    <span class="nav-label">Defense Schedule</span>
+                </a>
+                <a href="@Url.Action("scheduleapproval", "ScheduleApproval")" class="@(currentController == "ScheduleApproval" ? "active" : "")" title="Schedule Approval">
+                    <i class="fa fa-calendar-check"></i>
+                    <span class="nav-label">Schedule Approval</span>
+                </a>
+                <a href="@Url.Action("manuscriptmanagement", "ManuscriptManagement")" class="@(currentController == "ManuscriptManagement" ? "active" : "")" title="Manuscript Management">
+                    <i class="fa fa-file-lines"></i>
+                    <span class="nav-label">Manuscript Management</span>
+                </a>
+                <a href="@Url.Action("roommanagement", "RoomManagement")" class="@(currentController == "RoomManagement" ? "active" : "")" title="Room Management">
+                    <i class="fa fa-door-open"></i>
+                    <span class="nav-label">Room Management</span>
                 </a>
             </nav>
             <div class="sb-footer">
@@ -83,6 +100,8 @@
     <script src="~/Scripts/layout-profile.js"></script>
     <script src="@Url.Content("~/Scripts/logout-confirm.js")?v=1.0"></script>
     <script src="@Url.Content("~/Scripts/loading.js")?v=1.1"></script>
+    <script src="@Url.Content("~/Scripts/search-experience.js")?v=1.0"></script>
     <script src="@Url.Content("~/Scripts/notice.js")?v=1.0"></script>
+    <link href="@Url.Content("~/Content/css/modal-system.css")?v=1.2" rel="stylesheet" type="text/css" />
 </body>
 </html>

@@ -1,9 +1,9 @@
-﻿@{
+@{
     ViewBag.Title = "PM Invitations";
 }
 
 <link href="@Url.Content("~/Content/css/capstonecoordinator/conflictresult.css")?v=2.2" rel="stylesheet" type="text/css" />
-<link href="@Url.Content("~/Content/css/capstonecoordinator/invitations.css")?v=1.0" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/capstonecoordinator/invitations.css")?v=1.1" rel="stylesheet" type="text/css" />
 
 <style>
     /* Status filter: same look as the filters in schedulemanagement.
@@ -29,7 +29,6 @@
         <i class="fa fa-user-plus"></i>
     </div>
 </div>
-
 <!-- Controls -->
 <div class="controls-card">
     <div class="search-container">
@@ -80,6 +79,10 @@
             <tr class="empty-row"><td colspan="5">Loading…</td></tr>
         </tbody>
     </table>
+</div>
+<div class="schedule-pagination" id="invPagination" aria-label="Project manager invitation pages">
+    <span class="schedule-pagination-summary" id="invPaginationSummary" aria-live="polite"></span>
+    <div class="schedule-pagination-controls" id="invPaginationControls"></div>
 </div>
 
 <!-- ==========================================================
@@ -134,7 +137,7 @@
 
 <div class="inv-toast" id="invToast" role="status" aria-live="polite" hidden></div>
 
-<script src="@Url.Content("~/Scripts/coordinator-invitations.js")?v=1.0"></script>
+<script src="@Url.Content("~/Scripts/coordinator-invitations.js")?v=1.2"></script>
 <script>
     // Visual dropdown for the Status filter. The hidden <select id="invStatus"> stays the
     // source of truth: picking an option sets its value and fires its "change" event,

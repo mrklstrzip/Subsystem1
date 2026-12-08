@@ -104,6 +104,8 @@ namespace Subsystem1.Areas.Student.Controllers
                     return Json(new { success = false, message = "New password must be at least 8 characters long." });
                 if (next.Length > 128)
                     return Json(new { success = false, message = "New password is too long (128 characters max)." });
+                if (System.Text.Encoding.UTF8.GetByteCount(next) > 72)
+                    return Json(new { success = false, message = "Use a password of 72 UTF-8 bytes or fewer." });
 
                 bool currentOk;
                 try
@@ -119,12 +121,12 @@ namespace Subsystem1.Areas.Student.Controllers
                 if (current == next)
                     return Json(new { success = false, message = "New password must be different from the current password." });
 
-                var u = Builders<BsonDocument>.Update;
-                Users().UpdateOne(
-                    Builders<BsonDocument>.Filter.Eq("_id", Me["_id"]),
-                    u.Combine(
-                        u.Set("password", BCrypt.Net.BCrypt.HashPassword(next)),
-                        u.Set("updatedAt", DateTime.UtcNow)));
+                var filter = Builders<BsonDocument>.Filter;
+                var result = Users().UpdateOne(
+                    filter.Eq("_id", Me["_id"]) & filter.Eq("password", Me["password"]) & filter.Ne("isActive", false),
+                    Subsystem1.Data.AccountIdentity.ReplacePassword(Me, next));
+                if (result.MatchedCount != 1)
+                    return Json(new { success = false, message = "Your account changed. Please sign in again." });
 
                 return Json(new { success = true, message = "Password successfully updated!" });
             }

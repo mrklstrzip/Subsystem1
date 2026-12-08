@@ -15,8 +15,7 @@ namespace Subsystem1.Areas.Auth.Controllers
                 { "admin", "AdminId" },
                 { "dean", "DeanId" },
                 { "campus-director", "CampusDirectorId" },
-                { "capstone-coordinator", "CoordinatorId" },
-                { "project-manager", "StudentId" }
+                { "capstone-coordinator", "CoordinatorId" }
             };
 
         public ActionResult login()
@@ -44,7 +43,8 @@ namespace Subsystem1.Areas.Auth.Controllers
                 email.Trim().ToLower()
             );
 
-            var user = users.Find(filter).FirstOrDefault();
+            var matches = users.Find(filter).Limit(2).ToList();
+            var user = matches.Count == 1 ? matches[0] : null;
 
             if (user == null)
             {
@@ -93,6 +93,14 @@ namespace Subsystem1.Areas.Auth.Controllers
             string roleKey = Subsystem1.Areas.Admin.Controllers.AdminApiController.RoleKey(dbRole);
 
             string sessionKey;
+            if (roleKey == "project-manager")
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "Student accounts can't log in here. Only Admin, Dean, Campus Director and Capstone Coordinator accounts are supported."
+                });
+            }
             if (!RoleSessionKeys.TryGetValue(roleKey, out sessionKey))
             {
                 return Json(new
@@ -111,9 +119,7 @@ namespace Subsystem1.Areas.Auth.Controllers
 
             Session[sessionKey] = userId;
 
-            string idNumber = user.GetValue("studentId", "").ToString();
-            if (idNumber == "") idNumber = user.GetValue("adminId", "").ToString();
-            if (idNumber == "") idNumber = user.GetValue("idNumber", "").ToString();
+            string idNumber = Subsystem1.Data.AccountIdentity.LoginIdentifierOf(user);
 
             string program = user.GetValue("program", "").ToString();
             string section = user.GetValue("section", "").ToString();
@@ -128,7 +134,8 @@ namespace Subsystem1.Areas.Auth.Controllers
                     lastName = user.GetValue("lastName", "").ToString(),
                     middleName = user.GetValue("middleName", "").ToString(),
                     email = user.GetValue("email", "").ToString(),
-                    role = dbRole,
+                    role = roleKey == "project-manager" && !string.Equals(dbRole, "Student", System.StringComparison.OrdinalIgnoreCase)
+                        ? "Project Manager" : dbRole,
                     program = program,
                     section = section
                 }

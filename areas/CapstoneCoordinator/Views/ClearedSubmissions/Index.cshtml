@@ -1,122 +1,110 @@
-@using System.Globalization
+@using System
+@using System.Collections.Generic
 @using Subsystem1.Areas.CapstoneCoordinator.Models
+@using System.Collections.Generic
 @model IList<ClearedSubmission>
 @{
-    ViewBag.Title = "Cleared Submissions";
+    ViewBag.Title = "Completed Manuscripts";
+    bool showArchived = ViewBag.ShowArchived != null && (bool)ViewBag.ShowArchived;
+    int archivedCount = ViewBag.ArchivedCount == null ? 0 : (int)ViewBag.ArchivedCount;
+    string query = ViewBag.Query as string ?? "";
+    string selectedProgram = ViewBag.Program as string ?? "";
+    string selectedStatus = ViewBag.Status as string ?? "";
+    string selectedAdviser = ViewBag.Adviser as string ?? "";
+    string selectedSort = ViewBag.Sort as string ?? "recent";
+    int? selectedYear = ViewBag.Year as int?;
+    var programs = ViewBag.Programs as IList<string> ?? new List<string>();
+    var statuses = ViewBag.Statuses as IList<string> ?? new List<string>();
+    var advisers = ViewBag.Advisers as IList<string> ?? new List<string>();
+    var years = ViewBag.Years as IList<int> ?? new List<int>();
+    int resultCount = Model == null ? 0 : Model.Count;
 }
 
-<link href="@Url.Content("~/Content/css/capstonecoordinator/clearedsubmissions.css")?v=1.1" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/dean-repository.css")?v=1.12" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/capstonecoordinator/clearedsubmissions.css")?v=2.4" rel="stylesheet" type="text/css" />
 
-<div class="dashboard-header">
-    <div class="header-text">
-        <h1 class="page-title">Cleared Submissions</h1>
-        <p class="welcome-text">Disseminated manuscripts and their clearance review details</p>
-    </div>
-    <div class="header-bg-icon"><i class="fa fa-circle-check"></i></div>
-</div>
+<section class="dean-page completed-repository-page">
+    <header class="dean-page-banner">
+        <h1>Completed Manuscripts</h1>
+        <p>Browse filed and cleared capstone manuscripts.</p>
+    </header>
 
-<div class="cleared-card">
-    <div class="cleared-card-heading">
-        <div>
-            <h2>Cleared manuscript records</h2>
-            <p>Read-only clearance and repository history</p>
-        </div>
-        <span class="cleared-count">@(Model == null ? 0 : Model.Count) submissions</span>
-    </div>
-    <table class="cleared-table">
-        <thead>
-            <tr><th>MANUSCRIPT</th><th>PROGRAM / SECTION</th><th>STATUS</th><th>DISSEMINATED / FILED</th><th>REVIEW</th></tr>
-        </thead>
-        <tbody>
-            @if (Model == null || Model.Count == 0)
-            {
-                <tr><td colspan="5" class="cleared-empty">No disseminated or filed submissions are available yet.</td></tr>
-            }
-            else
-            {
-                foreach (var item in Model)
+    <form method="get" class="dean-repository-filters">
+        <div class="dean-repo-search dean-repository-filter-bar">
+            <input type="search" name="q" value="@query" placeholder="⌕  Search by title, author, adviser or keyword" aria-label="Search manuscripts" />
+            <select name="program" aria-label="Program">
+                <option value="">All Programs</option>
+                @foreach (var program in programs)
                 {
-                    var clearedDate = item.IsFiledImport ? item.FiledAt : item.DisseminatedAt;
-                    <tr class="@(item.IsFiledImport ? "filed-import-row" : "")">
-                        <td data-label="Manuscript">
-                            <strong>@item.Title</strong>
-                            <small>Submission ID: @item.Id</small>
-                        </td>
-                        <td data-label="Program / section"><span class="program-name">@item.Program</span><span class="section-name">@item.Section</span></td>
-                        <td data-label="Status"><span class="cleared-status">@(item.IsFiledImport ? "Filed manuscript import" : item.Status)</span></td>
-                        <td data-label="Disseminated / filed"><span class="cleared-date">@(clearedDate.HasValue ? clearedDate.Value.ToLocalTime().ToString("MMM d, yyyy", CultureInfo.InvariantCulture) : "—")</span>@if (clearedDate.HasValue) { <small class="cleared-time">@clearedDate.Value.ToLocalTime().ToString("h:mm tt", CultureInfo.InvariantCulture)</small> }</td>
-                        <td data-label="Review">
-                            <details class="cleared-details">
-                                <summary>Review details</summary>
-                                <div class="cleared-detail-body">
-                                    @if (item.IsFiledImport)
-                                    {
-                                        <h3>Subsystem 2 adviser approval</h3>
-                                        <dl>
-                                            <dt>Adviser ID</dt><dd>@(String.IsNullOrWhiteSpace(item.Subsystem2AdviserId) ? "—" : item.Subsystem2AdviserId)</dd>
-                                            <dt>Approved</dt><dd>@(item.Subsystem2AdviserApprovedAt.HasValue ? item.Subsystem2AdviserApprovedAt.Value.ToLocalTime().ToString("MMM d, yyyy h:mm tt", CultureInfo.InvariantCulture) : "—")</dd>
-                                            <dt>Manuscript ID</dt><dd><code>@item.CurrentManuscriptId</code></dd>
-                                            <dt>Adviser PDF hash</dt><dd><code>@item.CurrentManuscriptHash</code></dd>
-                                        </dl>
-                                        <h3>Subsystem 3 staff review</h3>
-                                        <dl>
-                                            <dt>Reviewer</dt><dd>@item.StaffReviewer <span>@item.StaffReviewRole</span></dd>
-                                            <dt>Reviewer ID</dt><dd><code>@item.StaffReviewerId</code></dd>
-                                            <dt>Action time</dt><dd>@(item.StaffReviewAt.HasValue ? item.StaffReviewAt.Value.ToLocalTime().ToString("MMM d, yyyy h:mm tt", CultureInfo.InvariantCulture) : "—")</dd>
-                                            <dt>Revalidated</dt><dd>@(item.RepositoryRevalidatedAt.HasValue ? item.RepositoryRevalidatedAt.Value.ToLocalTime().ToString("MMM d, yyyy h:mm tt", CultureInfo.InvariantCulture) : "—")</dd>
-                                            <dt>Metadata approved</dt><dd>@(item.MetadataApprovedAt.HasValue ? item.MetadataApprovedAt.Value.ToLocalTime().ToString("MMM d, yyyy h:mm tt", CultureInfo.InvariantCulture) : "—")</dd>
-                                            <dt>Filed</dt><dd>@(item.FiledAt.HasValue ? item.FiledAt.Value.ToLocalTime().ToString("MMM d, yyyy h:mm tt", CultureInfo.InvariantCulture) : "—")</dd>
-                                        </dl>
-                                        <p>@item.StaffReviewAction</p>
-                                        <h3>Manuscript match</h3>
-                                        <dl>
-                                            <dt>Import reference</dt><dd><code>@item.RepositoryReference</code></dd>
-                                            <dt>Repository state</dt><dd>@item.RepositoryState</dd>
-                                            <dt>Approved file ID</dt><dd><code>@item.ApprovedManuscriptId</code></dd>
-                                            <dt>Cloud file ID</dt><dd><code>@item.CloudFileId</code> · @item.CloudFileLength bytes</dd>
-                                            <dt>Cloud file SHA-256</dt><dd><code>@item.CloudFileHash</code></dd>
-                                            <dt>Integrity check</dt><dd>Current manuscript ID and adviser-approved hash match the staff-approved filed file.</dd>
-                                        </dl>
-                                    }
-                                    else
-                                    {
-                                    <h3>Capstone clearance</h3>
-                                    <dl>
-                                        <dt>Reference</dt><dd>@(String.IsNullOrWhiteSpace(item.ClearanceReference) ? "—" : item.ClearanceReference)</dd>
-                                        <dt>Group</dt><dd>@(String.IsNullOrWhiteSpace(item.ClearanceGroup) ? "—" : item.ClearanceGroup)</dd>
-                                        <dt>Issued by</dt><dd>@(String.IsNullOrWhiteSpace(item.ClearanceIssuedBy) ? "—" : item.ClearanceIssuedBy)</dd>
-                                        <dt>Issued</dt><dd>@(item.ClearanceIssuedAt.HasValue ? item.ClearanceIssuedAt.Value.ToLocalTime().ToString("MMM d, yyyy h:mm tt", CultureInfo.InvariantCulture) : "—")</dd>
-                                        <dt>Repository</dt><dd>@(item.FiledAt.HasValue ? "Filed " + item.FiledAt.Value.ToLocalTime().ToString("MMM d, yyyy h:mm tt", CultureInfo.InvariantCulture) : "Not filed yet")</dd>
-                                    </dl>
-                                    <h3>Validation summaries</h3>
-                                    foreach (var summary in item.ValidationSummaries)
-                                    {
-                                        <div class="validation-summary">
-                                            <p><strong>@(String.IsNullOrWhiteSpace(summary.Staff) ? "Review" : summary.Staff)</strong>
-                                               · @(summary.CompletedAt.HasValue ? summary.CompletedAt.Value.ToLocalTime().ToString("MMM d, yyyy h:mm tt", CultureInfo.InvariantCulture) : "Completion time not recorded")</p>
-                                            @if (!String.IsNullOrWhiteSpace(summary.Comments)) { <p>@summary.Comments</p> }
-                                            <ul>
-                                                @foreach (var check in summary.Items)
-                                                {
-                                                    <li><b>@check.Requirement</b> — @check.Status
-                                                        @if (!String.IsNullOrWhiteSpace(check.Feedback)) { <span>: @check.Feedback</span> }
-                                                    </li>
-                                                }
-                                            </ul>
-                                        </div>
-                                    }
-                                    <h3>Approved manuscript</h3>
-                                    <p>@(String.IsNullOrWhiteSpace(item.ApprovedManuscriptName) ? "Approved manuscript" : item.ApprovedManuscriptName)</p>
-                                    <p>File ID: <code>@(String.IsNullOrWhiteSpace(item.ApprovedManuscriptId) ? "not recorded" : item.ApprovedManuscriptId)</code></p>
-                                    <p>SHA-256: <code>@(String.IsNullOrWhiteSpace(item.ApprovedManuscriptHash) ? "not recorded" : item.ApprovedManuscriptHash)</code></p>
-                                    <p class="manuscript-unavailable">Subsystem 3 provides file metadata here but no secure file URL or download token, so this screen cannot open the PDF yet.</p>
-                                    }
-                                </div>
-                            </details>
-                        </td>
-                    </tr>
+                    <option value="@program" @(String.Equals(selectedProgram, program, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@program</option>
                 }
-            }
-        </tbody>
-    </table>
-</div>
+            </select>
+            <select name="status" aria-label="Repository status">
+                <option value="">All Statuses</option>
+                @foreach (var status in statuses)
+                {
+                    <option value="@status" @(String.Equals(selectedStatus, status, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@status</option>
+                }
+            </select>
+            <select name="adviser" aria-label="Adviser">
+                <option value="">All Advisers</option>
+                @foreach (var adviser in advisers)
+                {
+                    <option value="@adviser" @(String.Equals(selectedAdviser, adviser, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@adviser</option>
+                }
+            </select>
+            <select name="year" aria-label="Batch (Academic Year)">
+                <option value="">All Batches</option>
+                @foreach (var year in years)
+                {
+                    <option value="@year" @(selectedYear == year ? "selected" : "")>@year</option>
+                }
+            </select>
+            <select name="sort" aria-label="Sort results">
+                <option value="recent" @(selectedSort == "recent" ? "selected" : "")>Newest Cleared</option>
+                <option value="oldest" @(selectedSort == "oldest" ? "selected" : "")>Oldest Cleared</option>
+                <option value="title" @(selectedSort == "title" ? "selected" : "")>Title A-Z</option>
+            </select>
+            <button type="submit" class="dean-page-btn light">Search</button>
+            <a class="dean-page-btn light dean-archive-toggle" href="@Url.Action("Index", "ClearedSubmissions", new { area = "CapstoneCoordinator", q = query, program = selectedProgram, status = showArchived && String.Equals(selectedStatus, "Archived", StringComparison.OrdinalIgnoreCase) ? "" : selectedStatus, adviser = selectedAdviser, year = selectedYear, sort = selectedSort, showArchived = !showArchived })">
+                <i class="fa fa-box-archive" aria-hidden="true"></i>
+                @(showArchived ? "Hide Archived" : "Show Archived")
+                @if (archivedCount > 0) { <span class="completed-archive-count">@archivedCount</span> }
+            </a>
+        </div>
+    </form>
+
+    <p class="dean-results-count">@resultCount @(resultCount == 1 ? "Manuscript" : "Manuscripts")</p>
+    <section class="completed-repository-results" aria-label="Completed manuscripts">
+        @foreach (var item in Model ?? new List<ClearedSubmission>())
+        {
+            var recordYear = (item.FiledAt ?? item.DisseminatedAt)?.Year;
+            var repositoryStatus = item.IsArchived ? "Archived" : item.IsHistorical || String.Equals(item.Status, "Historical", StringComparison.OrdinalIgnoreCase)
+                ? "Historical"
+                : item.IsFiledImport || String.Equals(item.Status, "Filed", StringComparison.OrdinalIgnoreCase) ? "Filed" : "Disseminated";
+            <article class="dean-result-card">
+                <div class="dean-book-cover @((item.Program ?? "").IndexOf("Computer Science", StringComparison.OrdinalIgnoreCase) >= 0 ? "alt" : "")">
+                    <span>CCS<br />QCU</span>
+                    <strong>@item.Title</strong>
+                    <small>@(recordYear.HasValue ? recordYear.Value.ToString() : "Year not recorded")</small>
+                </div>
+                <div class="dean-result-main">
+                    <h2>@item.Title</h2>
+                    <p class="dean-result-meta"><strong>@(String.IsNullOrWhiteSpace(item.Authors) ? "Author not recorded" : item.Authors)</strong></p>
+                    <p class="dean-result-meta">@item.Program — @(recordYear.HasValue ? recordYear.Value.ToString() : "Year not recorded") · @(String.IsNullOrWhiteSpace(item.Section) ? "Section not recorded" : item.Section)</p>
+                    <p class="dean-result-abstract">Adviser: @(String.IsNullOrWhiteSpace(item.Adviser) ? "Not recorded" : item.Adviser)</p>
+                    <p class="dean-result-abstract">Approved manuscript: @(String.IsNullOrWhiteSpace(item.ApprovedManuscriptName) ? "File not recorded" : item.ApprovedManuscriptName). Reference: @(String.IsNullOrWhiteSpace(item.ClearanceReference) ? "Not recorded" : item.ClearanceReference)</p>
+                </div>
+                <div class="dean-result-foot">
+                    <strong>@repositoryStatus</strong>
+                    <span class="dean-status-pill">@repositoryStatus</span>
+                    <a class="dean-page-btn" style="margin-left:auto" href="@Url.Action("ViewManuscript", "ClearedSubmissions", new { area = "CapstoneCoordinator", id = item.Id })">View Manuscript <span aria-hidden="true">→</span></a>
+                </div>
+            </article>
+        }
+        @if (Model == null || Model.Count == 0)
+        {
+            <div class="dean-empty">No manuscripts match. Try fewer filters or another keyword.</div>
+        }
+    </section>
+</section>

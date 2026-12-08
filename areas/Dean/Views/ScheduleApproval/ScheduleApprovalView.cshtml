@@ -1,4 +1,4 @@
-﻿@model IEnumerable<Subsystem1.Areas.Dean.Models.ScheduleListItem>
+@model IEnumerable<Subsystem1.Areas.Dean.Models.ScheduleListItem>
 @{
     ViewBag.Title = "ScheduleApproval";
 
@@ -24,6 +24,13 @@
     </div>
 
     <div class="sa-filter">
+        <label>School Year</label>
+        <i class="fa-solid fa-calendar-days"></i>
+        <select id="fSY" data-sy-filter></select>
+        <i class="fa-solid fa-chevron-down sa-chev"></i>
+    </div>
+
+    <div class="sa-filter">
         <label>Program</label>
         <i class="fa-solid fa-graduation-cap"></i>
         <select id="fProgram">
@@ -42,6 +49,7 @@
             <option value="">All</option>
             <option value="To Approve">To Approve</option>
             <option value="Approved">Approved</option>
+            <option value="Rejected">Rejected</option>
         </select>
         <i class="fa-solid fa-chevron-down sa-chev"></i>
     </div>
@@ -66,38 +74,51 @@
                 <th>MANUSCRIPT</th>
                 <th>PROJECT MANAGER</th>
                 <th>ADVISER</th>
+                <th>TYPE</th>
                 <th>DATE</th>
+                <th>TIME</th>
+                <th>ROOM</th>
                 <th>STATUS</th>
-                <th class="sa-action">ACTION</th>
             </tr>
         </thead>
         <tbody>
             @foreach (var m in items)
             {
-                <tr data-id="@m.Id"
+                <tr class="sa-row-click" tabindex="0" role="button" aria-label="View schedule details for @m.Title" data-sa-open data-id="@m.Id"
+                    data-sy="@(m.HasDate ? Subsystem1.Data.SchoolYear.Of(m.Date) : "")"
                     data-program="@m.Program"
                     data-status="@m.Status"
                     data-adviser="@m.Adviser"
-                    data-search="@((m.Title + " " + m.ProjectManager + " " + m.Adviser).ToLower())">
+                    data-search-title="@m.Title.ToLower()"
+                    data-search-manager="@m.ProjectManager.ToLower()"
+                    data-search-adviser="@m.Adviser.ToLower()"
+                    data-search="@((m.Title + " " + m.ProjectManager + " " + m.Adviser + " " + m.Type + " " + m.Time + " " + m.Room).ToLower())">
                     <td class="sa-title">
                         <strong>@m.Title</strong>
                         <span class="sa-chip chip-@m.Program.ToLower()">@m.Section</span>
                     </td>
                     <td>@m.ProjectManager</td>
                     <td>@m.Adviser</td>
+                    <td class="type-cell"><span class="defense-type-badge @m.TypeClass">@m.Type</span></td>
                     <td>@(m.HasDate ? m.Date.ToString("MM-dd-yy") : "-------")</td>
-                    <td>
-                        <span class="sa-status @(m.Status == "Approved" ? "st-approved" : "st-toapprove")">@m.Status</span>
+                    <td class="time-cell">@m.Time</td>
+                    <td class="room-cell">@m.Room</td>
+                    <td class="status-cell">
+                        <span class="sa-status @(m.Status == "Approved" ? "st-approved" : m.Status == "Rejected" ? "st-rejected" : "st-toapprove")">@m.Status</span>
                     </td>
-                    <td class="sa-action"><button type="button" class="sa-btn-view" data-sa-open data-id="@m.Id">View</button></td>
                 </tr>
             }
         </tbody>
     </table>
-    <div class="sa-empty" id="saEmpty" style="display:@(items.Any() ? "none" : "block");">@(items.Any() ? "No results found." : "No submitted schedules yet.")</div>
+    <div class="sa-empty" id="saEmpty" role="status" aria-live="polite" style="display:@(items.Any() ? "none" : "block");">@(items.Any() ? "No Matching Schedules Found" : "No submitted schedules yet.")</div>
 </div>
 
 
+<footer class="schedule-pagination" id="saPagination" aria-label="Schedule approval pages">
+    <span class="schedule-pagination-summary" id="saPaginationSummary" aria-live="polite"></span>
+    <div class="schedule-pagination-controls" id="saPaginationControls"></div>
+</footer>
+
 @Html.Partial("_ScheduleApprovalModal")
-<script src="@Url.Content("~/Scripts/DeanSchedApproval.js")?v=1.3"></script>
+<script src="@Url.Content("~/Scripts/DeanSchedApproval.js")?v=1.4"></script>
 <script src="@Url.Content("~/Scripts/dean-select.js")?v=1.0"></script>

@@ -8,7 +8,7 @@ using MongoDB.Bson;
 using MongoDB.Driver;
 using Subsystem1.Data;
 using Subsystem1.Services;
-using static Subsystem1.Areas.Student.Models.StudentDb;
+using static Subsystem1.Data.StudentDb;
 
 namespace Subsystem1.Areas.CapstoneCoordinator.Models
 {
@@ -88,6 +88,17 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                 filter.Regex("subsystem3.Email", ExactCI(email)))).Any();
         }
 
+        /// <summary>Which of these addresses already belong to a user account (lower case). Used to stop invitations to them.</summary>
+        public static List<string> ExistingAccounts(IEnumerable<string> rawEmails)
+        {
+            var taken = new List<string>();
+            foreach (string email in ParseEmails(rawEmails))
+            {
+                if (email.Length <= 120 && EmailPattern.IsMatch(email) && EmailHasAccount(email)) taken.Add(email);
+            }
+            return taken;
+        }
+
         private static DateTime? Utc(BsonDocument d, string name)
         {
             BsonValue v;
@@ -147,6 +158,7 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                 {
                     // still waiting (or expired): give it a fresh link and a fresh deadline
                     Invites().UpdateOne(f.Eq("_id", open["_id"]), u.Combine(
+                        u.Set("id", open["_id"].ToString()),
                         u.Set("tokenHash", Hash(token)),
                         u.Set("expiresAt", expires),
                         u.Set("invitedById", DocId(me)),
@@ -157,8 +169,11 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                 }
                 else
                 {
+                    ObjectId invitationId = ObjectId.GenerateNewId();
                     var doc = new BsonDocument
                     {
+                        { "_id", invitationId },
+                        { "id", invitationId.ToString() },
                         { "email", email },
                         { "tokenHash", Hash(token) },
                         { "status", "Pending" },
@@ -171,7 +186,7 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                         { "resendCount", 0 }
                     };
                     Invites().InsertOne(doc);
-                    toSend.Add(Tuple.Create(email, doc["_id"].AsObjectId, token, false));
+                    toSend.Add(Tuple.Create(email, invitationId, token, false));
                 }
             }
 
@@ -286,8 +301,8 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                         email = Str(d, "email"),
                         status = status,
                         error = status == "failed" ? Str(d, "emailError") : "",
-                        sentAt = (sent ?? created).HasValue ? (sent ?? created).Value.AddHours(8).ToString("MMM d, yyyy h:mm tt", System.Globalization.CultureInfo.InvariantCulture) : "-",
-                        expiresAt = exp.HasValue ? exp.Value.AddHours(8).ToString("MMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture) : "-",
+                        sentAt = (sent ?? created).HasValue ? (sent ?? created).Value.AddHours(8).ToString("MM-dd-yy | h:mm tt", System.Globalization.CultureInfo.InvariantCulture) : "-",
+                        expiresAt = exp.HasValue ? exp.Value.AddHours(8).ToString("MM-dd-yy", System.Globalization.CultureInfo.InvariantCulture) : "-",
                         canAct = status == "pending" || status == "expired" || status == "failed"
                     };
                 }).ToList();
