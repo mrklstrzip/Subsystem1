@@ -1,39 +1,133 @@
 @model Subsystem1.Areas.Dean.Models.OversightVm
 @{
     Layout = "~/Areas/Dean/Views/Shared/_DeanLayout.cshtml";
+    var firstRow = Model.Total == 0 ? 0 : ((Model.PageNumber - 1) * Model.PageSize) + 1;
+    var lastRow = Math.Min(Model.PageNumber * Model.PageSize, Model.Total);
+    var pageCount = Math.Max(1, (int)Math.Ceiling(Model.Total / (double)Model.PageSize));
+    var firstPage = Math.Max(1, Model.PageNumber - 2);
+    var lastPage = Math.Min(pageCount, Model.PageNumber + 2);
 }
-<section class="dean-page">
-    <header class="dean-page-banner"><h1>Submission &amp; Clearance Records</h1><p>Every capstone submission, its current status and clearance outcome (view only).</p></header>
+<section class="dean-page dean-submission-records">
+    <header class="dean-page-banner">
+        <div>
+            <h1>Submission &amp; Clearance Records</h1>
+            <p>Every capstone group, its submission status and its clearance outcome (view only).</p>
+        </div>
+        <a class="dean-page-btn light dean-submission-export-banner" href="@Url.Action("ExportRecords", "Oversight", new { area = "Dean", q = Model.Query, program = Model.Program, status = Model.Status, adviser = Model.Adviser, batch = Model.Batch })">Export CSV</a>
+    </header>
     <nav class="dean-page-tabs" aria-label="Repository pages">
         <a href="@Url.Action("Index", "Repository", new { area = "Dean" })">Exclusive Repository</a>
         <a class="active" href="@Url.Action("Records", "Oversight", new { area = "Dean" })">Submission Records</a>
     </nav>
-    <form method="get" class="dean-record-tools">
-        <input type="search" name="q" value="@Model.Query" placeholder="⌕  Search by group, title or author" aria-label="Search submissions" />
-        <select name="program"><option value="">All Programs</option>@foreach (var p in Model.Programs) { <option value="@p.Key" @(Model.Program == p.Key ? "selected" : "")>@p.Key</option> }</select>
-        <select name="status">
-            <option value="">All Statuses</option>
-            @foreach (var state in new[] { "Submitted", "Validated", "Disseminated", "Filed", "Returned", "Revision Required" })
-            { <option value="@state" @(String.Equals(Model.Status, state, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@state</option> }
-        </select>
-        <button type="submit" class="dean-page-btn">Search</button>
-        <div class="dean-more-filters"><span>More Filters</span><a href="@Url.Action("Records", "Oversight", new { area = "Dean" })">Reset filters</a><span>@Model.Records.Count records</span></div>
-    </form>
-    <div style="overflow-x:auto">
-        <table class="dean-record-table">
-            <thead><tr><th>Submission ID</th><th>Title</th><th>Program</th><th>Submission Status</th><th>Clearance Outcome</th><th>Last Updated</th></tr></thead>
-            <tbody>
-                @foreach (var r in Model.Records)
+
+    <form method="get" action="@Url.Action("Records", "Oversight", new { area = "Dean" })" class="sa-toolbar dean-submission-toolbar">
+        <div class="sa-search">
+            <i class="fa fa-magnifying-glass" aria-hidden="true"></i>
+            <input type="search" name="q" value="@Model.Query" placeholder="Search" aria-label="Search by group, title or author" autocomplete="off" />
+        </div>
+        <div class="sa-filter @(String.IsNullOrWhiteSpace(Model.Program) ? "" : "is-active")">
+            <label>Program</label>
+            <select name="program" onchange="this.form.submit()">
+                <option value="">All</option>
+                @foreach (var entry in Model.Programs)
                 {
-                    var cleared = String.Equals(r.Status, "Disseminated", StringComparison.OrdinalIgnoreCase) || String.Equals(r.Status, "Filed", StringComparison.OrdinalIgnoreCase) || String.Equals(r.Status, "Cleared", StringComparison.OrdinalIgnoreCase);
-                    <tr>
-                        <td>@r.Id</td><td><strong>@r.Title</strong><small>@r.Authors · Adviser: @(String.IsNullOrWhiteSpace(r.Adviser) ? "Not recorded" : r.Adviser)</small></td>
-                        <td>@r.Program</td><td>@r.Status</td><td><span class="dean-status-pill">@(cleared ? "Cleared" : "Pending")</span></td>
-                        <td>@(r.UpdatedAt.HasValue ? r.UpdatedAt.Value.ToString("MMM d, yyyy") : "—")</td>
-                    </tr>
+                    <option value="@entry.Key" @(String.Equals(Model.Program, entry.Key, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@entry.Key</option>
+}
+            </select>
+            <i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i>
+        </div>
+        <div class="sa-filter @(String.IsNullOrWhiteSpace(Model.Status) ? "" : "is-active")">
+            <label>Status</label>
+            <select name="status" onchange="this.form.submit()">
+                <option value="">All</option>
+                @foreach (var state in new[] { "Submitted", "Validated", "Disseminated", "Filed", "Returned", "Revision Required" })
+                {
+                    <option value="@state" @(String.Equals(Model.Status, state, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@state</option>
+}
+            </select>
+            <i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i>
+        </div>
+        <div class="sa-filter @(String.IsNullOrWhiteSpace(Model.Adviser) ? "" : "is-active")">
+            <label>Adviser</label>
+            <select name="adviser" onchange="this.form.submit()">
+                <option value="">All</option>
+                @foreach (var adviserName in Model.Advisers)
+                {
+                    <option value="@adviserName" @(String.Equals(Model.Adviser, adviserName, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@adviserName</option>
+}
+            </select>
+            <i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i>
+        </div>
+        <div class="sa-filter @(Model.Batch.HasValue ? "is-active" : "")">
+            <label>Batch</label>
+            <select name="batch" onchange="this.form.submit()">
+                <option value="">All</option>
+                @foreach (var year in Model.Batches)
+                {
+                    <option value="@year" @(Model.Batch == year ? "selected" : "")>@year</option>
+}
+            </select>
+            <i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i>
+        </div>
+        <div class="sa-filter @(Model.SortBy == "recent" ? "" : "is-active")">
+            <label>Sort By</label>
+            <select name="sortBy" onchange="this.form.submit()"><option value="recent" @(Model.SortBy == "recent" ? "selected" : "")>Newest</option><option value="oldest" @(Model.SortBy == "oldest" ? "selected" : "")>Oldest</option><option value="title" @(Model.SortBy == "title" ? "selected" : "")>Title A-Z</option></select>
+            <i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i>
+        </div>
+        <a class="dean-submission-reset" href="@Url.Action("Records", "Oversight", new { area = "Dean" })">Reset</a>
+        <input type="hidden" name="pageSize" value="@Model.PageSize" />
+    </form>
+
+    <section class="dean-submission-results">
+        <div class="dean-submission-results-heading"><h2>All Submissions</h2><span>@Model.Total groups</span></div>
+        <div class="dean-submission-table-wrap">
+            <table class="dean-submission-table">
+                <thead><tr><th>Group</th><th>Title</th><th>Batch</th><th>Submission Status</th><th>Clearance Outcome</th><th>Last Updated</th><th aria-label="Actions"></th></tr></thead>
+                <tbody>
+                    @foreach (var record in Model.Records)
+                    {
+                        var cleared = new[] { "Disseminated", "Filed", "Cleared", "Approved" }.Contains(record.Status, StringComparer.OrdinalIgnoreCase);
+                        var statusText = String.IsNullOrWhiteSpace(record.Status) ? "Not recorded" : record.Status;
+                        <tr>
+                            <td class="dean-submission-group">@record.Id</td>
+                            <td class="dean-submission-title"><strong>@record.Title</strong><small>@record.Program · Adviser: @(String.IsNullOrWhiteSpace(record.Adviser) ? "Not recorded" : record.Adviser)</small></td>
+                            <td>@((record.SubmittedAt ?? record.UpdatedAt)?.Year.ToString() ?? "Not recorded")</td>
+                            <td><span class="dean-submission-status">@statusText</span></td>
+                            <td><span class="dean-clearance-pill @(cleared ? "is-cleared" : "is-pending")">@(cleared ? "Cleared" : "Pending")</span></td>
+                            <td>@(record.UpdatedAt.HasValue ? record.UpdatedAt.Value.ToString("MMM d, yyyy") : "Not recorded")</td>
+                            <td><a class="dean-submission-view" href="@Url.Action("ViewRecord", "Oversight", new { area = "Dean", id = record.Id })">View</a></td>
+                        </tr>
+                    }
+                    @if (Model.Records.Count == 0)
+                    {
+                        <tr><td colspan="7" class="dean-submission-empty">No records match these filters.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <footer class="dean-submission-pagination">
+            <span>Showing @firstRow-@lastRow of @Model.Total</span>
+            <div class="dean-submission-pages">
+                <a class="pager-arrow @(Model.PageNumber <= 1 ? "disabled" : "")" href="@Url.Action("Records", "Oversight", new { area = "Dean", q = Model.Query, program = Model.Program, status = Model.Status, adviser = Model.Adviser, batch = Model.Batch, sortBy = Model.SortBy, page = Math.Max(1, Model.PageNumber - 1), pageSize = Model.PageSize })" aria-label="Previous page" aria-disabled="@(Model.PageNumber <= 1)">‹</a>
+                @{ int recordsLastShownPage = 0; }
+                @for (int pageNumber = 1; pageNumber <= pageCount; pageNumber++)
+                {
+                    bool showPage = pageNumber <= 5 || pageNumber == pageCount || Math.Abs(pageNumber - Model.PageNumber) <= 1;
+                    if (!showPage) { continue; }
+                    if (recordsLastShownPage > 0 && pageNumber > recordsLastShownPage + 1) { <span class="dean-page-ellipsis" aria-hidden="true">…</span> }
+                    bool currentPage = pageNumber == Model.PageNumber;
+                    <a class="@(currentPage ? "active" : "")" href="@Url.Action("Records", "Oversight", new { area = "Dean", q = Model.Query, program = Model.Program, status = Model.Status, adviser = Model.Adviser, batch = Model.Batch, sortBy = Model.SortBy, page = pageNumber, pageSize = Model.PageSize })" aria-current="@(currentPage ? "page" : "false")">@pageNumber</a>
+                    recordsLastShownPage = pageNumber;
                 }
-                @if (Model.Records.Count == 0) { <tr><td colspan="6" class="dean-empty">No records match these filters.</td></tr> }
-            </tbody>
-        </table>
-    </div>
+                <a class="pager-arrow @(Model.PageNumber >= pageCount ? "disabled" : "")" href="@Url.Action("Records", "Oversight", new { area = "Dean", q = Model.Query, program = Model.Program, status = Model.Status, adviser = Model.Adviser, batch = Model.Batch, sortBy = Model.SortBy, page = Math.Min(pageCount, Model.PageNumber + 1), pageSize = Model.PageSize })" aria-label="Next page" aria-disabled="@(Model.PageNumber >= pageCount)">›</a>
+            </div>
+            <label class="dean-submission-page-size">
+                Rows per page
+                <select aria-label="Rows per page" onchange="var u=new URL(window.location.href);u.searchParams.set('pageSize',this.value);u.searchParams.set('page','1');window.location.href=u.toString();"><option value="10" @(Model.PageSize == 10 ? "selected" : "")>10</option><option value="25" @(Model.PageSize == 25 ? "selected" : "")>25</option><option value="50" @(Model.PageSize == 50 ? "selected" : "")>50</option></select>
+            </label>
+        </footer>
+    </section>
 </section>
+@section scripts {
+    <script src="@Url.Content("~/Scripts/dean-select.js")?v=1.1"></script>
+}

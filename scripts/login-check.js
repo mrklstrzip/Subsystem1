@@ -2,9 +2,7 @@
     "Admin": '/Admin/Dashboard/dashboard',
     "Dean": '/Dean/Dashboard/dashboard',
     "Campus Director": '/CampusDirector/Dashboard/dashboard',
-    "Capstone Coordinator": '/CapstoneCoordinator/Dashboard/dashboard',
-    "Student": '/Student/Dashboard/dashboard',
-    "Project Manager": '/Student/Dashboard/dashboard'
+    "Capstone Coordinator": '/CapstoneCoordinator/Dashboard/dashboard'
 };
 
 document.getElementById('loginForm').addEventListener('submit', function (e) {

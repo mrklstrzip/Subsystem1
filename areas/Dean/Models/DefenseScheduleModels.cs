@@ -11,6 +11,8 @@ namespace Subsystem1.Areas.Dean.Models
         public string Section { get; set; }      // e.g. "BSIT-4A"
         public string Author { get; set; }
         public string Adviser { get; set; }
+        public string Type { get; set; }
+        public string TypeClass { get { return Type == "Re-defense" ? "redefense" : "first-defense"; } }
         public DateTime Date { get; set; }
         public TimeSpan StartTime { get; set; }
         public TimeSpan EndTime { get; set; }
@@ -42,7 +44,11 @@ namespace Subsystem1.Areas.Dean.Models
 
         // dropdown options
         public List<string> Programs { get; set; } = new List<string>();
-        public List<string> Statuses { get; set; } = new List<string> { "Completed", "Ongoing", "Upcoming" };
+        public List<string> Statuses { get; set; } = new List<string> { "Upcoming", "Ongoing", "Completed" };
         public List<string> Advisers { get; set; } = new List<string>();
+        public int Page { get; set; } = 1;
+        public int PageSize { get; set; } = 8;
+        public int Total { get; set; }
+        public int PageCount { get { return Total == 0 ? 1 : (int)Math.Ceiling(Total / (double)PageSize); } }
     }
 }

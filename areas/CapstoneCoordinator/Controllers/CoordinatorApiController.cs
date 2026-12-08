@@ -1,12 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Web.Mvc;
 using MongoDB.Bson;
 using MongoDB.Driver;
 using Subsystem1.Areas.CapstoneCoordinator.Models;
-using static Subsystem1.Areas.Student.Models.StudentDb;
+using static Subsystem1.Data.StudentDb;
 
 namespace Subsystem1.Areas.CapstoneCoordinator.Controllers
 {
@@ -168,6 +169,57 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Controllers
             }
         }
 
+        // A submitted manuscript can appear in the PM roster before a schedule document exists.
+        // Generate/find that version's schedule on demand so View opens the schedule modal.
+        [HttpGet]
+        public ActionResult ensureSchedule(string versionId)
+        {
+            try
+            {
+                Guid parsedVersion;
+                if (!Guid.TryParse(versionId, out parsedVersion))
+                    return Json(new { success = false, message = "The manuscript version is invalid." }, JsonRequestBehavior.AllowGet);
+
+                BsonDocument manuscript = Subsystem2Manuscripts.ForVersion(parsedVersion.ToString("D"));
+                if (manuscript == null)
+                    return Json(new { success = false, message = "The submitted manuscript could not be found." }, JsonRequestBehavior.AllowGet);
+
+                string titleId = DocId(manuscript);
+                BsonDocument schedule = Schedules()
+                    .Find(Builders<BsonDocument>.Filter.Eq("titleId", titleId))
+                    .Sort(Builders<BsonDocument>.Sort.Combine(
+                        Builders<BsonDocument>.Sort.Descending("revisionNumber"),
+                        Builders<BsonDocument>.Sort.Descending("createdAt")))
+                    .FirstOrDefault();
+
+                if (schedule == null)
+                {
+                    ScheduleGenerator.EnsureGeneratedForSubsystem2Version(parsedVersion.ToString("D"));
+                    schedule = Schedules()
+                        .Find(Builders<BsonDocument>.Filter.Eq("titleId", titleId))
+                        .Sort(Builders<BsonDocument>.Sort.Combine(
+                            Builders<BsonDocument>.Sort.Descending("revisionNumber"),
+                            Builders<BsonDocument>.Sort.Descending("createdAt")))
+                        .FirstOrDefault();
+                }
+
+                if (schedule == null)
+                    return Json(new { success = false, message = "A defense schedule is not available for this manuscript yet. Check that its defense version is eligible for scheduling." }, JsonRequestBehavior.AllowGet);
+
+                return Json(new
+                {
+                    success = true,
+                    scheduleId = DocId(schedule),
+                    date = Str(schedule, "date"),
+                    revisionNumber = AnyStr(schedule, "revisionNumber")
+                }, JsonRequestBehavior.AllowGet);
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ErrorText(ex) }, JsonRequestBehavior.AllowGet);
+            }
+        }
+
         // Stream authenticated Cloudinary PDFs through this same-origin endpoint so PDF.js
         // does not depend on Cloudinary CORS configuration.
         [HttpGet]
@@ -303,6 +355,21 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Controllers
         }
 
         // Validates each student by e-mail: they get a link to the Sign Up page as a Project Manager.
+        // Tells the pop-up which addresses already have an account, so they cannot be invited.
+        [HttpPost]
+        public ActionResult checkEmails(CoInviteDto dto)
+        {
+            try
+            {
+                if (dto == null || dto.Emails == null) return Json(new { success = true, taken = new string[0] });
+                return Json(new { success = true, taken = PmInvites.ExistingAccounts(dto.Emails) });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ErrorText(ex) });
+            }
+        }
+
         [HttpPost]
         public ActionResult invite(CoInviteDto dto)
         {
@@ -333,7 +400,12 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Controllers
                     sent = sent,
                     skipped = skipped,
                     failed = failed,
-                    results = results
+                    results = results.Select(r => new
+                    {
+                        email = r.Email,
+                        status = r.Status,
+                        message = r.Message
+                    })
                 });
             }
             catch (Exception ex)

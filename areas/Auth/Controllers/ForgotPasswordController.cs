@@ -104,7 +104,7 @@ namespace Subsystem1.Areas.Auth.Controllers
                         { "expiresAt", now.AddMinutes(CodeMinutes) },
                         { "attempts", 0 }
                     },
-                    new UpdateOptions { IsUpsert = true });
+                    new ReplaceOptions { IsUpsert = true });
 
                 string name = (Str(user, "firstName") + " " + Str(user, "lastName")).Trim();
                 string html, text;
