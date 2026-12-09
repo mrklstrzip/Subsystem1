@@ -7,7 +7,7 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Controllers
 {
     public class ClearedSubmissionsController : CoordinatorControllerBase
     {
-        public ActionResult Index(string q, string program, string section, string status, string adviser, int? year, string sort, bool showArchived = false)
+        public ActionResult Index(string q, string program, string section, string status, string adviser, int? year, string sort, bool showArchived = false, int page = 1)
         {
             var items = Subsystem3Clearances.ReadCompleted()
                 .Concat(Subsystem3Clearances.ReadCleared())
@@ -47,7 +47,15 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Controllers
             if (sort == "oldest") items = items.OrderBy(item => item.FiledAt ?? item.DisseminatedAt).ToList();
             else if (sort == "title") items = items.OrderBy(item => item.Title, StringComparer.OrdinalIgnoreCase).ToList();
             else items = items.OrderByDescending(item => item.FiledAt ?? item.DisseminatedAt).ToList();
-            return View(items);
+            const int pageSize = 8;
+            int total = items.Count;
+            int pageCount = total == 0 ? 1 : (int)Math.Ceiling(total / (double)pageSize);
+            page = Math.Max(1, Math.Min(page, pageCount));
+            ViewBag.Page = page;
+            ViewBag.PageSize = pageSize;
+            ViewBag.Total = total;
+            ViewBag.PageCount = pageCount;
+            return View(items.Skip((page - 1) * pageSize).Take(pageSize).ToList());
         }
 
         // "BSIT 4D": the program and section together, the same way the Section column shows it

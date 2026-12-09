@@ -1,4 +1,4 @@
-@using System.Linq
+﻿@using System.Linq
 @using Subsystem1.Areas.CapstoneCoordinator.Models
 @model CoordinatorData
 @{
@@ -54,6 +54,10 @@
             </tr>
         </thead>
         <tbody>
+            @if (Model.Conflicts.Count == 0)
+            {
+                <tr class="no-results-row"><td colspan="7">No defense conflicts found. Schedules with conflicts will appear here.</td></tr>
+            }
             @foreach (var c in Model.Conflicts)
             {
                 <tr class="clickable-row" tabindex="0" data-id="@c.ScheduleId" data-sy="@c.SchoolYear"
@@ -327,7 +331,7 @@
     }
 </datalist>
 
-<script src="@Url.Content("~/Scripts/capstonecoordinator-app.js")?v=3.2"></script>
+<script src="@Url.Content("~/Scripts/capstonecoordinator-app.js")?v=9.1"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="@Url.Content("~/Scripts/coordinator-schedule-modal.js")?v=1.8"></script>
 <script>

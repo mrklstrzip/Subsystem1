@@ -1036,9 +1036,9 @@ body {
 }
 
 .st-upcoming {
-    background: #f3c9c9;
-    color: #7a1f1f;
-    border-color: #b34a4a;
+    background: #fde9b8;
+    color: #7a4a05;
+    border-color: #e0a43a;
 }
 
 .ds-panelists {
@@ -1071,3 +1071,23 @@ body {
 .sa-reject-note { grid-column: 1 / -1; }
     .sa-reject-note[hidden] { display: none; }
     .sa-reject-note strong { display: block; white-space: normal; overflow-wrap: anywhere; color: #8C1C1E; }
+
+/* Schedule Approval (view only): same columns as the Dean page, rows open the pop-up */
+#saTable { table-layout: fixed; }
+#saTable th:nth-child(1) { width: 25%; }
+#saTable th:nth-child(2) { width: 17%; }
+#saTable th:nth-child(3) { width: 10%; }
+#saTable th:nth-child(4) { width: 14%; }
+#saTable th:nth-child(5) { width: 11%; }
+#saTable th:nth-child(6) { width: 9%; }
+#saTable th:nth-child(7) { width: 14%; }
+#saTable th, #saTable td { padding-left: 10px; padding-right: 10px; overflow-wrap: anywhere; }
+#saTable td.status-cell .sa-status { display: inline-block; max-width: 100%; box-sizing: border-box; white-space: normal; text-align: center; line-height: 1.25; }
+.sa-table tbody td.type-cell, .sa-table tbody td.status-cell { font-weight: 600; }
+.defense-type-badge { display: inline-flex; align-items: center; justify-content: center; min-height: 26px; padding: 4px 10px; border: 1px solid #cbd5e1; border-radius: 999px; background: #f1f5f9; color: #334155; font-size: 11px; font-weight: 700; line-height: 1; white-space: nowrap; }
+.defense-type-badge.redefense { border-color: #ddd6fe; background: #f5f3ff; color: #5b21b6; }
+
+/* Extracted keywords box under the manuscript PDF */
+.sa-keyword-summary { margin: 10px 0 0; padding: 10px 12px; border: 1px solid #e5eaf1; border-radius: 9px; background: #f8fafc; }
+.sa-keyword-summary h4 { margin: 0 0 5px; color: #374a60; font-size: 10px; font-weight: 700; letter-spacing: .35px; text-transform: uppercase; }
+.sa-keyword-summary p { margin: 0; color: #64748b; font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }

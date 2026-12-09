@@ -1,4 +1,4 @@
-@model Subsystem1.Areas.Dean.Models.OversightVm
+﻿@model Subsystem1.Areas.Dean.Models.OversightVm
 @{
     Layout = "~/Areas/Dean/Views/Shared/_DeanLayout.cshtml";
     var reportTitle = String.IsNullOrWhiteSpace(Model.ReportType) ? "Compliance Summary" : Model.ReportType;
@@ -31,7 +31,7 @@
             <div><small class="dean-result-meta">LIVE PREVIEW</small><h2>@reportTitle</h2><p>@(Model.From.HasValue ? Model.From.Value.ToString("MMM d, yyyy") : "All dates") to @(Model.To.HasValue ? Model.To.Value.ToString("MMM d, yyyy") : "Today") · @(Model.Batch.HasValue ? Model.Batch.Value.ToString() : "All Batches")@(String.IsNullOrWhiteSpace(Model.Program) ? "" : " · " + Model.Program)</p></div>
             <div class="dean-report-actions">
                 <button type="button" class="dean-page-btn light" onclick="window.print()">Export PDF</button>
-                <a class="dean-page-btn" href="@Url.Action("ExportReport", "Oversight", new { area = "Dean", from = Model.From, to = Model.To, batch = Model.Batch, program = Model.Program, type = reportTitle })">Export Excel</a>
+                <a data-no-loading download class="dean-page-btn" href="@Url.Action("ExportReport", "Oversight", new { area = "Dean", from = Model.From, to = Model.To, batch = Model.Batch, program = Model.Program, type = reportTitle })">Export Excel</a>
             </div>
         </div>
         <div class="dean-report-stats">

@@ -39,6 +39,7 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
         {
             get
             {
+                if (!HasManuscript) return "No manuscript";   // the student has not submitted a manuscript yet
                 return Status == "submitted" || Status == "under-review"
                     ? "Submitted"
                     : "To be submitted";
@@ -231,6 +232,13 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
             Schedules = Schedules.Skip((SchedulePage - 1) * SchedulePageSize).Take(SchedulePageSize).ToList();
         }
 
+        // Most recent defense date (and latest time that day) first. Used by the Admin Defense Schedule page;
+        // call it before SetDefensePage so the paging follows this order.
+        public void SortDefensesNewestFirst()
+        {
+            Defenses = Defenses.OrderByDescending(d => d.Date).ThenByDescending(d => d.Start).ToList();
+        }
+
         public void SetDefensePage(int requestedPage, int pageSize = 8)
         {
             DefensePageSize = Math.Max(1, pageSize);
@@ -248,6 +256,23 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
         }
 
         public int ToSubmit { get { return Schedules.Count(s => s.Status == "to-submit"); } }
+
+        // Top 3 rows for the "To Submit" table on the Admin and Capstone Coordinator dashboards:
+        // only manuscripts the coordinator has not submitted yet, most recently submitted by the student first.
+        // Load with onlySubsystem2: true so the order matches the Manuscript Management page that View All opens.
+        public List<SchedRow> ToSubmitRecent
+        {
+            get
+            {
+                return Schedules
+                    .Where(s => s.StatusLabel == "To be submitted" && !String.IsNullOrWhiteSpace(s.Title))
+                    .OrderByDescending(s => s.SubmittedAt.HasValue)
+                    .ThenByDescending(s => s.SubmittedAt)
+                    .Take(3)
+                    .ToList();
+            }
+        }
+
         public int UnderReview { get { return Conflicts.Count(c => !c.Resolved); } }
         public int TotalDefenses { get { return Defenses.Count; } }
         public IEnumerable<DefenseRow> Upcoming
@@ -280,12 +305,23 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                 .Where(manuscript => DocId(manuscript) != "")
                 .GroupBy(DocId, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
+            // A manuscript stops being a "scheduling candidate" once its schedule is submitted, so the schedule's
+            // title must also be looked up in the roster list; otherwise a submitted schedule is dropped and the
+            // table keeps showing "To be submitted".
+            var knownManuscripts = new Dictionary<string, BsonDocument>(subsystem2ById, StringComparer.OrdinalIgnoreCase);
+            foreach (BsonDocument rosterItem in rosterManuscripts)
+            {
+                string rosterId = DocId(rosterItem);
+                if (rosterId != "" && !knownManuscripts.ContainsKey(rosterId)) knownManuscripts[rosterId] = rosterItem;
+            }
             if (onlySubsystem2)
             {
-                docs = docs.Where(d => subsystem2ById.ContainsKey(Str(d, "titleId")))
-                    .GroupBy(d => ScheduleManagerId(d, subsystem2ById), StringComparer.OrdinalIgnoreCase)
+                docs = docs.Where(d => knownManuscripts.ContainsKey(Str(d, "titleId")))
+                    .GroupBy(d => ScheduleManagerId(d, knownManuscripts), StringComparer.OrdinalIgnoreCase)
                     .Select(group => group
-                        .OrderByDescending(d => ScheduleRevision(d, subsystem2ById))
+                        .OrderByDescending(d => ScheduleRevision(d, knownManuscripts))
+                        // a schedule already sent to the Dean wins over a duplicate that is still "to submit"
+                        .ThenByDescending(d => CoDb.CoStatus(d) == "submitted" ? 1 : 0)
                         .ThenByDescending(d => Stamp(d, "updatedAt") ?? Stamp(d, "createdAt") ?? DateTime.MinValue)
                         .First())
                     .ToList();
@@ -293,7 +329,7 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
 
             var revisionNumbers = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             var submissionDates = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
-            foreach (var source in subsystem2ById)
+            foreach (var source in knownManuscripts)
             {
                 int version;
                 if (int.TryParse(AnyStr(source.Value, "versionNumber"), NumberStyles.Integer, CultureInfo.InvariantCulture, out version))

@@ -12,6 +12,7 @@
     var overlay = document.getElementById('scheduleModal');
     if (!overlay) return;
     var API = overlay.getAttribute('data-api-base') || '/CapstoneCoordinator/CoordinatorApi/';
+    var VIEW_ONLY = overlay.getAttribute('data-view-only') === 'true';   // Admin: same pop-up, no Edit / Submit
 
     function $(id) { return document.getElementById(id); }
 
@@ -153,7 +154,7 @@
         var parsed;
         try { parsed = new URL(url || '', window.location.href); } catch (e) { parsed = null; }
         var valid = parsed && parsed.origin === window.location.origin &&
-            /\/CapstoneCoordinator\/CoordinatorApi\/manuscript$/i.test(parsed.pathname);
+            /\/(CapstoneCoordinator\/CoordinatorApi|Admin\/AdminApi)\/manuscript$/i.test(parsed.pathname);
         link.hidden = !valid;
         if (valid) link.href = parsed.href;
         if (!valid) { message.textContent = 'No PDF manuscript is available for this submission.'; return; }
@@ -299,6 +300,7 @@
     }
 
     function fill(d) {
+        if (VIEW_ONLY) d.editable = false;
         current = d;
         $('mTitle').textContent = d.title;
         $('mDateSubmitted').textContent = d.dateSubmitted;

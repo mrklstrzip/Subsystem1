@@ -270,6 +270,14 @@
                 $('mTitle').textContent = d.ProjectTitle;
                 $('mSubmitted').textContent = d.DateSubmitted;
                 $('mSubmittedSmall').textContent = 'Submitted ' + d.DateSubmitted;
+                (function () {
+                    var src = d.KeywordSource === 'pdf' ? 'PDF' : d.KeywordSource === 'gemini-pdf' ? 'Gemini PDF keyword list' : d.KeywordSource === 'gemini-generated' ? 'Gemini analysis of the full PDF' : d.KeywordSource === 'submission-metadata' ? 'submission metadata' : '';
+                    var note = $('mKeywordNote');
+                    if (!note) return;
+                    note.textContent = d.Keywords
+                        ? d.Keywords + (src ? ' \u00b7 Source: ' + src : '') + (d.KeywordSource === 'pdf-unavailable' ? ' \u00b7 PDF extraction was unavailable; using submission metadata.' : '')
+                        : (d.KeywordSource === 'pdf-unavailable' ? 'Could not extract keywords from the PDF. Panel matching used the title and abstract.' : 'No manuscript keywords were found. Panel matching used the title and abstract.');
+                })();
                 setStatusBadge($('mStatus'), d.Status);
                 $('mStudent').textContent = d.Student;
                 $('mProgram').textContent = d.ProgramSection;
@@ -296,8 +304,11 @@
                 }).join('');
 
                 var approved = d.Status === 'Approved';
-                approveBtn.disabled = approved;
-                approveBtn.textContent = approved ? 'APPROVED' : 'APPROVE';
+                // the Admin copy of this pop-up is view only: it has no Approve button
+                if (approveBtn) {
+                    approveBtn.disabled = approved;
+                    approveBtn.textContent = approved ? 'APPROVED' : 'APPROVE';
+                }
 
                 overlay.classList.add('open');
                 overlay.setAttribute('aria-hidden', 'false');
@@ -417,7 +428,7 @@
     }
 
     /* ---------- Approve ---------- */
-    approveBtn.addEventListener('click', function () {
+    if (approveBtn) approveBtn.addEventListener('click', function () {
         if (!currentId || approveBtn.disabled) return;
         approveBtn.disabled = true;
 
@@ -445,19 +456,14 @@
 
                 var row = document.querySelector('tr[data-id="' + currentId + '"]');
                 if (row) {
-                    var badge = row.querySelector('.sa-status');
-                    if (badge) {
-                        // Schedule Approval page: flip the badge
-                        row.dataset.status = 'Approved';
-                        setStatusBadge(badge, 'Approved');
-                    } else {
-                        // Dashboard "To Approve" table: it's no longer pending
-                        row.remove();
-                    }
+                    // Approved schedules leave Schedule Approval (and the Dashboard list); they now show in Defense Schedule as Upcoming
+                    row.remove();
+                    var searchBox = $('saSearch');
+                    if (searchBox) searchBox.dispatchEvent(new Event('input'));
                 }
                 var approvedTitle = $('mTitle').textContent;
                 closeModal();
-                if (window.Notice) Notice.success('Schedule approved', '"' + approvedTitle + '" has been approved.');
+                if (window.Notice) Notice.success('Schedule approved', '"' + approvedTitle + '" has been approved and moved to Defense Schedule as Upcoming.');
             })
             .catch(function () {
                 alert('Something went wrong.');

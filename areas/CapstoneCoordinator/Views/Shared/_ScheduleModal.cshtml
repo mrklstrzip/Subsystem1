@@ -5,8 +5,9 @@
     .manuscript-keywords .kw-label { font-size: 11px; font-weight: 700; color: #596b84; letter-spacing: .4px; text-transform: uppercase; margin-right: 2px; }
     .manuscript-keywords .kw-chip { display: inline-block; padding: 3px 10px; border-radius: 999px; border: 1px solid #d5dceb; background: #f1f5f9; color: #334155; font-size: 11px; font-weight: 600; }
 </style>
-@* Schedule pop-up (view / edit panelists, date, time and room). Used by Manuscript Management and the Dashboard. *@
-<div class="modal-overlay" id="scheduleModal" aria-hidden="true" data-api-base="@Url.Content("~/CapstoneCoordinator/CoordinatorApi/")">
+@* Schedule pop-up (view / edit panelists, date, time and room). Used by Manuscript Management and the Dashboard.
+   The Admin uses the same pop-up view only: ViewData["ScheduleApiBase"] points it to the Admin API and ViewData["ScheduleViewOnly"] = true hides Edit and Submit. *@
+<div class="modal-overlay" id="scheduleModal" aria-hidden="true" data-api-base="@(ViewData["ScheduleApiBase"] as string ?? Url.Content("~/CapstoneCoordinator/CoordinatorApi/"))" data-view-only="@(ViewData["ScheduleViewOnly"] is bool && (bool)ViewData["ScheduleViewOnly"] ? "true" : "false")">
     <div class="schedule-modal" role="dialog" aria-modal="true" aria-labelledby="modalHeading">
 
         <button type="button" class="modal-close-icon" id="modalCloseIcon" aria-label="Close">

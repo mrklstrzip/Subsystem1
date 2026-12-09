@@ -202,3 +202,8 @@ select.system-filter-control:focus-visible {
     outline-offset: 2px;
     border-radius: 6px;
 }
+
+/* Stacking order: pop-ups (30000) < loading spinner < notices < system alerts (50000).
+   Without this the "Processing..." spinner opened behind a pop-up such as the Generated Schedule. */
+.ld-overlay { z-index: 40000 !important; }
+.nt-overlay { z-index: 45000 !important; }

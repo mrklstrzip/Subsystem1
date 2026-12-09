@@ -15,6 +15,8 @@ namespace Subsystem1.Areas.Dean.Models
         public string TypeClass { get { return Type == "Re-defense" ? "redefense" : "first-defense"; } }
         public DateTime Date { get; set; }
         public bool HasDate { get; set; }
+        public DateTime Generated { get; set; }      // when the Coordinator generated the schedule
+        public bool HasGenerated { get; set; }
         public string Time { get; set; }
         public string Room { get; set; }
         public string Status { get; set; }    // "To Approve" | "Approved" | "Rejected"
@@ -39,6 +41,7 @@ namespace Subsystem1.Areas.Dean.Models
         public string Adviser { get; set; }
         public string Abstract { get; set; }
         public string Keywords { get; set; }
+        public string KeywordSource { get; set; }
         public bool HasManuscriptPdf { get; set; }
         public List<PanelistVM> Panelists { get; set; }
         public string Time { get; set; }

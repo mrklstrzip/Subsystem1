@@ -16,14 +16,6 @@
 <div class="dash-grid">
     <div class="dash-main">
 
-        <div class="dash-card recent-activities-card">
-            <div class="dash-card-head">
-                <h2>Repository</h2>
-                <a href="@Url.Action("Index", "Repository", new { area = "Dean" })" class="view-all">Open Repository</a>
-            </div>
-            <p class="welcome-text">@Model.ClearedManuscripts cleared or filed manuscripts are available for Dean review.</p>
-        </div>
-
         <div class="dash-card dashboard-table-card">
             <div class="dash-card-head">
                 <h2>To Approve</h2>
@@ -120,7 +112,7 @@
 </div>
 
 @Html.Partial("_ScheduleApprovalModal")
-<script src="@Url.Content("~/Scripts/DeanSchedApproval.js")?v=1.5"></script>
+<script src="@Url.Content("~/Scripts/DeanSchedApproval.js")?v=2.2"></script>
 <script>
     document.addEventListener("keydown", function (event) {
         var row = event.target.closest ? event.target.closest("tr.dashboard-clickable-row[data-sa-open]") : null;

@@ -703,16 +703,16 @@ namespace Subsystem1.Areas.Admin.Controllers
                     }),
                     totalDefenses = dean.TotalDefenses,
                     underReview = coordinator.UnderReview,
-                    toSubmit = coordinator.Schedules.Where(s => s.Status == "to-submit").Take(3).Select(s => new
+                    toSubmit = Subsystem1.Areas.CapstoneCoordinator.Models.CoordinatorData.Load(false, onlySubsystem2: true).ToSubmitRecent.Select(s => new
                     {
                         id = s.Id,
                         title = s.Title,
                         section = s.Badge,
                         projectManager = s.Author,
                         adviser = s.Adviser,
-                        room = "-",
-                        date = s.DateText,
-                        time = "-"
+                        room = string.IsNullOrWhiteSpace(s.Room) ? "-" : s.Room,
+                        date = s.SubmittedText,
+                        time = string.IsNullOrWhiteSpace(s.Time) ? "-" : s.Time
                     }).ToList(),
                     toApprove = dean.ToApprove.Select(s => new
                     {
@@ -812,6 +812,20 @@ namespace Subsystem1.Areas.Admin.Controllers
             {
                 return new HttpStatusCodeResult(502, ErrorText(ex));
             }
+        }
+
+        // Same data as defenseSchedule / defenseManuscript, under the names the Coordinator's schedule pop-up uses
+        // (coordinator-schedule-modal.js asks for "schedule?id=" and "manuscript?id="). Read only.
+        [HttpGet]
+        public ActionResult schedule(string id)
+        {
+            return defenseSchedule(id);
+        }
+
+        [HttpGet]
+        public ActionResult manuscript(string id)
+        {
+            return defenseManuscript(id);
         }
 
         [HttpGet]

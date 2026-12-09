@@ -2,7 +2,7 @@
 @{
     ViewBag.Title = "DefenseScheduleView";
 }
-<link href="@Url.Content("~/Content/css/Dean.css")?v=4.7" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/Dean.css")?v=4.8" rel="stylesheet" type="text/css" />
 <div class="dashboard-header">
     <div class="header-text">
         <h1 class="page-title">Defense Schedule</h1>
@@ -77,14 +77,13 @@
                 <th>DATE</th>
                 <th>TIME</th>
                 <th>ROOM</th>
-                <th>PANELISTS</th>
-                <th>STATUS</th>
+                <th class="status-col">STATUS</th>
             </tr>
         </thead>
         <tbody>
             @if (!Model.Items.Any())
             {
-                <tr><td colspan="8" class="sa-empty">No defense schedules found.</td></tr>
+                <tr><td colspan="7" class="sa-empty">No defense schedules found.</td></tr>
             }
             @foreach (var i in Model.Items)
             {
@@ -98,8 +97,7 @@
                     <td>@i.Date.ToString("MM-dd-yy")</td>
                     <td>@i.TimeRange</td>
                     <td>@i.Room</td>
-                    <td><div class="ds-panelists">@string.Join(", ", i.Panelists)</div></td>
-                    <td><span class="sa-status st-@i.StatusClass">@i.Status</span></td>
+                    <td class="status-cell"><span class="sa-status st-@i.StatusClass">@i.Status</span></td>
                 </tr>
             }
         </tbody>
@@ -134,7 +132,7 @@
 @Html.Partial("_ScheduleApprovalModal")
 
 @section scripts {
-    <script src="@Url.Content("~/Scripts/DeanSchedApproval.js")?v=1.5"></script>
+    <script src="@Url.Content("~/Scripts/DeanSchedApproval.js")?v=2.2"></script>
     <script src="@Url.Content("~/Scripts/DeanDefenseSched.js")?v=1.0"></script>
     <script src="@Url.Content("~/Scripts/dean-select.js")?v=1.0"></script>
 }

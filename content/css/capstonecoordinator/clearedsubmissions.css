@@ -931,3 +931,26 @@
         text-align: left;
     }
 }
+
+/* Repository: clickable rows + details pop-up */
+.completed-manuscripts-table .completed-manuscript-col { width: 62%; }
+.completed-manuscripts-table .completed-program-col { width: 19%; }
+.completed-manuscripts-table .completed-repository-col { width: 19%; }
+.completed-manuscripts-table { min-width: 0; }
+
+.repo-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(15,23,42,.55); }
+.repo-overlay[hidden] { display: none; }
+.repo-modal { position: relative; width: 100%; max-width: 960px; max-height: calc(100vh - 48px); overflow-y: auto; border-radius: 12px; background: #fff; }
+.repo-modal .completed-paper-page { margin: 0; max-width: none; }
+.repo-modal .completed-paper-page .dean-paper-card { box-shadow: none; border-left: 0; border-right: 0; border-bottom: 0; border-radius: 12px; }
+.repo-close { position: absolute; top: 12px; right: 14px; z-index: 2; width: 32px; height: 32px; border: 0; border-radius: 50%; background: #eef2f7; color: #435b78; font-size: 15px; cursor: pointer; }
+.repo-close:hover { background: #dde5ef; color: #223249; }
+.repo-modal .dean-paper-card > h1 { padding-right: 40px; }
+
+/* Repository pop-up: Section first, no Year / Pages / Group */
+.repo-modal .completed-paper-page .dean-paper-meta { grid-template-columns: .9fr 1.6fr 1fr; }
+.repo-modal .completed-paper-page .dean-paper-status-row { grid-template-columns: 1fr 1fr; }
+.repo-modal .dean-paper-status[data-status="Filed"] { border-color: #b9e1ca; background: #e5f5ed; color: #176047 !important; }
+.repo-modal .dean-paper-status[data-status="Archived"] { border-color: #cbd5e1; background: #e2e8f0; color: #475569 !important; }
+.repo-modal .dean-paper-status[data-status="Historical"] { border-color: #bfdbfe; background: #dbeafe; color: #1e40af !important; }
+.repo-modal .dean-paper-status[data-status="Disseminated"] { border-color: #fde68a; background: #fef3c7; color: #92400e !important; }

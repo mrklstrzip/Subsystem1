@@ -1,4 +1,4 @@
-@using Subsystem1.Areas.CapstoneCoordinator.Models
+﻿@using Subsystem1.Areas.CapstoneCoordinator.Models
 @using System.Collections.Generic
 @model IList<ClearedSubmission>
 @{
@@ -6,143 +6,187 @@
     bool showArchived = ViewBag.ShowArchived != null && (bool)ViewBag.ShowArchived;
     int archivedCount = ViewBag.ArchivedCount == null ? 0 : (int)ViewBag.ArchivedCount;
     string query = ViewBag.Query as string ?? "";
-    string selectedSection = ViewBag.Section as string ?? "";
-    string selectedStatus = ViewBag.Status as string ?? "";
-    string selectedAdviser = ViewBag.Adviser as string ?? "";
-    var sections = ViewBag.Sections as IList<string> ?? new List<string>();
+    string selProgram = ViewBag.Program as string ?? "";
+    string selStatus = ViewBag.Status as string ?? "";
+    string selAdviser = ViewBag.Adviser as string ?? "";
+    string selSort = ViewBag.Sort as string ?? "recent";
+    int? selYear = ViewBag.Year as int?;
+    var programs = ViewBag.Programs as IList<string> ?? new List<string>();
     var statuses = ViewBag.Statuses as IList<string> ?? new List<string>();
     var advisers = ViewBag.Advisers as IList<string> ?? new List<string>();
+    var years = ViewBag.Years as IList<int> ?? new List<int>();
+    int curPage = ViewBag.Page == null ? 1 : (int)ViewBag.Page;
+    int pageSize = ViewBag.PageSize == null ? 8 : (int)ViewBag.PageSize;
+    int total = ViewBag.Total == null ? 0 : (int)ViewBag.Total;
+    int pageCount = ViewBag.PageCount == null ? 1 : (int)ViewBag.PageCount;
+    var detailRows = new List<object>();
 }
 
-<link href="@Url.Content("~/Content/css/capstonecoordinator/defenseschedule.css")?v=2.8" rel="stylesheet" type="text/css" />
-<link href="@Url.Content("~/Content/css/capstonecoordinator/clearedsubmissions.css")?v=2.5" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/capstonecoordinator/clearedsubmissions.css")?v=2.7" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/capstonecoordinator/cc-repository.css")?v=1.1" rel="stylesheet" type="text/css" />
 
 <div class="dashboard-header">
     <div class="header-text">
-        <h1 class="page-title">Repository</h1>
-        <p class="welcome-text">View completed manuscripts filed by Administrative Support Staff. No coordinator approval is required.</p>
+        <h1 class="page-title">Exclusive Repository</h1>
+        <p class="welcome-text">A read-only archive of cleared capstone manuscripts.</p>
     </div>
     <div class="header-bg-icon"><i class="fa fa-circle-check"></i></div>
 </div>
 
-<form method="get" class="completed-manuscripts-filter-bar">
-    <div class="completed-manuscripts-search">
-        <i class="fa fa-search" aria-hidden="true"></i>
-        <input type="search" name="q" value="@query" placeholder="Search by title, author, adviser or keyword" aria-label="Search manuscripts" />
-    </div>
-    <div class="completed-filter-control @(String.IsNullOrWhiteSpace(selectedSection) ? "" : "is-active")" data-filter-control>
-        <span class="completed-filter-label" id="completedSectionLabel">Section</span>
-        <select name="section" aria-label="Section" tabindex="-1" aria-hidden="true">
-            <option value="">All</option>
-            @foreach (var value in sections)
-            {
-                <option value="@value" @(String.Equals(selectedSection, value, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@value</option>
-            }
-        </select>
-        <button type="button" class="completed-filter-toggle" aria-labelledby="completedSectionLabel" aria-haspopup="listbox" aria-expanded="false">
-            <span class="completed-filter-value">@(String.IsNullOrWhiteSpace(selectedSection) ? "All" : selectedSection)</span><span class="completed-filter-chevron" aria-hidden="true"></span>
-        </button>
-        <div class="completed-filter-menu" role="listbox" aria-labelledby="completedSectionLabel">
-            <button type="button" class="completed-filter-option @(String.IsNullOrWhiteSpace(selectedSection) ? "selected" : "")" role="option" aria-selected="@(String.IsNullOrWhiteSpace(selectedSection) ? "true" : "false")" data-value="">All</button>
-            @foreach (var value in sections)
-            {
-                var isSelected = String.Equals(selectedSection, value, StringComparison.OrdinalIgnoreCase);<button type="button" class="completed-filter-option @(isSelected ? "selected" : "")" role="option" aria-selected="@(isSelected ? "true" : "false")" data-value="@value">@value</button>}
+<div class="cc-repo">
+<form method="get" class="dean-repository-filters">
+    <div class="dean-repo-search dean-repository-filter-bar">
+        <div class="sa-search">
+            <i class="fa fa-magnifying-glass" aria-hidden="true"></i>
+            <input type="search" name="q" value="@query" placeholder="Search by title, author, adviser or keyword" aria-label="Search manuscripts" />
         </div>
-    </div>
-    <div class="completed-filter-control @(String.IsNullOrWhiteSpace(selectedStatus) ? "" : "is-active")" data-filter-control>
-        <span class="completed-filter-label" id="completedStatusLabel">Status</span>
-        <select name="status" aria-label="Status" tabindex="-1" aria-hidden="true">
-            <option value="">All</option>
-            @foreach (var value in statuses)
-            {
-                <option value="@value" @(String.Equals(selectedStatus, value, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@value</option>
-            }
-        </select>
-        <button type="button" class="completed-filter-toggle" aria-labelledby="completedStatusLabel" aria-haspopup="listbox" aria-expanded="false">
-            <span class="completed-filter-value">@(String.IsNullOrWhiteSpace(selectedStatus) ? "All" : selectedStatus)</span><span class="completed-filter-chevron" aria-hidden="true"></span>
-        </button>
-        <div class="completed-filter-menu" role="listbox" aria-labelledby="completedStatusLabel">
-            <button type="button" class="completed-filter-option @(String.IsNullOrWhiteSpace(selectedStatus) ? "selected" : "")" role="option" aria-selected="@(String.IsNullOrWhiteSpace(selectedStatus) ? "true" : "false")" data-value="">All</button>
-            @foreach (var value in statuses)
-            {
-                var isSelected = String.Equals(selectedStatus, value, StringComparison.OrdinalIgnoreCase);<button type="button" class="completed-filter-option @(isSelected ? "selected" : "")" role="option" aria-selected="@(isSelected ? "true" : "false")" data-value="@value">@value</button>}
+        <div class="sa-filter @(String.IsNullOrWhiteSpace(selProgram) ? "" : "is-active")">
+            <label>Program</label><select name="program" aria-label="Program" data-autosubmit>
+                <option value="">All</option>
+                @foreach (var p in programs)
+                {
+                    <option value="@p" @(String.Equals(selProgram, p, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@p</option>
+                }
+            </select><i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i>
         </div>
-    </div>
-    <div class="completed-filter-control @(String.IsNullOrWhiteSpace(selectedAdviser) ? "" : "is-active")" data-filter-control>
-        <span class="completed-filter-label" id="completedAdviserLabel">Adviser</span>
-        <select name="adviser" aria-label="Adviser" tabindex="-1" aria-hidden="true">
-            <option value="">All</option>
-            @foreach (var value in advisers)
-            {
-                <option value="@value" @(String.Equals(selectedAdviser, value, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@value</option>
-            }
-        </select>
-        <button type="button" class="completed-filter-toggle" aria-labelledby="completedAdviserLabel" aria-haspopup="listbox" aria-expanded="false">
-            <span class="completed-filter-value">@(String.IsNullOrWhiteSpace(selectedAdviser) ? "All" : selectedAdviser)</span><span class="completed-filter-chevron" aria-hidden="true"></span>
-        </button>
-        <div class="completed-filter-menu" role="listbox" aria-labelledby="completedAdviserLabel">
-            <button type="button" class="completed-filter-option @(String.IsNullOrWhiteSpace(selectedAdviser) ? "selected" : "")" role="option" aria-selected="@(String.IsNullOrWhiteSpace(selectedAdviser) ? "true" : "false")" data-value="">All</button>
-            @foreach (var value in advisers)
-            {
-                var isSelected = String.Equals(selectedAdviser, value, StringComparison.OrdinalIgnoreCase);<button type="button" class="completed-filter-option @(isSelected ? "selected" : "")" role="option" aria-selected="@(isSelected ? "true" : "false")" data-value="@value">@value</button>}
+        <div class="sa-filter @(String.IsNullOrWhiteSpace(selStatus) ? "" : "is-active")">
+            <label>Status</label><select name="status" aria-label="Status" data-autosubmit>
+                <option value="">All</option>
+                @foreach (var s in statuses)
+                {
+                    <option value="@s" @(String.Equals(selStatus, s, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@s</option>
+                }
+            </select><i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i>
         </div>
+        <div class="sa-filter @(String.IsNullOrWhiteSpace(selAdviser) ? "" : "is-active")">
+            <label>Adviser</label><select name="adviser" aria-label="Adviser" data-autosubmit>
+                <option value="">All</option>
+                @foreach (var a in advisers)
+                {
+                    <option value="@a" @(String.Equals(selAdviser, a, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@a</option>
+                }
+            </select><i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i>
+        </div>
+        <div class="sa-filter dean-repo-year @(selYear.HasValue ? "is-active" : "")">
+            <label>Batch</label><select name="year" aria-label="Batch (Academic Year)" data-autosubmit>
+                <option value="">All</option>
+                @foreach (var y in years)
+                {
+                    <option value="@y" @(selYear == y ? "selected" : "")>@y</option>
+                }
+            </select><i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i>
+        </div>
+        <div class="sa-filter dean-repo-sort @(selSort == "recent" ? "" : "is-active")">
+            <label>Sort By</label><select name="sort" aria-label="Sort results" data-autosubmit>
+                <option value="recent" @(selSort == "recent" ? "selected" : "")>Newest</option>
+                <option value="oldest" @(selSort == "oldest" ? "selected" : "")>Oldest</option>
+                <option value="title" @(selSort == "title" ? "selected" : "")>Title A-Z</option>
+            </select><i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i>
+        </div>
+        <a class="dean-archive-toggle" href="@Url.Action("Index", "ClearedSubmissions", new { area = "CapstoneCoordinator", q = query, program = selProgram, year = selYear, status = showArchived && String.Equals(selStatus, "Archived", StringComparison.OrdinalIgnoreCase) ? "" : selStatus, adviser = selAdviser, sort = selSort, showArchived = !showArchived })">
+            <i class="fa fa-box-archive" aria-hidden="true"></i>
+            @(showArchived ? "Hide Archived" : "Show Archived")
+            @if (archivedCount > 0)
+            {<span class="dean-archive-count">@archivedCount</span>}
+        </a>
+        <input type="hidden" name="page" value="1" />
+        @if (showArchived)
+        {<input type="hidden" name="showArchived" value="true" />}
     </div>
-    <a class="completed-archive-toggle" href="@Url.Action("Index", "ClearedSubmissions", new { area = "CapstoneCoordinator", q = query, section = selectedSection, status = showArchived && String.Equals(selectedStatus, "Archived", StringComparison.OrdinalIgnoreCase) ? "" : selectedStatus, adviser = selectedAdviser, showArchived = !showArchived })">
-        <i class="fa fa-box-archive" aria-hidden="true"></i>
-        @(showArchived ? "Hide Archived" : "Show Archived")
-        @if (archivedCount > 0)
-        {<span class="completed-archive-count">@archivedCount</span>}
-    </a>
-</form>
-<script src="@Url.Content("~/Scripts/completed-manuscripts-filters.js")?v=1.0"></script>
 
-<div class="schedule-management-card completed-manuscripts-card" data-pager-wrap>
-    <div class="completed-manuscripts-table-wrap">
-        <table class="schedule-table completed-manuscripts-table" data-pager data-pager-noun="manuscripts">
-            <thead>
-                <tr>
-                    <th class="column-title completed-manuscript-col">MANUSCRIPT / GROUP</th>
-                    <th class="column-title completed-program-col">SECTION</th>
-                    <th class="column-title completed-repository-col">REPOSITORY STATUS</th>
-                    <th class="column-title completed-action-col" aria-label="Actions">ACTION</th>
-                </tr>
-            </thead>
-            <tbody>
-                @if (Model == null || Model.Count == 0)
-                {
-                    <tr class="no-results-row"><td colspan="4">Manuscripts appear here after support staff files them in the repository.</td></tr>
-                }
-                else
-                {
-                    foreach (var item in Model)
-                    {
-                        // "BSCS" + "SBCS-4B" used to print twice: use the section as written, add the program only when it is just "4B"
-                        string secText = (item.Section ?? "").Trim();
-                        string progText = (item.Program ?? "").Trim();
-                        string sectionLabel = secText == "" ? progText
-                            : System.Text.RegularExpressions.Regex.IsMatch(secText, "^[A-Za-z]{2,}") || progText == "" ? secText
-                            : progText + "-" + secText;
-                        string badgeClass = sectionLabel.ToUpperInvariant().Contains("CS") ? "sbcs"
-                            : sectionLabel.ToUpperInvariant().Contains("IS") ? "sbis" : "sbit";
-                        var repositoryStatus = item.IsArchived ? "Archived" : item.IsHistorical ? "Historical" : "Filed";
-                        <tr>
-                            <td data-label="Manuscript / group">
-                                <div class="manuscript-title-text">@item.Title</div>
-                                <span class="program-badge">@(String.IsNullOrWhiteSpace(item.ClearanceGroup) ? "Group not recorded" : item.ClearanceGroup)</span>
-                            </td>
-                            <td data-label="Section" class="section-cell">
-                                @if (String.IsNullOrWhiteSpace(sectionLabel)) { <span class="status-empty">—</span> }
-                                else { <span class="program-badge @badgeClass">@sectionLabel</span> }
-                            </td>
-                            <td data-label="Repository status"><span class="status-badge completed-repository-status">@repositoryStatus</span></td>
-                            <td data-label="Action" class="completed-manuscript-action">
-                                <a class="completed-view-button" href="@Url.Action("ViewManuscript", "ClearedSubmissions", new { area = "CapstoneCoordinator", id = item.Id })">View manuscript</a>
-                            </td>
-                        </tr>
-                    }
-                }
-            </tbody>
-        </table>
-    </div>
+    <section>
+        @foreach (var item in Model)
+        {
+            var recDate = item.FiledAt ?? item.DisseminatedAt;
+            string repositoryStatus = item.IsArchived ? "Archived" : item.IsHistorical || String.Equals(item.Status, "Historical", StringComparison.OrdinalIgnoreCase) ? "Historical" : item.IsFiledImport || String.Equals(item.Status, "Filed", StringComparison.OrdinalIgnoreCase) ? "Filed" : "Disseminated";
+            string secText = (item.Section ?? "").Trim();
+            string progText = (item.Program ?? "").Trim();
+            string sectionLabel = secText == "" ? progText
+                : System.Text.RegularExpressions.Regex.IsMatch(secText, "^[A-Za-z]{2,}") || progText == "" ? secText
+                : progText + "-" + secText;
+            string cover = (progText.IndexOf("Computer Science", StringComparison.OrdinalIgnoreCase) >= 0 || String.Equals(progText, "BSCS", StringComparison.OrdinalIgnoreCase)) ? "prog-cs"
+                : (progText.IndexOf("Information System", StringComparison.OrdinalIgnoreCase) >= 0 || String.Equals(progText, "BSIS", StringComparison.OrdinalIgnoreCase)) ? "prog-is" : "prog-it";
+            detailRows.Add(new {
+                title = item.Title ?? "",
+                authors = item.Authors ?? "",
+                adviser = item.Adviser ?? "",
+                filedOn = recDate.HasValue ? recDate.Value.ToLocalTime().ToString("MMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture) : "",
+                status = repositoryStatus,
+                section = sectionLabel,
+                @abstract = item.Abstract ?? "",
+                keywords = item.Keywords ?? new List<string>()
+            });
+            <article class="dean-result-card dean-result-clickable" tabindex="0" data-repo-open data-i="@(detailRows.Count - 1)">
+                <div class="dean-book-cover @cover">
+                    <span>CCS<br />QCU</span><strong>@item.Title</strong><small>@(recDate.HasValue ? recDate.Value.Year.ToString() : "")</small>
+                </div>
+                <div class="dean-result-main">
+                    <h2>@item.Title</h2>
+                    <p class="dean-result-meta"><strong>@(String.IsNullOrWhiteSpace(item.Authors) ? "Author not recorded" : item.Authors)</strong></p>
+                    <p class="dean-result-meta">@item.Program &mdash; @(recDate.HasValue ? recDate.Value.Year.ToString() : "") &middot; @(String.IsNullOrWhiteSpace(sectionLabel) ? "Section not recorded" : sectionLabel)</p>
+                    <p class="dean-result-abstract">Adviser: @(String.IsNullOrWhiteSpace(item.Adviser) ? "Not recorded" : item.Adviser)</p>
+                    <p class="dean-result-abstract">Approved manuscript: @item.ApprovedManuscriptName. Reference: @item.ClearanceReference</p>
+                </div>
+                <div class="dean-result-foot">
+                    <span class="dean-status-pill is-@repositoryStatus.ToLower()">@repositoryStatus</span>
+                </div>
+            </article>
+        }
+        @if (Model.Count == 0)
+        {<div class="dean-empty">No manuscripts match. Try fewer filters or another keyword.</div>}
+    </section>
+    @{
+        int firstRow = total == 0 ? 0 : ((curPage - 1) * pageSize) + 1;
+        int lastRow = Math.Min(curPage * pageSize, total);
+        int firstPage = Math.Max(1, curPage - 2);
+        int lastPage = Math.Min(pageCount, curPage + 2);
+    }
+    <footer class="schedule-pagination" aria-label="Exclusive repository pages">
+        <span class="schedule-pagination-summary">Showing @firstRow-@lastRow of @total manuscripts</span>
+        <div class="schedule-pagination-controls">
+            @if (curPage > 1)
+            {<a class="schedule-page-link" href="@Url.Action("Index", "ClearedSubmissions", new { area = "CapstoneCoordinator", q = query, program = selProgram, year = selYear, status = selStatus, adviser = selAdviser, sort = selSort, showArchived = showArchived, page = curPage - 1 })">Previous</a>}
+            @for (int pn = firstPage; pn <= lastPage; pn++)
+            {
+                bool isCur = pn == curPage;
+                <a class="schedule-page-link @(isCur ? "active" : "")" href="@Url.Action("Index", "ClearedSubmissions", new { area = "CapstoneCoordinator", q = query, program = selProgram, year = selYear, status = selStatus, adviser = selAdviser, sort = selSort, showArchived = showArchived, page = pn })" aria-current="@(isCur ? "page" : "")">@pn</a>
+            }
+            @if (curPage < pageCount)
+            {<a class="schedule-page-link" href="@Url.Action("Index", "ClearedSubmissions", new { area = "CapstoneCoordinator", q = query, program = selProgram, year = selYear, status = selStatus, adviser = selAdviser, sort = selSort, showArchived = showArchived, page = curPage + 1 })">Next</a>}
+        </div>
+    </footer>
+</form>
 </div>
 
+<script type="application/json" id="repoData">@Html.Raw(System.Web.Helpers.Json.Encode(detailRows).Replace("<", "\\u003c"))</script>
+
+<div class="repo-overlay" id="repoOverlay" hidden>
+    <div class="repo-modal" role="dialog" aria-modal="true" aria-labelledby="repoTitle">
+        <button type="button" class="repo-close" id="repoClose" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        <section class="dean-paper-page completed-paper-page">
+            <article class="dean-paper-card">
+                <h1 id="repoTitle"></h1>
+                <div class="dean-paper-meta">
+                    <div><span>Section</span><strong id="repoSection"></strong></div>
+                    <div><span>Authors</span><strong id="repoAuthors"></strong></div>
+                    <div><span>Adviser</span><strong id="repoAdviser"></strong></div>
+                </div>
+                <div class="dean-paper-status-row">
+                    <div><span>Filed on</span><strong id="repoFiled"></strong></div>
+                    <div><span>Repository status</span><strong class="dean-paper-status" id="repoStatus"></strong></div>
+                </div>
+                <section class="dean-paper-abstract">
+                    <h2>Abstract</h2>
+                    <p id="repoAbstract"></p>
+                </section>
+                <section class="dean-paper-keywords">
+                    <h2>Keywords &amp; Significant Terms</h2>
+                    <div class="dean-paper-tags" id="repoTags"></div>
+                    <p id="repoNoTags" hidden>No keywords were recorded.</p>
+                </section>
+            </article>
+        </section>
+    </div>
+</div>
+<script src="@Url.Content("~/Scripts/repository-modal.js")?v=1.2"></script>
+<script src="@Url.Content("~/Scripts/dean-select.js")?v=1.1"></script>

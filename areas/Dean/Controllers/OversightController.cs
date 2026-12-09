@@ -209,10 +209,6 @@ namespace Subsystem1.Areas.Dean.Controllers
             }
             return File(System.Text.Encoding.UTF8.GetBytes(csv.ToString()), "text/csv", "submission-clearance-records.csv");
         }
-        public ActionResult Monitoring(string q, string program) { return Page("Research Monitoring",q,program,null); }
-        public ActionResult Cohort(string q, string program) { return Page("Cohort Comparison",q,program,null,"Monitoring"); }
-        public ActionResult Exceptions(string q, string program, string status, int? batch) { return Page("Compliance Exceptions",q,program,status,"Monitoring", batch: batch); }
-        public ActionResult Performance(string q, string program, string status, int? batch, string sort) { return Page("Processing Performance",q,program,status,"Monitoring", batch: batch, ranking: String.IsNullOrWhiteSpace(sort) ? "wait" : sort); }
         public ActionResult Reports(DateTime? from, DateTime? to, int? batch, string program, string type)
         {
             if (!from.HasValue) from = new DateTime(2022, 1, 1);

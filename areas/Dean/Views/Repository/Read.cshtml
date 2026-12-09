@@ -1,4 +1,4 @@
-@model Subsystem1.Areas.Dean.Models.DeanManuscriptVm
+﻿@model Subsystem1.Areas.Dean.Models.DeanManuscriptVm
 @{
     Layout = "~/Areas/Dean/Views/Shared/_DeanLayout.cshtml";
 }
@@ -51,6 +51,6 @@
                 })(number);
             }
             return chain.then(function () { message.textContent = doc.numPages + (doc.numPages === 1 ? ' page' : ' pages'); });
-        }).catch(function () { message.textContent = 'Could not load the approved Subsystem 3 manuscript. Use Open PDF to retry.'; });
+        }).catch(function () { message.textContent = 'Could not load the approved manuscript. Use Open PDF to retry.'; });
     })();
 </script>

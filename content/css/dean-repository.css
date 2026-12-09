@@ -2910,3 +2910,25 @@
         padding: 16px;
     }
 }
+
+/* Repository: clickable cards + details pop-up */
+.dean-result-clickable { cursor: pointer; transition: background-color .15s ease, box-shadow .15s ease; }
+.dean-result-clickable:hover, .dean-result-clickable:focus-visible { background-color: #F5F8FB; outline: none; box-shadow: 0 4px 16px rgba(34,50,73,.14); }
+.repo-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(15,23,42,.55); }
+.repo-overlay[hidden] { display: none; }
+.repo-modal { position: relative; width: 100%; max-width: 960px; max-height: calc(100vh - 48px); overflow-y: auto; border-radius: 12px; background: #fff; }
+.repo-modal .dean-paper-page { margin: 0; max-width: none; }
+.repo-modal .dean-paper-card { box-shadow: none; border-radius: 12px; }
+.repo-close { position: absolute; top: 12px; right: 14px; z-index: 2; width: 32px; height: 32px; border: 0; border-radius: 50%; background: #eef2f7; color: #435b78; font-size: 15px; cursor: pointer; }
+.repo-close:hover { background: #dde5ef; color: #223249; }
+.repo-modal .dean-paper-card > h1 { padding-right: 40px; }
+
+/* Book covers by program: IT gray, CS teal, IS purple */
+.dean-book-cover.prog-it { background: linear-gradient(135deg,#7b8494,#3f4756); color: #fff7d6; }
+.dean-book-cover.prog-cs { background: linear-gradient(135deg,#1fa99b,#0b5f58); color: #fff7d6; }
+.dean-book-cover.prog-is { background: linear-gradient(135deg,#8a5fd1,#4a2a86); color: #fff7d6; }
+/* Repository status pills: Filed (green), Archived (gray), Historical (blue), Disseminated (amber) */
+.dean-status-pill.is-filed { color: #176047; background: #e5f5ed; }
+.dean-status-pill.is-archived { color: #475569; background: #e2e8f0; }
+.dean-status-pill.is-historical { color: #1e40af; background: #dbeafe; }
+.dean-status-pill.is-disseminated { color: #92400e; background: #fef3c7; }

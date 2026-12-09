@@ -928,3 +928,13 @@ tbody tr[data-id]:not(.no-results-row):focus-visible > td {
 tbody tr.clickable-row:focus-visible,
 tbody tr.dashboard-clickable-row:focus-visible,
 tbody tr[data-id]:not(.no-results-row):focus-visible { outline: 2px solid #223249; outline-offset: -2px; }
+
+/* Same click/focus highlight for clickable rows in every role (Coordinator, Dean, Admin) */
+tbody tr.clickable-row:focus > td,
+tbody tr.sa-row-click:focus > td,
+tbody tr.dashboard-clickable-row:focus > td,
+tbody tr[data-sa-open]:focus > td { background-color: #E8EFF8 !important; }
+tbody tr.clickable-row:focus,
+tbody tr.sa-row-click:focus,
+tbody tr.dashboard-clickable-row:focus,
+tbody tr[data-sa-open]:focus { outline: none !important; }

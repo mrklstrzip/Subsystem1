@@ -6,13 +6,13 @@
     ViewBag.Title = "Defense Schedule";
 }
 
-<link href="@Url.Content("~/Content/css/admin/defenseschedule.css")?v=1.1" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/capstonecoordinator/defenseschedule.css")?v=2.9" rel="stylesheet" type="text/css" />
 
 <!-- Header Banner -->
 <div class="dashboard-header">
     <div class="header-text">
         <h1 class="page-title">Defense Schedule</h1>
-        <p class="welcome-text">View submitted defense schedules and check their status (view only)</p>
+        <p class="welcome-text">View submitted defense schedules and check status</p>
     </div>
     <div class="header-bg-icon">
         <i class="fa fa-calendar-day"></i>
@@ -96,7 +96,31 @@
         </tbody>
     </table>
 </div>
-<div class="schedule-pagination" id="defensePagination" aria-label="Defense schedule pages"><span class="schedule-pagination-summary" id="defensePaginationSummary" aria-live="polite"></span><div class="schedule-pagination-controls" id="defensePaginationControls"></div></div>
+
+@{
+    int defenseShowingFrom = Model.DefenseTotalCount == 0 ? 0 : (Model.DefensePage - 1) * Model.DefensePageSize + 1;
+    int defenseShowingTo = Math.Min(Model.DefensePage * Model.DefensePageSize, Model.DefenseTotalCount);
+    int defenseFirstPage = Math.Max(1, Model.DefensePage - 2);
+    int defenseLastPage = Math.Min(Model.DefensePageCount, Model.DefensePage + 2);
+}
+<div class="schedule-pagination" aria-label="Defense schedule pages">
+    <span class="schedule-pagination-summary">Showing @defenseShowingFrom-@defenseShowingTo of @Model.DefenseTotalCount defenses</span>
+    <div class="schedule-pagination-controls">
+        @if (Model.DefensePage > 1)
+        {
+            <a class="schedule-page-link" href="@Url.Action("defenseschedule", "DefenseSchedule", new { area = "Admin", page = Model.DefensePage - 1 })">Previous</a>
+        }
+        @for (int pageNumber = defenseFirstPage; pageNumber <= defenseLastPage; pageNumber++)
+        {
+            bool isCurrentPage = pageNumber == Model.DefensePage;
+            <a class="schedule-page-link @(isCurrentPage ? "active" : "")" href="@Url.Action("defenseschedule", "DefenseSchedule", new { area = "Admin", page = pageNumber })" aria-current="@(isCurrentPage ? "page" : "")">@pageNumber</a>
+        }
+        @if (Model.DefensePage < Model.DefensePageCount)
+        {
+            <a class="schedule-page-link" href="@Url.Action("defenseschedule", "DefenseSchedule", new { area = "Admin", page = Model.DefensePage + 1 })">Next</a>
+        }
+    </div>
+</div>
 
 <!-- ==========================================================
      Defense Schedule Modal (read-only)
@@ -171,6 +195,17 @@
                     </div>
                 </div>
                 <span class="panel-footnote" id="mSubmittedNote"></span>
+                <div class="keyword-summary">
+                    <h4>Extracted Keywords</h4>
+                    <p id="mKeywordNote" class="panel-footnote"></p>
+                </div>
+<style>
+    .manuscript-keywords { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0; }
+    .manuscript-keywords[hidden] { display: none; }
+    .manuscript-keywords .kw-label { font-size: 11px; font-weight: 700; color: #596b84; letter-spacing: .4px; text-transform: uppercase; margin-right: 2px; }
+    .manuscript-keywords .kw-chip { display: inline-block; padding: 3px 10px; border-radius: 999px; border: 1px solid #d5dceb; background: #f1f5f9; color: #334155; font-size: 11px; font-weight: 600; }
+</style>
+
             </div>
 
             <div class="modal-panel panelists-panel">
@@ -201,7 +236,7 @@
     </div>
 </div>
 
-<script src="@Url.Content("~/Scripts/capstonecoordinator-app.js")?v=3.2"></script>
+<script src="@Url.Content("~/Scripts/capstonecoordinator-app.js")?v=9.1"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
     (function () {
@@ -277,7 +312,7 @@
             var parsed;
             try { parsed = new URL(url || "", window.location.href); } catch (e) { parsed = null; }
             var valid = parsed && (parsed.protocol === "https:" || parsed.protocol === "http:") &&
-                (/\.pdf(?:$|[&#?])/i.test(parsed.pathname + parsed.search) || /\/AdminApi\/defenseManuscript$/i.test(parsed.pathname));
+                (/\.pdf(?:$|[&#?])/i.test(parsed.pathname + parsed.search) || /\/AdminApi\/manuscript$/i.test(parsed.pathname));
             link.hidden = !valid;
             if (valid) link.href = parsed.href;
             if (!valid) { message.hidden = false; message.textContent = "No PDF manuscript is available for this submission."; return; }
@@ -312,7 +347,31 @@
             $("mSubmittedNote").textContent = d.dateSubmitted && d.dateSubmitted !== "-"
                 ? "Submitted " + d.dateSubmitted
                 : "";
-            loadManuscript("/Admin/AdminApi/defenseManuscript?id=" + encodeURIComponent(d.subsystem2Id || d.id || ""));
+            var keywordSource = d.keywordSource === "pdf" ? "PDF" : d.keywordSource === "gemini-pdf" ? "PDF (Gemini extracted)" : d.keywordSource === "gemini-generated" ? "AI-suggested from PDF" : d.keywordSource === "submission-metadata" ? "submission metadata" : "";
+            $("mKeywordNote").textContent = d.keywords
+                ? "Panel matching terms" + (keywordSource ? " (" + keywordSource + ")" : "") + ": " + d.keywords + (d.keywordSource === "pdf-unavailable" ? " · PDF keywords could not be extracted; using submission metadata." : "")
+                : (d.keywordSource === "pdf-unavailable" ? "PDF keywords could not be extracted; panel matching uses the title and abstract." : "No manuscript keywords were found; panel matching used the title and abstract.");
+
+            // Keywords the system extracted, shown right under "Submitted ..." in the manuscript viewer
+            (function () {
+                var box = document.getElementById("mKeywords");
+                if (!box) return;
+                box.innerHTML = "";
+                var words = String(d.keywords || "").split(",").map(function (w) { return w.trim(); }).filter(Boolean);
+                box.hidden = words.length === 0;
+                if (!words.length) return;
+                var label = document.createElement("span");
+                label.className = "kw-label";
+                label.textContent = "Keywords";
+                box.appendChild(label);
+                words.forEach(function (w) {
+                    var chip = document.createElement("span");
+                    chip.className = "kw-chip";
+                    chip.textContent = w;
+                    box.appendChild(chip);
+                });
+            })();
+            loadManuscript("/Admin/AdminApi/manuscript?id=" + encodeURIComponent(d.subsystem2Id || d.id || ""));
 
             var list = $("mPanelists");
             list.innerHTML = "";
@@ -362,11 +421,12 @@
             document.body.classList.add("modal-open");
         }
 
+        //for testing lang ng frontend para makita itsura (pa remove nalang pag aayusin backend)
         function openModal(row) {
             if (busy) return;
             busy = true;
 
-            fetch(API + "defenseSchedule?id=" + encodeURIComponent(row.getAttribute("data-id")), {
+            fetch(API + "schedule?id=" + encodeURIComponent(row.getAttribute("data-id")), {
                 credentials: "same-origin",
                 cache: "no-store",
                 headers: { "X-Requested-With": "XMLHttpRequest" }
@@ -415,8 +475,8 @@
         $("modalCloseBtn").addEventListener("click", closeModal);
         $("pdfPrev").addEventListener("click", function () { if (pdfPageNumber > 1) { pdfPageNumber--; renderPdfPage(); } });
         $("pdfNext").addEventListener("click", function () { if (pdfDocument && pdfPageNumber < pdfDocument.numPages) { pdfPageNumber++; renderPdfPage(); } });
-        $("pdfZoomOut").addEventListener("click", function () { pdfZoom = Math.max(.6, pdfZoom - .15); renderPdfPage(); });
-        $("pdfZoomIn").addEventListener("click", function () { pdfZoom = Math.min(2, pdfZoom + .15); renderPdfPage(); });
+        $("pdfZoomOut").addEventListener("click", function () { pdfZoom = Math.max(.5, pdfZoom / 1.2); renderPdfPage(); });
+        $("pdfZoomIn").addEventListener("click", function () { pdfZoom = Math.min(3, pdfZoom * 1.2); renderPdfPage(); });
         window.addEventListener("resize", function () { if (pdfDocument && overlay.classList.contains("open")) renderPdfPage(); });
 
         overlay.addEventListener("click", function (e) {

@@ -39,12 +39,14 @@
         var applyFilters = function () {
             var q = $('saSearch').value.trim().toLowerCase();
             var p = $('fProgram').value, s = $('fStatus').value, a = $('fAdviser').value;
-            var rows = Array.prototype.slice.call(document.querySelectorAll('#saTable tbody tr'));
+            var sy = $('fSY') ? $('fSY').value : 'all';
+            var rows = Array.prototype.slice.call(document.querySelectorAll('#saTable tbody tr[data-id]'));
             var matching = rows.filter(function (tr) {
                 var ok = (!q || tr.dataset.search.indexOf(q) > -1) &&
                     (!p || tr.dataset.program === p) &&
                     (!s || tr.dataset.status === s) &&
-                    (!a || tr.dataset.adviser === a);
+                    (!a || tr.dataset.adviser === a) &&
+                    (!sy || sy === 'all' || !tr.dataset.sy || tr.dataset.sy === sy);
                 return ok;
             });
             var pages = Math.max(1, Math.ceil(matching.length / saPageSize));
@@ -52,6 +54,7 @@
             rows.forEach(function (tr) { tr.style.display = 'none'; });
             matching.slice((saPage - 1) * saPageSize, saPage * saPageSize).forEach(function (tr) { tr.style.display = ''; });
             $('saEmpty').style.display = matching.length ? 'none' : 'block';
+            Array.prototype.forEach.call(document.querySelectorAll('#saTable .sy-empty-row'), function (row) { row.style.display = 'none'; });
             $('saPaginationSummary').textContent = 'Showing ' + (matching.length ? (saPage - 1) * saPageSize + 1 : 0) + '-' + Math.min(saPage * saPageSize, matching.length) + ' of ' + matching.length + ' schedules';
             var controls = $('saPaginationControls'); controls.innerHTML = '';
             function button(label, target, active, disabled) {
@@ -63,7 +66,8 @@
             for (var n = Math.max(1, saPage - 2); n <= Math.min(pages, saPage + 2); n++) button(String(n), n, n === saPage, false);
             if (saPage < pages) button('Next', saPage + 1, false, false);
         };
-        ['saSearch', 'fProgram', 'fStatus', 'fAdviser'].forEach(function (id) {
+        ['saSearch', 'fSY', 'fProgram', 'fStatus', 'fAdviser'].forEach(function (id) {
+            if (!$(id)) return;
             $(id).addEventListener(id === 'saSearch' ? 'input' : 'change', function () { saPage = 1; applyFilters(); });
         });
         applyFilters();
@@ -164,6 +168,14 @@
                 $('mTitle').textContent = d.ProjectTitle;
                 $('mSubmitted').textContent = d.DateSubmitted;
                 $('mSubmittedSmall').textContent = 'Submitted ' + d.DateSubmitted;
+                (function () {
+                    var src = d.KeywordSource === 'pdf' ? 'PDF' : d.KeywordSource === 'gemini-pdf' ? 'Gemini PDF keyword list' : d.KeywordSource === 'gemini-generated' ? 'Gemini analysis of the full PDF' : d.KeywordSource === 'submission-metadata' ? 'submission metadata' : '';
+                    var note = $('mKeywordNote');
+                    if (!note) return;
+                    note.textContent = d.Keywords
+                        ? d.Keywords + (src ? ' \u00b7 Source: ' + src : '') + (d.KeywordSource === 'pdf-unavailable' ? ' \u00b7 PDF extraction was unavailable; using submission metadata.' : '')
+                        : (d.KeywordSource === 'pdf-unavailable' ? 'Could not extract keywords from the PDF. Panel matching used the title and abstract.' : 'No manuscript keywords were found. Panel matching used the title and abstract.');
+                })();
                 setStatusBadge($('mStatus'), d.Status);
                 $('mStudent').textContent = d.Student;
                 $('mProgram').textContent = d.ProgramSection;

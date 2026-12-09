@@ -1,4 +1,4 @@
-@model Subsystem1.Areas.Dean.Models.OversightVm
+﻿@model Subsystem1.Areas.Dean.Models.OversightVm
 @{
     Layout = "~/Areas/Dean/Views/Shared/_DeanLayout.cshtml";
     var firstRow = Model.Total == 0 ? 0 : ((Model.PageNumber - 1) * Model.PageSize) + 1;
@@ -7,20 +7,25 @@
     var firstPage = Math.Max(1, Model.PageNumber - 2);
     var lastPage = Math.Min(pageCount, Model.PageNumber + 2);
 }
-<section class="dean-page dean-submission-records">
-    <header class="dean-page-banner">
-        <div>
-            <h1>Submission &amp; Clearance Records</h1>
-            <p>Every capstone group, its submission status and its clearance outcome (view only).</p>
+<link href="@Url.Content("~/Content/css/capstonecoordinator/clearedsubmissions.css")?v=2.7" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/capstonecoordinator/cc-repository.css")?v=1.3" rel="stylesheet" type="text/css" />
+@{ var recordData = new List<object>(); }
+<section class="dean-page dean-submission-records cc-repo">
+    <div class="dashboard-header">
+        <div class="header-text">
+            <h1 class="page-title">Submission &amp; Clearance Records</h1>
+            <p class="welcome-text">Every capstone group, its submission status and its clearance outcome (view only).</p>
         </div>
-        <a class="dean-page-btn light dean-submission-export-banner" href="@Url.Action("ExportRecords", "Oversight", new { area = "Dean", q = Model.Query, program = Model.Program, status = Model.Status, adviser = Model.Adviser, batch = Model.Batch })">Export CSV</a>
-    </header>
+        <div class="header-bg-icon"><i class="fa fa-file-lines"></i></div>
+        <a data-no-loading download class="dean-header-export" href="@Url.Action("ExportRecords", "Oversight", new { area = "Dean", q = Model.Query, program = Model.Program, status = Model.Status, adviser = Model.Adviser, batch = Model.Batch })"><i class="fa fa-download" aria-hidden="true"></i> Export CSV</a>
+    </div>
     <nav class="dean-page-tabs" aria-label="Repository pages">
         <a href="@Url.Action("Index", "Repository", new { area = "Dean" })">Exclusive Repository</a>
         <a class="active" href="@Url.Action("Records", "Oversight", new { area = "Dean" })">Submission Records</a>
     </nav>
 
-    <form method="get" action="@Url.Action("Records", "Oversight", new { area = "Dean" })" class="sa-toolbar dean-submission-toolbar">
+    <form method="get" action="@Url.Action("Records", "Oversight", new { area = "Dean" })" class="dean-repository-filters">
+    <div class="dean-repo-search dean-repository-filter-bar">
         <div class="sa-search">
             <i class="fa fa-magnifying-glass" aria-hidden="true"></i>
             <input type="search" name="q" value="@Model.Query" placeholder="Search" aria-label="Search by group, title or author" autocomplete="off" />
@@ -74,32 +79,46 @@
             <select name="sortBy" data-autosubmit><option value="recent" @(Model.SortBy == "recent" ? "selected" : "")>Newest</option><option value="oldest" @(Model.SortBy == "oldest" ? "selected" : "")>Oldest</option><option value="title" @(Model.SortBy == "title" ? "selected" : "")>Title A-Z</option></select>
             <i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i>
         </div>
-        <a class="dean-submission-reset" href="@Url.Action("Records", "Oversight", new { area = "Dean" })">Reset</a>
+        <a class="dean-archive-toggle" href="@Url.Action("Records", "Oversight", new { area = "Dean" })"><i class="fa fa-rotate-left" aria-hidden="true"></i> Reset</a>
+    </div>
     </form>
 
     <section class="dean-submission-results">
         <div class="dean-submission-results-heading"><h2>All Submissions</h2><span>@Model.Total groups</span></div>
         <div class="dean-submission-table-wrap">
             <table class="dean-submission-table">
-                <thead><tr><th>Group</th><th>Title</th><th>Batch</th><th>Submission Status</th><th>Clearance Outcome</th><th>Last Updated</th><th aria-label="Actions"></th></tr></thead>
+                <thead><tr><th>Group</th><th>Title</th><th>Batch</th><th>Submission Status</th><th>Clearance Outcome</th><th>Last Updated</th></tr></thead>
                 <tbody>
                     @foreach (var record in Model.Records)
                     {
                         var cleared = new[] { "Disseminated", "Filed", "Cleared", "Approved" }.Contains(record.Status, StringComparer.OrdinalIgnoreCase);
                         var statusText = String.IsNullOrWhiteSpace(record.Status) ? "Not recorded" : record.Status;
-                        <tr>
+                        recordData.Add(new {
+                            id = record.Id ?? "",
+                            title = record.Title ?? "",
+                            authors = record.Authors ?? "",
+                            program = record.Program ?? "",
+                            adviser = record.Adviser ?? "",
+                            batch = (record.SubmittedAt ?? record.UpdatedAt)?.Year.ToString() ?? "",
+                            status = statusText,
+                            clearance = cleared ? "Cleared" : "Pending",
+                            submitted = record.SubmittedAt.HasValue ? record.SubmittedAt.Value.ToString("MMM d, yyyy") : "",
+                            updated = record.UpdatedAt.HasValue ? record.UpdatedAt.Value.ToString("MMM d, yyyy") : "",
+                            @abstract = record.Abstract ?? "",
+                            keywords = record.Keywords ?? ""
+                        });
+                        <tr class="dean-record-row" tabindex="0" data-record-open data-i="@(recordData.Count - 1)">
                             <td class="dean-submission-group">@record.Id</td>
                             <td class="dean-submission-title"><strong>@record.Title</strong><small>@record.Program · Adviser: @(String.IsNullOrWhiteSpace(record.Adviser) ? "Not recorded" : record.Adviser)</small></td>
                             <td>@((record.SubmittedAt ?? record.UpdatedAt)?.Year.ToString() ?? "Not recorded")</td>
                             <td><span class="dean-submission-status">@statusText</span></td>
                             <td><span class="dean-clearance-pill @(cleared ? "is-cleared" : "is-pending")">@(cleared ? "Cleared" : "Pending")</span></td>
                             <td>@(record.UpdatedAt.HasValue ? record.UpdatedAt.Value.ToString("MMM d, yyyy") : "Not recorded")</td>
-                            <td><a class="dean-submission-view" href="@Url.Action("ViewRecord", "Oversight", new { area = "Dean", id = record.Id })">View</a></td>
                         </tr>
                     }
                     @if (Model.Records.Count == 0)
                     {
-                        <tr><td colspan="7" class="dean-submission-empty">No records match these filters.</td></tr>
+                        <tr><td colspan="6" class="dean-submission-empty">No records match these filters.</td></tr>
                     }
                 </tbody>
             </table>
@@ -120,6 +139,42 @@
         </footer>
     </section>
 </section>
+<script type="application/json" id="recordData">@Html.Raw(System.Web.Helpers.Json.Encode(recordData).Replace("<", "\\u003c"))</script>
+
+<div class="repo-overlay" id="recordOverlay" hidden>
+    <div class="repo-modal" role="dialog" aria-modal="true" aria-labelledby="recTitle">
+        <button type="button" class="repo-close" id="recordClose" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        <section class="dean-paper-page completed-paper-page">
+            <article class="dean-paper-card">
+                <h1 id="recTitle"></h1>
+                <div class="dean-paper-meta">
+                    <div><span>Group</span><strong id="recGroup"></strong></div>
+                    <div><span>Authors / Project Manager</span><strong id="recAuthors"></strong></div>
+                    <div><span>Program</span><strong id="recProgram"></strong></div>
+                    <div><span>Adviser</span><strong id="recAdviser"></strong></div>
+                    <div><span>Batch</span><strong id="recBatch"></strong></div>
+                </div>
+                <div class="dean-paper-status-row">
+                    <div><span>Submission status</span><strong id="recStatus"></strong></div>
+                    <div><span>Clearance outcome</span><strong class="dean-paper-status" id="recClearance"></strong></div>
+                    <div><span>Submitted</span><strong id="recSubmitted"></strong></div>
+                    <div><span>Last updated</span><strong id="recUpdated"></strong></div>
+                </div>
+                <section class="dean-paper-abstract">
+                    <h2>Abstract</h2>
+                    <p id="recAbstract"></p>
+                </section>
+                <section class="dean-paper-keywords">
+                    <h2>Keywords &amp; Significant Terms</h2>
+                    <div class="dean-paper-tags" id="recTags"></div>
+                    <p id="recNoTags" hidden>No keywords were recorded.</p>
+                </section>
+            </article>
+        </section>
+    </div>
+</div>
+
 @section scripts {
+    <script src="@Url.Content("~/Scripts/records-modal.js")?v=1.0"></script>
     <script src="@Url.Content("~/Scripts/dean-select.js")?v=1.1"></script>
 }

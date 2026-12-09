@@ -48,7 +48,6 @@
         <select id="fStatus">
             <option value="">All</option>
             <option value="To Approve">To Approve</option>
-            <option value="Approved">Approved</option>
             <option value="Rejected">Rejected</option>
         </select>
         <i class="fa-solid fa-chevron-down sa-chev"></i>
@@ -73,16 +72,17 @@
             <tr>
                 <th>MANUSCRIPT</th>
                 <th>PROJECT MANAGER</th>
+                <th>SECTION</th>
                 <th>ADVISER</th>
+                <th>TYPE</th>
                 <th>DATE</th>
                 <th>STATUS</th>
-                <th class="sa-action">ACTION</th>
             </tr>
         </thead>
         <tbody>
             @foreach (var m in items)
             {
-                <tr data-id="@m.Id"
+                <tr class="sa-row-click" data-sa-open data-id="@m.Id" tabindex="0"
                     data-sy="@(m.HasDate ? Subsystem1.Data.SchoolYear.Of(m.Date) : "")"
                     data-program="@m.Program"
                     data-status="@m.Status"
@@ -91,17 +91,15 @@
                     data-search-manager="@m.ProjectManager.ToLower()"
                     data-search-adviser="@m.Adviser.ToLower()"
                     data-search="@((m.Title + " " + m.ProjectManager + " " + m.Adviser).ToLower())">
-                    <td class="sa-title">
-                        <strong>@m.Title</strong>
-                        <span class="sa-chip chip-@m.Program.ToLower()">@m.Section</span>
-                    </td>
+                    <td class="sa-title"><strong>@m.Title</strong></td>
                     <td>@m.ProjectManager</td>
+                    <td class="section-cell"><span class="sa-chip chip-@m.Program.ToLower()">@m.Section</span></td>
                     <td>@m.Adviser</td>
+                    <td class="type-cell"><span class="defense-type-badge @(m.Type == "Re-defense" ? "redefense" : "")">@m.Type</span></td>
                     <td>@(m.HasDate ? m.Date.ToString("MM-dd-yy") : "-------")</td>
-                    <td>
+                    <td class="status-cell">
                         <span class="sa-status @(m.Status == "Approved" ? "st-approved" : m.Status == "Rejected" ? "st-rejected" : "st-toapprove")">@m.Status</span>
                     </td>
-                    <td class="sa-action"><button type="button" class="sa-btn-view" data-sa-open data-id="@m.Id">View</button></td>
                 </tr>
             }
         </tbody>
@@ -116,5 +114,5 @@
 </footer>
 
 @Html.Partial("_ScheduleApprovalModal")
-<script src="@Url.Content("~/Scripts/DeanSchedApproval.js")?v=2.0"></script>
+<script src="@Url.Content("~/Scripts/DeanSchedApproval.js")?v=2.2"></script>
 <script src="@Url.Content("~/Scripts/dean-select.js")?v=1.0"></script>
