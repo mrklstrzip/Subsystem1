@@ -205,6 +205,22 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                 .ToList();
         }
 
+        // Same as above, plus every submission/revision (not only the latest of each version group),
+        // so older schedules can still be matched to their manuscript.
+        public static void CoordinatorTitleLists(out List<BsonDocument> schedulingTitles, out List<BsonDocument> rosterTitles, out List<BsonDocument> allTitles)
+        {
+            List<Record> records = ReadRecords(false);
+            schedulingTitles = SchedulableRecords(records).Select(ToCoordinatorTitle).ToList();
+            rosterTitles = records
+                .GroupBy(VersionGroupKey, StringComparer.OrdinalIgnoreCase)
+                .Select(group => group.OrderByDescending(record => record.Version)
+                    .ThenByDescending(record => record.SubmittedAt)
+                    .First())
+                .Select(ToCoordinatorTitle)
+                .ToList();
+            allTitles = records.Select(ToCoordinatorTitle).ToList();
+        }
+
         public static List<BsonDocument> RosterTitles()
         {
             return ReadRecords(false)

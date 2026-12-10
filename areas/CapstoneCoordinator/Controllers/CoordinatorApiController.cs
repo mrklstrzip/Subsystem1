@@ -76,19 +76,25 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Controllers
                 int notified = 0, already = 0;
                 foreach (string pmId in waiting)
                 {
-                    ObjectId? oid = ParseId(pmId);
-                    BsonDocument user = oid.HasValue
-                        ? Users().Find(Builders<BsonDocument>.Filter.Eq("_id", oid.Value)).FirstOrDefault()
-                        : null;
-                    if (user != null) emails[pmId] = new[] { PlainName(user), Str(user, "email").Trim() };
+                    BsonDocument user = FindUserById(pmId);
+                    if (user != null) emails[pmId] = new[] { PlainName(user), PmEmail(user, pmId) };
 
                     if (PushPmReminder(pmId, "submit-reminder:" + day, "Manuscript Not Yet Submitted", text)) notified++;
                     else already++;
                 }
 
                 // E-mail is a bonus: if it is not set up, the in-app notification above is still delivered.
-                int emailed = 0;
-                if (Subsystem1.Services.Mailer.Problem() == null)
+                int emailed = 0, noAddress = 0;
+                string emailProblem = Subsystem1.Services.Mailer.Problem();   // why e-mail could not be used (shown to the coordinator)
+                var noAddressNames = new List<string>();
+                foreach (string pmId in waiting)
+                {
+                    string[] info;
+                    if (!emails.TryGetValue(pmId, out info)) noAddressNames.Add("(account not found: " + pmId + ")");
+                    else if (info[1] == "") noAddressNames.Add(info[0]);
+                }
+                noAddress = noAddressNames.Count;
+                if (emailProblem == null)
                 {
                     try
                     {
@@ -104,27 +110,80 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Controllers
                                 {
                                     using (var msg = Subsystem1.Services.Mailer.Compose(pm.Value[1], "Reminder: submit your capstone manuscript", html, plain))
                                     {
-                                        if (Subsystem1.Services.Mailer.TrySend(client, msg) == null) emailed++;
+                                        string sendProblem = Subsystem1.Services.Mailer.TrySend(client, msg);
+                                        if (sendProblem == null) emailed++;
+                                        else if (emailProblem == null) emailProblem = sendProblem;
                                     }
                                 }
-                                catch (FormatException) { }
+                                catch (FormatException) { noAddress++; }
                             }
                         }
                     }
-                    catch { }
+                    catch (Exception)
+                    {
+                        if (emailProblem == null) emailProblem = "Could not reach the mail server.";
+                    }
                 }
+
+                // What the coordinator reads in the pop-up: the in-app reminder AND what happened to the e-mails.
+                string emailLine = emailed == waiting.Count
+                    ? " E-mail sent to " + emailed + " of " + waiting.Count + "."
+                    : " E-mail sent to " + emailed + " of " + waiting.Count + "."
+                        + (emailProblem != null ? " " + emailProblem : "")
+                        + (noAddress > 0 ? " " + noAddress + " project manager" + (noAddress == 1 ? " has" : "s have") + " no e-mail address on file: " + String.Join(", ", noAddressNames) + "." : "");
 
                 CoDb.Log("Reminded " + waiting.Count + " project manager" + (waiting.Count == 1 ? "" : "s") + " to submit their manuscript.");
 
                 return Json(new { success = true, total = waiting.Count, notified = notified, already = already, emailed = emailed,
-                    message = notified > 0
+                    emailProblem = emailProblem, noAddress = noAddress,
+                    message = (notified > 0
                         ? "Reminder sent to " + notified + " project manager" + (notified == 1 ? "" : "s") + " who haven't submitted their manuscript."
-                        : "All " + waiting.Count + " project manager" + (waiting.Count == 1 ? " was" : "s were") + " already reminded today." });
+                        : "All " + waiting.Count + " project manager" + (waiting.Count == 1 ? " was" : "s were") + " already reminded today.") + emailLine });
             }
             catch (Exception ex)
             {
                 return Json(new { success = false, message = ErrorText(ex) });
             }
+        }
+
+        // Accounts have an ObjectId _id, but newer project manager accounts use their student number
+        // (for example "24-1422") as a plain text _id, so look for both.
+        private static BsonDocument FindUserById(string id)
+        {
+            var f = Builders<BsonDocument>.Filter;
+            var any = new List<FilterDefinition<BsonDocument>> { f.Eq("_id", id) };
+            ObjectId? oid = ParseId(id);
+            if (oid.HasValue) any.Add(f.Eq("_id", oid.Value));
+            return Users().Find(f.Or(any)).FirstOrDefault();
+        }
+
+        // The address of a project manager: the account's e-mail field, or (if that is empty)
+        // the address the student was invited with on the PM Invitations page.
+        private static string PmEmail(BsonDocument user, string userId)
+        {
+            string email = Str(user, "email").Trim();
+            if (email == "")
+            {
+                foreach (BsonElement el in user.Elements)
+                {
+                    string key = el.Name.Replace("-", "").Replace("_", "").ToLowerInvariant();
+                    if ((key == "email" || key == "emailaddress") && el.Value != null && el.Value.IsString && el.Value.AsString.Trim() != "")
+                    {
+                        email = el.Value.AsString.Trim();
+                        break;
+                    }
+                }
+            }
+            if (email == "")
+            {
+                try
+                {
+                    BsonDocument invite = PmInvites.Invites().Find(Builders<BsonDocument>.Filter.Eq("acceptedUserId", userId)).FirstOrDefault();
+                    if (invite != null) email = Str(invite, "email").Trim();
+                }
+                catch { }
+            }
+            return email;
         }
 
         // Adds one notification to a student's drawer (student_notifications). Same key twice = only once.

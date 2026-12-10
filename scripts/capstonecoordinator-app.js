@@ -111,16 +111,22 @@
         menu.className = 'custom-select-dropdown';
         menu.setAttribute('role', 'listbox');
 
-        var allOpts = [{ value: 'all', label: 'All' }].concat(options);
-        allOpts.forEach(function (o, i) {
-            var el = document.createElement('div');
-            el.className = 'select-option' + (i === 0 ? ' selected' : '');
-            el.setAttribute('role', 'option');
-            el.setAttribute('data-value', o.value);
-            el.textContent = o.label;
-            menu.appendChild(el);
-        });
+        function fill(list) {
+            menu.innerHTML = '';
+            [{ value: 'all', label: 'All' }].concat(list).forEach(function (o, i) {
+                var el = document.createElement('div');
+                el.className = 'select-option' + (i === 0 ? ' selected' : '');
+                el.setAttribute('role', 'option');
+                el.setAttribute('data-value', o.value);
+                el.textContent = o.label;
+                menu.appendChild(el);
+            });
+            label.textContent = 'All';
+        }
+        fill(options);
         box.appendChild(menu);
+        // lets another filter replace this dropdown's choices (Program -> Section)
+        box._setOptions = fill;
 
         function setOpen(on) {
             closeAllDropdowns(on ? box : null);
@@ -269,6 +275,8 @@
 
         // Filter boxes (matched by legend text: Program / Status / Adviser)
         var boxes = [];
+        var sectionBox = null, allSectionOptions = [];
+        var PROGRAM_PREFIX = { bsit: 'sbit', bsis: 'sbis', bscs: 'sbcs' };
         var allBoxes = document.querySelectorAll('.custom-select-box');
         for (var i = 0; i < allBoxes.length; i++) {
             (function (box) {
@@ -318,9 +326,19 @@
                     }
                 }
 
+                if (key === 'section') { sectionBox = box; allSectionOptions = options; }
+
                 buildDropdown(box, options, function (value) {
                     state[key] = value;
                     state.page = 1;
+                    // the Section list only shows the sections of the chosen Program
+                    if (key === 'program' && sectionBox) {
+                        var prefix = PROGRAM_PREFIX[value];
+                        sectionBox._setOptions(prefix
+                            ? allSectionOptions.filter(function (o) { return String(o.value).toLowerCase().indexOf(prefix + '-') === 0; })
+                            : allSectionOptions);
+                        state.section = 'all';
+                    }
                     apply();
                 });
                 boxes.push(box);

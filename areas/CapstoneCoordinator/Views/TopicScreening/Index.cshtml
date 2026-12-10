@@ -9,7 +9,17 @@
     <i class="fa fa-magnifying-glass-chart os-bg-icon"></i>
 </div>
 
-@if (TempData["Success"] != null) { <div class="os-alert os-alert-ok">@TempData["Success"]</div> }
+@if (TempData["NoticeTitle"] != null)
+{
+    // shown as a pop-up (modal) instead of a banner, with the project title that was screened / assessed
+    string okTitle = TempData["NoticeTitle"].ToString();
+    string okBody = TempData["NoticeText"] == null ? "" : TempData["NoticeText"].ToString();
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            if (window.Notice) Notice.success(@Html.Raw(Json.Encode(okTitle)), @Html.Raw(Json.Encode(okBody)));
+        });
+    </script>
+}
 @if (TempData["Error"] != null) { <div class="os-alert os-alert-err">@TempData["Error"]</div> }
 
 <div class="os-card">
@@ -29,6 +39,7 @@
 </div>
 
 <h3 style="margin:24px 0 12px;font-size:17px;font-weight:600">Recent screenings</h3>
+@{ var assessed = (System.Collections.Generic.Dictionary<string, string>)ViewBag.Assessed ?? new System.Collections.Generic.Dictionary<string, string>(); }
 <div id="recentScreenings">
 @foreach (var s in Model)
 {
@@ -52,19 +63,26 @@
                 </table>
             </div>
         }
-        <form method="post" action="@Url.Action("SaveCase", "TopicScreening")" class="os-case-form">
-            @Html.AntiForgeryToken()
-            <input type="hidden" name="ScreeningId" value="@s.Id" />
-            <input type="hidden" name="Version" value="0" />
-            <div class="os-row">
-                <select name="Status" class="os-select">
-                    <option>Reviewing</option><option>Approved</option><option>Revision Required</option><option>Rejected</option>
-                </select>
-                <input name="Contribution" class="os-input" placeholder="Novel contribution (optional)" />
-            </div>
-            <textarea name="Notes" required placeholder="Human assessment notes and rationale" rows="2" class="os-textarea" style="margin-bottom:10px"></textarea>
-            <button type="submit" class="os-btn">Save assessment case</button>
-        </form>
+        @if (assessed.ContainsKey(s.Id))
+        {
+            <div class="os-note" style="margin-top:12px"><i class="fa fa-circle-check"></i> Assessed: <b>@assessed[s.Id]</b></div>
+        }
+        else
+        {
+            <form method="post" action="@Url.Action("SaveCase", "TopicScreening")" class="os-case-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="ScreeningId" value="@s.Id" />
+                <input type="hidden" name="Version" value="0" />
+                <div class="os-row">
+                    <select name="Status" class="os-select">
+                        <option>Reviewing</option><option>Approved</option><option>Revision Required</option><option>Rejected</option>
+                    </select>
+                    <input name="Contribution" class="os-input" placeholder="Novel contribution (optional)" />
+                </div>
+                <textarea name="Notes" required placeholder="Human assessment notes and rationale" rows="2" class="os-textarea" style="margin-bottom:10px"></textarea>
+                <button type="submit" class="os-btn">Save assessment case</button>
+            </form>
+        }
     </div>
 }
 </div>

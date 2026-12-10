@@ -298,8 +298,9 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
 
             List<BsonDocument> subsystem2Manuscripts = new List<BsonDocument>();
             List<BsonDocument> rosterManuscripts = new List<BsonDocument>();
+            List<BsonDocument> allManuscripts = new List<BsonDocument>();
             if (onlySubsystem2)
-                Subsystem2Manuscripts.CoordinatorTitleLists(out subsystem2Manuscripts, out rosterManuscripts);
+                Subsystem2Manuscripts.CoordinatorTitleLists(out subsystem2Manuscripts, out rosterManuscripts, out allManuscripts);
             var subsystem2ById = subsystem2Manuscripts
                 .Where(manuscript => DocId(manuscript) != "")
                 .GroupBy(DocId, StringComparer.OrdinalIgnoreCase)
@@ -308,7 +309,7 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
             // title must also be looked up in the roster list; otherwise a submitted schedule is dropped and the
             // table keeps showing "To be submitted".
             var knownManuscripts = new Dictionary<string, BsonDocument>(subsystem2ById, StringComparer.OrdinalIgnoreCase);
-            foreach (BsonDocument rosterItem in rosterManuscripts)
+            foreach (BsonDocument rosterItem in rosterManuscripts.Concat(allManuscripts))
             {
                 string rosterId = DocId(rosterItem);
                 if (rosterId != "" && !knownManuscripts.ContainsKey(rosterId)) knownManuscripts[rosterId] = rosterItem;
@@ -317,7 +318,8 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
             if (onlySubsystem2)
             {
                 docs = docs.Where(d => knownManuscripts.ContainsKey(Str(d, "titleId")))
-                    .GroupBy(d => ScheduleManagerId(d, knownManuscripts), StringComparer.OrdinalIgnoreCase)
+                    // one schedule per student AND revision, so a 1st Defense and its Re-defense both stay in the list
+                    .GroupBy(d => ScheduleManagerId(d, knownManuscripts) + "|" + ScheduleRevision(d, knownManuscripts), StringComparer.OrdinalIgnoreCase)
                     .Select(group => group
                         .OrderByDescending(d => ScheduleRevision(d, knownManuscripts))
                         // a schedule already sent to the Dean wins over a duplicate that is still "to submit"
@@ -421,9 +423,10 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                         Section = section,
                         Type = revision == 2 ? "Re-defense" : "1st Defense",
                         SubmittedAt = submissionDate,
-                        SchoolYear = Str(d, "schoolYear") != "" ? Str(d, "schoolYear")
-                            : Str(d, "academicYear") != "" ? Str(d, "academicYear")
-                            : day.HasValue ? day.Value.Year.ToString(CultureInfo.InvariantCulture) : "",
+                        // always a whole school year such as "2026-2027" (June to May), never just "2026"
+                        SchoolYear = submissionDate.HasValue ? Subsystem1.Data.SchoolYear.Of(submissionDate.Value)
+                            : day.HasValue ? Subsystem1.Data.SchoolYear.Of(day.Value)
+                            : NormalizeSchoolYear(FirstText(Str(d, "schoolYear"), Str(d, "academicYear"))),
                         Date = day,
                         Status = status,
                         HasSchedule = true,
@@ -485,15 +488,24 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                         Str(manager, "studentId"),
                         Str(manager, "studentID"),
                         Str(manager, "idNumber"));
-                    BsonDocument manuscript = rosterManuscripts
+
+                    // the latest manuscript of each of this student's titles (usually just one)
+                    List<BsonDocument> managerManuscripts = rosterManuscripts
                         .Where(item => RosterRecordBelongsToStudent(item, managerId, studentNumber))
                         .OrderByDescending(item => RevisionNumber(item))
                         .ThenByDescending(item => Stamp(item, "submittedAt") ?? DateTime.MinValue)
-                        .FirstOrDefault();
+                        .ToList();
 
-                    SchedRow scheduledRow = data.Schedules.FirstOrDefault(row =>
+                    // every manuscript/revision of this student, used to find their schedule rows
+                    var manuscriptIds = new HashSet<string>(
+                        allManuscripts.Concat(managerManuscripts)
+                            .Where(item => RosterRecordBelongsToStudent(item, managerId, studentNumber))
+                            .Select(item => DocId(item)),
+                        StringComparer.OrdinalIgnoreCase);
+
+                    List<SchedRow> scheduledRows = data.Schedules.Where(row =>
                         String.Equals(row.ProjectManagerId, managerId, StringComparison.OrdinalIgnoreCase) ||
-                        (manuscript != null && String.Equals(row.ManuscriptRecordId, DocId(manuscript), StringComparison.OrdinalIgnoreCase)));
+                        (!String.IsNullOrEmpty(row.ManuscriptRecordId) && manuscriptIds.Contains(row.ManuscriptRecordId))).ToList();
 
                     string adviser = "";
                     BsonDocument adviserAccount;
@@ -503,45 +515,85 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                     string program = CoDb.ProgramCode(Str(manager, "program"));
                     string section = Str(manager, "section");
                     string managerName = PlainName(manager);
-                    if (scheduledRow != null)
+
+                    // Keep every schedule row and attach it to the student account even when
+                    // the source system used a student number instead of the account ID.
+                    string group = FirstText(AnyStr(manager, "groupName"), AnyStr(manager, "group"), AnyStr(manager, "groupNo"), AnyStr(manager, "groupNumber"));
+
+                    foreach (SchedRow scheduledRow in scheduledRows)
                     {
-                        // Keep the schedule row and attach it to the student account even when
-                        // the source system used a student number instead of the account ID.
                         scheduledRow.ProjectManagerId = managerId;
                         if (String.IsNullOrWhiteSpace(scheduledRow.Author)) scheduledRow.Author = managerName;
+                        // keep the group number after the schedule/manuscript is submitted too
+                        if (group != "" && scheduledRow.Author.IndexOf("(" + group + ")", StringComparison.OrdinalIgnoreCase) < 0)
+                            scheduledRow.Author = scheduledRow.Author.TrimEnd() + " (" + group + ")";
                         if (String.IsNullOrWhiteSpace(scheduledRow.Program)) scheduledRow.Program = program;
                         if (String.IsNullOrWhiteSpace(scheduledRow.Section)) scheduledRow.Section = section;
                         if (String.IsNullOrWhiteSpace(scheduledRow.Adviser)) scheduledRow.Adviser = adviser;
-                        continue;
                     }
 
-                    string group = FirstText(AnyStr(manager, "groupName"), AnyStr(manager, "group"), AnyStr(manager, "groupNo"), AnyStr(manager, "groupNumber"));
-
-                    int revision = manuscript == null ? 0 : RevisionNumber(manuscript);
-                    data.Schedules.Add(new SchedRow
+                    // a submitted manuscript that has no schedule row yet
+                    foreach (BsonDocument manuscript in managerManuscripts)
                     {
-                        Id = "roster-" + FirstText(manuscript == null ? "" : Str(manuscript, "subsystem2Id"), managerId),
-                        ProjectManagerId = managerId,
-                        ManuscriptRecordId = manuscript == null ? "" : DocId(manuscript),
-                        Title = manuscript == null ? "" : Str(manuscript, "title"),
-                        Author = managerName + (group == "" ? "" : " (" + group + ")"),
-                        Adviser = adviser,
-                        Program = program,
-                        Section = section,
-                        Type = revision == 2 ? "Re-defense" : manuscript == null ? "" : "1st Defense",
-                        SubmittedAt = manuscript == null ? (DateTime?)null : Stamp(manuscript, "submittedAt"),
-                        SchoolYear = manuscript == null || !Stamp(manuscript, "submittedAt").HasValue
-                            ? ""
-                            : Stamp(manuscript, "submittedAt").Value.Year.ToString(CultureInfo.InvariantCulture),
-                        Status = manuscript == null ? "" : "to-submit",
-                        HasSchedule = false,
-                        HasManuscript = manuscript != null,
-                        Schedulable = manuscript != null && subsystem2ById.ContainsKey(DocId(manuscript))
-                    });
+                        string manuscriptId = DocId(manuscript);
+                        int revision = RevisionNumber(manuscript);
+                        string manuscriptType = revision == 2 ? "Re-defense" : "1st Defense";
+                        bool alreadyListed = scheduledRows.Any(row =>
+                            String.Equals(row.ManuscriptRecordId, manuscriptId, StringComparison.OrdinalIgnoreCase) ||
+                            (managerManuscripts.Count == 1 && row.Type == manuscriptType));
+                        if (alreadyListed) continue;
+
+                        data.Schedules.Add(new SchedRow
+                        {
+                            Id = "roster-" + FirstText(Str(manuscript, "subsystem2Id"), managerId),
+                            ProjectManagerId = managerId,
+                            ManuscriptRecordId = manuscriptId,
+                            Title = Str(manuscript, "title"),
+                            Author = managerName + (group == "" ? "" : " (" + group + ")"),
+                            Adviser = adviser,
+                            Program = program,
+                            Section = section,
+                            Type = manuscriptType,
+                            SubmittedAt = Stamp(manuscript, "submittedAt"),
+                            SchoolYear = Stamp(manuscript, "submittedAt").HasValue
+                                ? Subsystem1.Data.SchoolYear.Of(Stamp(manuscript, "submittedAt").Value)
+                                : "",
+                            Status = "to-submit",
+                            HasSchedule = false,
+                            HasManuscript = true,
+                            Schedulable = subsystem2ById.ContainsKey(manuscriptId)
+                        });
+                    }
+
+                    // a project manager who has not submitted anything yet: one "No manuscript" row
+                    if (managerManuscripts.Count == 0 && scheduledRows.Count == 0)
+                    {
+                        data.Schedules.Add(new SchedRow
+                        {
+                            Id = "roster-" + managerId,
+                            ProjectManagerId = managerId,
+                            ManuscriptRecordId = "",
+                            Title = "",
+                            Author = managerName + (group == "" ? "" : " (" + group + ")"),
+                            Adviser = adviser,
+                            Program = program,
+                            Section = section,
+                            Type = "",
+                            SubmittedAt = null,
+                            SchoolYear = "",
+                            Status = "",
+                            HasSchedule = false,
+                            HasManuscript = false,
+                            Schedulable = false
+                        });
+                    }
                 }
 
+                // "To be submitted" first, then "Submitted", then project managers with no manuscript;
+                // the most recently submitted manuscript comes first inside each group.
                 data.Schedules = data.Schedules
-                    .OrderByDescending(row => row.SubmittedAt.HasValue)
+                    .OrderBy(row => row.StatusLabel == "To be submitted" ? 0 : row.StatusLabel == "Submitted" ? 1 : 2)
+                    .ThenByDescending(row => row.SubmittedAt.HasValue)
                     .ThenByDescending(row => row.SubmittedAt)
                     .ThenBy(row => row.Author, StringComparer.OrdinalIgnoreCase)
                     .ToList();
@@ -670,6 +722,16 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
             return int.TryParse(AnyStr(manuscript, "versionNumber"), NumberStyles.Integer, CultureInfo.InvariantCulture, out revision) && revision > 0
                 ? revision
                 : 1;
+        }
+
+        // "2026" -> "2026-2027"; "2026-2027" stays as it is
+        private static string NormalizeSchoolYear(string value)
+        {
+            value = (value ?? "").Trim();
+            int start;
+            if (value.Length == 4 && int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out start))
+                return start + "-" + (start + 1);
+            return value.Replace(" ", "").Replace("/", "-");
         }
 
         private static string FirstText(params string[] values)

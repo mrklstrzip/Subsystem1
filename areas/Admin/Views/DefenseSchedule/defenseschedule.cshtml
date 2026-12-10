@@ -76,6 +76,12 @@
             </tr>
         </thead>
         <tbody>
+            @if (Model.DefenseTotalCount == 0)
+            {
+                <tr class="static-empty no-results-row">
+                    <td colspan="7">No defense schedule records yet.</td>
+                </tr>
+            }
             @foreach (var d in Model.Defenses)
             {
                 <tr class="clickable-row" tabindex="0" data-id="@d.Id" data-status="@d.Status">
@@ -236,7 +242,7 @@
     </div>
 </div>
 
-<script src="@Url.Content("~/Scripts/capstonecoordinator-app.js")?v=9.1"></script>
+<script src="@Url.Content("~/Scripts/capstonecoordinator-app.js")?v=9.5"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
     (function () {
