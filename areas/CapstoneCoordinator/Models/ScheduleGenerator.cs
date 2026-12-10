@@ -49,17 +49,7 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                 foreach (string v in FacultyNames.Variants(u)) if (!c.NameIndex.ContainsKey(v)) c.NameIndex[v] = id;
             }
 
-            var buildings = new Dictionary<string, BsonDocument>();
-            foreach (BsonDocument b in Db.Database.GetCollection<BsonDocument>("buildings").Find(new BsonDocument()).ToList()) buildings[DocId(b)] = b;
-            foreach (BsonDocument r in Rooms_().Find(new BsonDocument()).ToList())
-            {
-                if (!CoDb.IsFree(r)) continue;
-                BsonDocument b = null;
-                string bid = AnyStr(r, "buildingId");
-                if (bid != "" && buildings.TryGetValue(bid, out b) && !CoDb.IsFree(b)) continue;
-                if (IsExcludedRoom(r, b)) continue;     // IE (Korphil) is never used for defenses
-                c.Rooms.Add(new EngRoom { Id = DocId(r), Name = Str(r, "name"), Building = b == null ? "" : Str(b, "name") });
-            }
+            BuildingNamesByRoom(out c.Rooms);
 
             c.Classes = Db.Database.GetCollection<BsonDocument>("class_schedules").Find(new BsonDocument()).ToList();
 
@@ -123,13 +113,32 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
         /// <summary>roomId -> building name, for every room (including rooms that are not used for generation).</summary>
         public static Dictionary<string, string> BuildingNamesByRoom()
         {
+            List<EngRoom> availableRooms;
+            return BuildingNamesByRoom(out availableRooms);
+        }
+
+        public static Dictionary<string, string> BuildingNamesByRoom(out List<EngRoom> availableRooms)
+        {
             var names = new Dictionary<string, string>();
-            var buildings = new Dictionary<string, string>();
-            foreach (BsonDocument b in Db.Database.GetCollection<BsonDocument>("buildings").Find(new BsonDocument()).ToList()) buildings[DocId(b)] = Str(b, "name");
+            availableRooms = new List<EngRoom>();
+            var buildings = new Dictionary<string, BsonDocument>();
+            foreach (BsonDocument b in Db.Database.GetCollection<BsonDocument>("buildings").Find(new BsonDocument()).ToList()) buildings[DocId(b)] = b;
             foreach (BsonDocument r in Rooms_().Find(new BsonDocument()).ToList())
             {
-                string name;
-                if (buildings.TryGetValue(AnyStr(r, "buildingId"), out name)) names[DocId(r)] = name;
+                BsonDocument building = null;
+                string buildingId = AnyStr(r, "buildingId");
+                if (buildingId != "" && buildings.TryGetValue(buildingId, out building))
+                    names[DocId(r)] = Str(building, "name");
+
+                if (!CoDb.IsFree(r) || (building != null && !CoDb.IsFree(building)) || IsExcludedRoom(r, building))
+                    continue;
+
+                availableRooms.Add(new EngRoom
+                {
+                    Id = DocId(r),
+                    Name = Str(r, "name"),
+                    Building = building == null ? "" : Str(building, "name")
+                });
             }
             return names;
         }

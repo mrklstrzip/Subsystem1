@@ -17,7 +17,7 @@
             emptyText: 'No schedules found',
             pageSize: 8,
             noun: 'titles',
-            filters: { section: true, status: ['Submitted', 'To be submitted', 'No manuscript'], adviser: true }
+            filters: { program: true, section: true, status: ['Submitted', 'To be submitted', 'No manuscript'], adviser: true }
         },
         {
             tableId: 'assessmentCasesTable',
@@ -284,8 +284,11 @@
                 } else {
                     var rows = dataRows().map(rowInfo);
                     if (key === 'program') {
-                        options = unique(rows.map(function (r) { return r.program; })).sort()
-                            .map(function (c) { return { value: c, label: c.toUpperCase() }; });
+                        options = [
+                            { value: 'bsit', label: 'SBIT' },
+                            { value: 'bsis', label: 'SBIS' },
+                            { value: 'bscs', label: 'SBCS' }
+                        ];
                     } else if (key === 'action') {
                         var seenAction = {};
                         options = [];
@@ -295,8 +298,13 @@
                         });
                         options.sort(function (a, b) { return a.label.localeCompare(b.label); });
                     } else if (key === 'section') {
-                        options = unique(rows.map(function (r) { return r.section; })).sort()
-                            .map(function (section) { return { value: section, label: section.toUpperCase() }; });
+                        options = unique(rows.map(function (r) { return r.section; }))
+                            .filter(function (section) { return /^(SBIT|SBIS|SBCS)-4[A-Z0-9]*$/i.test(section); })
+                            .sort()
+                            .map(function (section) {
+                                var fourthYear = section.replace(/^(SBIT|SBIS|SBCS)-/i, '').toUpperCase();
+                                return { value: section, label: fourthYear };
+                            });
                     } else {   // adviser: keep the original capitalisation for the label
                         var seen = {};
                         options = [];

@@ -291,16 +291,15 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
 
             var data = new CoordinatorData();
             DateTime now = NowManila();
-            var buildingOfRoom = PlanContext.BuildingNamesByRoom();
+            List<EngRoom> availableRooms;
+            var buildingOfRoom = PlanContext.BuildingNamesByRoom(out availableRooms);
 
             List<BsonDocument> docs = Schedules().Find(new BsonDocument()).ToList();
 
-            List<BsonDocument> subsystem2Manuscripts = onlySubsystem2
-                ? Subsystem2Manuscripts.SchedulingTitles()
-                : new List<BsonDocument>();
-            List<BsonDocument> rosterManuscripts = onlySubsystem2
-                ? Subsystem2Manuscripts.RosterTitles()
-                : new List<BsonDocument>();
+            List<BsonDocument> subsystem2Manuscripts = new List<BsonDocument>();
+            List<BsonDocument> rosterManuscripts = new List<BsonDocument>();
+            if (onlySubsystem2)
+                Subsystem2Manuscripts.CoordinatorTitleLists(out subsystem2Manuscripts, out rosterManuscripts);
             var subsystem2ById = subsystem2Manuscripts
                 .Where(manuscript => DocId(manuscript) != "")
                 .GroupBy(DocId, StringComparer.OrdinalIgnoreCase)
@@ -314,6 +313,7 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                 string rosterId = DocId(rosterItem);
                 if (rosterId != "" && !knownManuscripts.ContainsKey(rosterId)) knownManuscripts[rosterId] = rosterItem;
             }
+            List<BsonDocument> users = onlySubsystem2 ? Users().Find(new BsonDocument()).ToList() : null;
             if (onlySubsystem2)
             {
                 docs = docs.Where(d => knownManuscripts.ContainsKey(Str(d, "titleId")))
@@ -476,11 +476,9 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
 
             if (onlySubsystem2)
             {
-                List<BsonDocument> users = Users().Find(new BsonDocument()).ToList();
                 var usersById = users.ToDictionary(DocId, StringComparer.OrdinalIgnoreCase);
 
-                foreach (BsonDocument manager in users.Where(user => IsActive(user) &&
-                    Subsystem1.Areas.Admin.Controllers.AdminApiController.RoleKey(Str(user, "role")) == "project-manager"))
+                foreach (BsonDocument manager in users.Where(user => IsActive(user) && IsProjectManagerRosterAccount(user)))
                 {
                     string managerId = DocId(manager);
                     string studentNumber = FirstText(
@@ -555,11 +553,10 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                 .ThenBy(d => d.Start)
                 .ToList();
 
-            var ctx = PlanContext.Load();
-            data.RoomBuildings = ctx.Rooms
+            data.RoomBuildings = availableRooms
                 .GroupBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(g => g.Key, g => g.First().Building ?? "", StringComparer.OrdinalIgnoreCase);
-            data.RoomNames = ctx.Rooms
+            data.RoomNames = availableRooms
                 .Select(r => r.Name)
                 .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
                 .ToList();
@@ -634,7 +631,7 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                 .ToList();
 
             // Names for the edit boxes.
-            foreach (BsonDocument u in Users().Find(new BsonDocument()).ToList())
+            foreach (BsonDocument u in users ?? Users().Find(new BsonDocument()).ToList())
             {
                 if (!IsActive(u) ||
                     Subsystem1.Areas.Admin.Controllers.AdminApiController.RoleKey(Str(u, "role")) != "panelist")
@@ -689,6 +686,29 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
             string recordStudentNumber = Str(manuscript, "sourceStudentNumber");
             return studentNumber != "" && recordStudentNumber != "" &&
                 String.Equals(recordStudentNumber.Trim(), studentNumber.Trim(), StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsProjectManagerRosterAccount(BsonDocument user)
+        {
+            string role = Subsystem1.Areas.Admin.Controllers.AdminApiController.RoleKey(Str(user, "role"));
+            if (role == "project-manager") return true;
+
+            // Treat student enrollment details as authoritative too. Older and
+            // manually created accounts may have a nonstandard/missing role or
+            // signupSource even though they are valid students in a section.
+            bool hasStudentNumber = FirstText(
+                Str(user, "studentId"), Str(user, "studentID"), Str(user, "idNumber")).Length > 0;
+            bool hasEnrollment = FirstText(
+                Str(user, "program"), Str(user, "section"), Str(user, "classSection")).Length > 0;
+            bool explicitlyStaff = role == "panelist" || role == "adviser" || role == "dean" ||
+                                   role == "admin" || role == "capstone-coordinator" || role == "campus-director";
+            if (explicitlyStaff) return false;
+
+            string rawRole = Str(user, "role").Trim();
+            bool studentRole = role.StartsWith("student", StringComparison.OrdinalIgnoreCase) ||
+                               role.StartsWith("project-manager", StringComparison.OrdinalIgnoreCase);
+            bool invitedSignup = String.Equals(Str(user, "signupSource"), "coordinator-invite", StringComparison.OrdinalIgnoreCase);
+            return studentRole || invitedSignup || (hasStudentNumber && hasEnrollment);
         }
 
         // ------------------------------------------------------------------
