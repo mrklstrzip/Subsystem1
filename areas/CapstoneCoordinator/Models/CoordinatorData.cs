@@ -315,6 +315,7 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                 if (rosterId != "" && !knownManuscripts.ContainsKey(rosterId)) knownManuscripts[rosterId] = rosterItem;
             }
             List<BsonDocument> users = onlySubsystem2 ? Users().Find(new BsonDocument()).ToList() : null;
+            List<BsonDocument> accountRequests = onlySubsystem2 ? Requests().Find(new BsonDocument()).ToList() : null;
             if (onlySubsystem2)
             {
                 docs = docs.Where(d => knownManuscripts.ContainsKey(Str(d, "titleId")))
@@ -507,10 +508,7 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                         String.Equals(row.ProjectManagerId, managerId, StringComparison.OrdinalIgnoreCase) ||
                         (!String.IsNullOrEmpty(row.ManuscriptRecordId) && manuscriptIds.Contains(row.ManuscriptRecordId))).ToList();
 
-                    string adviser = "";
-                    BsonDocument adviserAccount;
-                    if (usersById.TryGetValue(Str(manager, "adviserId"), out adviserAccount))
-                        adviser = PlainName(adviserAccount);
+                    string adviser = ResolveRosterAdviser(manager, usersById, accountRequests, managerId, studentNumber);
 
                     string program = CoDb.ProgramCode(Str(manager, "program"));
                     string section = Str(manager, "section");
@@ -773,6 +771,64 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
             return studentRole || invitedSignup || (hasStudentNumber && hasEnrollment);
         }
 
+        private static string ResolveRosterAdviser(
+            BsonDocument manager,
+            IDictionary<string, BsonDocument> usersById,
+            IEnumerable<BsonDocument> accountRequests,
+            string managerId,
+            string studentNumber)
+        {
+            string adviserReference = FirstText(
+                AnyStr(manager, "adviserId"), AnyStr(manager, "advisorId"),
+                AnyStr(manager, "adviser"), AnyStr(manager, "advisor"));
+
+            BsonDocument adviserAccount;
+            if (adviserReference != "")
+            {
+                adviserAccount = FindRosterUserByReference(adviserReference, usersById);
+                if (adviserAccount != null) return PlainName(adviserAccount);
+            }
+
+            string email = Str(manager, "email");
+
+            BsonDocument request = (accountRequests ?? Enumerable.Empty<BsonDocument>())
+                .Where(item =>
+                    String.Equals(AnyStr(item, "createdUserId"), managerId, StringComparison.OrdinalIgnoreCase) ||
+                    (studentNumber != "" && String.Equals(FirstText(Str(item, "idNumber"), Str(item, "studentId")), studentNumber, StringComparison.OrdinalIgnoreCase)) ||
+                    (email != "" && String.Equals(Str(item, "email"), email, StringComparison.OrdinalIgnoreCase)))
+                .OrderByDescending(item => Stamp(item, "createdAt") ?? DateTime.MinValue)
+                .FirstOrDefault();
+            if (request != null)
+            {
+                string requestedAdviserId = FirstText(AnyStr(request, "adviserId"), AnyStr(request, "advisorId"));
+                if (requestedAdviserId != "")
+                {
+                    adviserAccount = FindRosterUserByReference(requestedAdviserId, usersById);
+                    if (adviserAccount != null) return PlainName(adviserAccount);
+                }
+
+                string requestedAdviserName = FirstText(Str(request, "adviserName"), Str(request, "advisorName"));
+                if (requestedAdviserName != "") return requestedAdviserName;
+            }
+
+            // Older/imported student accounts sometimes store the adviser label
+            // directly rather than a users._id reference.
+            return FirstText(
+                AnyStr(manager, "adviserName"), AnyStr(manager, "advisorName"),
+                AnyStr(manager, "adviser"), AnyStr(manager, "advisor"));
+        }
+
+        private static BsonDocument FindRosterUserByReference(string reference, IDictionary<string, BsonDocument> usersById)
+        {
+            BsonDocument match;
+            if (usersById.TryGetValue(reference, out match)) return match;
+
+            return usersById.Values.FirstOrDefault(user =>
+                new[] { "employeeId", "staffId", "facultyId", "idNumber", "studentId", "studentID", "username", "email" }
+                    .Any(field => String.Equals(AnyStr(user, field), reference, StringComparison.OrdinalIgnoreCase)) ||
+                String.Equals(PlainName(user), reference, StringComparison.OrdinalIgnoreCase));
+        }
+
         // ------------------------------------------------------------------
         // One schedule, for the pop-ups
         // ------------------------------------------------------------------
@@ -813,6 +869,11 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
 
             string raw = CoDb.StatusOf(d);
 
+            // Subsystem 2 persists panelist decisions separately from the shared
+            // defense_schedules document. Load the responses once for this schedule
+            // and match them to the assigned roster below.
+            List<BsonDocument> subsystem2Responses = PanelistResponsesForSchedule(d);
+
             string problem = Str(d, "problem");
             if (raw == "declined" || raw == "rejected")
                 problem = "Declined by the Dean";
@@ -851,7 +912,9 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                         name = Str(panelist, "name"),
                         match = (match == "high" || match == "medium") ? match : "low",
                         percent = percent,
-                        role = role
+                        role = role,
+                        status = PanelistDecision(d, panelist, subsystem2Responses),
+                        responseReason = PanelistRejectionReason(d, panelist, subsystem2Responses)
                     });
 
                     idx++;
@@ -888,6 +951,121 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                 end = en.HasValue ? CoDb.Hhmm(en.Value) : "",
                 room = Str(d, "roomName")
             };
+        }
+
+        internal static string PanelistDecision(BsonDocument schedule, BsonDocument panelist)
+        {
+            return PanelistDecision(schedule, panelist, PanelistResponsesForSchedule(schedule));
+        }
+
+        internal static List<BsonDocument> PanelistResponsesForSchedule(BsonDocument schedule)
+        {
+            string scheduleId = DocId(schedule);
+            if (String.IsNullOrWhiteSpace(scheduleId)) return new List<BsonDocument>();
+            return CoDb.PanelistResponses()
+                .Find(Builders<BsonDocument>.Filter.Eq("scheduleId", scheduleId))
+                .ToList();
+        }
+
+        internal static string PanelistDecision(BsonDocument schedule, BsonDocument panelist, List<BsonDocument> subsystem2Responses)
+        {
+            BsonDocument external = FindSubsystem2Response(schedule, panelist, subsystem2Responses);
+            if (external != null)
+            {
+                // A response only applies to the exact date, time, duration and room
+                // the panelist reviewed. An edited schedule requires a fresh response.
+                return ResponseMatchesSchedule(schedule, external) ? ReadPanelDecision(external) : "Pending";
+            }
+
+            string decision = ReadPanelDecision(panelist);
+            if (decision != "Pending") return decision;
+
+            string panelistId = FirstText(
+                AnyStr(panelist, "userId"), AnyStr(panelist, "panelistId"), AnyStr(panelist, "id"));
+            string panelistName = Str(panelist, "name");
+            string[] responseArrays = { "panelistResponses", "panelistApprovals", "panelistDecisions", "responses" };
+
+            foreach (string field in responseArrays)
+            {
+                BsonValue value;
+                if (!schedule.TryGetValue(field, out value) || value == null || !value.IsBsonArray) continue;
+                foreach (BsonValue item in value.AsBsonArray)
+                {
+                    if (!item.IsBsonDocument) continue;
+                    BsonDocument response = item.AsBsonDocument;
+                    string responseId = FirstText(
+                        AnyStr(response, "userId"), AnyStr(response, "panelistId"), AnyStr(response, "id"));
+                    string responseName = FirstText(Str(response, "name"), Str(response, "panelistName"));
+                    bool samePanelist = panelistId != "" && String.Equals(panelistId, responseId, StringComparison.OrdinalIgnoreCase) ||
+                                        panelistName != "" && String.Equals(panelistName, responseName, StringComparison.OrdinalIgnoreCase);
+                    if (!samePanelist) continue;
+
+                    decision = ReadPanelDecision(response);
+                    if (decision != "Pending") return decision;
+                }
+            }
+
+            return "Pending";
+        }
+
+        private static string PanelistRejectionReason(BsonDocument schedule, BsonDocument panelist, List<BsonDocument> subsystem2Responses)
+        {
+            BsonDocument response = FindSubsystem2Response(schedule, panelist, subsystem2Responses);
+            return response != null && ResponseMatchesSchedule(schedule, response) && ReadPanelDecision(response) == "Rejected"
+                ? FirstText(Str(response, "reason"), Str(response, "rejectionReason"))
+                : "";
+        }
+
+        private static BsonDocument FindSubsystem2Response(BsonDocument schedule, BsonDocument panelist, List<BsonDocument> responses)
+        {
+            string panelistId = FirstText(AnyStr(panelist, "userId"), AnyStr(panelist, "userID"), AnyStr(panelist, "panelistId"), AnyStr(panelist, "id"));
+            string panelistName = Str(panelist, "name");
+            return responses
+                .Where(response =>
+                {
+                    string responseId = AnyStr(response, "panelistId");
+                    string responseName = FirstText(Str(response, "panelistName"), Str(response, "name"));
+                    return (panelistId.Length > 0 && String.Equals(panelistId, responseId, StringComparison.OrdinalIgnoreCase)) ||
+                           (panelistId.Length == 0 && panelistName.Length > 0 && String.Equals(panelistName, responseName, StringComparison.OrdinalIgnoreCase));
+                })
+                .OrderByDescending(response => Stamp(response, "respondedAt") ?? DateTime.MinValue)
+                .FirstOrDefault();
+        }
+
+        private static bool ResponseMatchesSchedule(BsonDocument schedule, BsonDocument response)
+        {
+            DateTime? day = CoDb.ParseDay(Str(schedule, "date"));
+            int? start = Minutes(schedule, "start");
+            int? end = Minutes(schedule, "end");
+            DateTime? respondedScheduleAt = Stamp(response, "scheduledAt");
+            int? responseDuration = Minutes(response, "durationMinutes");
+            string room = Str(schedule, "roomName");
+            string responseRoom = Str(response, "location");
+            if (!day.HasValue || !start.HasValue || !end.HasValue || !respondedScheduleAt.HasValue || end.Value <= start.Value || !responseDuration.HasValue)
+                return false;
+
+            // Stamp() normalizes BSON timestamps to Philippine local clock time,
+            // matching the date/minute values stored by the coordinator.
+            DateTime expectedLocal = day.Value.Date.AddMinutes(start.Value);
+            return expectedLocal == respondedScheduleAt.Value &&
+                   responseDuration.Value == end.Value - start.Value &&
+                   String.Equals(room, responseRoom, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string ReadPanelDecision(BsonDocument response)
+        {
+            string[] fields = { "decision", "response", "approvalStatus", "scheduleStatus", "status" };
+            foreach (string field in fields)
+            {
+                string value = AnyStr(response, field).Trim().ToLowerInvariant();
+                if (value == "accepted" || value == "approved" || value == "yes") return "Accepted";
+                if (value == "rejected" || value == "declined" || value == "no") return "Rejected";
+            }
+
+            BsonValue accepted;
+            if (response.TryGetValue("accepted", out accepted) && accepted != null && accepted.IsBoolean)
+                return accepted.AsBoolean ? "Accepted" : "Rejected";
+            return "Pending";
         }
     }
 

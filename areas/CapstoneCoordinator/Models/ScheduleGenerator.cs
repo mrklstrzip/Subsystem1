@@ -444,7 +444,10 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                 if ((savedKeywordSource == "pdf" || savedKeywordSource == "gemini-pdf" || savedKeywordSource == "gemini-generated") && KeywordParserVersion(sched) >= PdfKeywordParserVersion) return;
                 DateTime? lastAttempt = Stamp(sched, "keywordExtractionAttemptedAt");
                 bool parserNeedsUpgrade = (savedKeywordSource == "pdf" || savedKeywordSource == "gemini-pdf" || savedKeywordSource == "gemini-generated") && KeywordParserVersion(sched) < PdfKeywordParserVersion;
-                if (!parserNeedsUpgrade && lastAttempt.HasValue && DateTime.UtcNow - lastAttempt.Value < TimeSpan.FromHours(1)) return;
+                TimeSpan retryDelay = savedKeywordSource == "pdf-unavailable" || savedKeywordSource == "submission-metadata"
+                    ? TimeSpan.FromMinutes(1)
+                    : TimeSpan.FromHours(1);
+                if (!parserNeedsUpgrade && lastAttempt.HasValue && DateTime.UtcNow - lastAttempt.Value < retryDelay) return;
 
                 string extractedSource;
                 List<string> pdfKeywords = Subsystem2Manuscripts.ExtractPdfKeywords(title, out extractedSource);
@@ -877,6 +880,10 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                         u.Set("keywordSource", keywordSource != "" ? keywordSource : matchingKeywords.Count > 0 ? "submission-metadata" : "none"),
                         u.Set("keywordParserVersion", (keywordSource == "pdf" || keywordSource == "gemini-pdf" || keywordSource == "gemini-generated") ? PdfKeywordParserVersion : 0),
                         u.Set("keywordExtractionAttemptedAt", DateTime.UtcNow),
+                        u.Unset("panelistResponses"),
+                        u.Unset("panelistApprovals"),
+                        u.Unset("panelistDecisions"),
+                        u.Unset("responses"),
                         u.Set("updatedAt", DateTime.UtcNow)));
 
                 CoDb.Log("Schedule edited for \"" + Str(sched, "title") + "\"");
@@ -904,6 +911,17 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                 {
                     return "Choose the panelists, date, time and room first (use the pencil), then submit.";
                 }
+
+                var assignedPanelists = sched["panelists"].AsBsonArray
+                    .Where(value => value != null && value.IsBsonDocument)
+                    .Select(value => value.AsBsonDocument)
+                    .ToList();
+                var subsystem2Responses = CoordinatorData.PanelistResponsesForSchedule(sched);
+                if (assignedPanelists.Any(panelist => CoordinatorData.PanelistDecision(sched, panelist, subsystem2Responses) == "Rejected"))
+                    return "A panelist rejected this schedule. Edit the schedule and get approval from all assigned panelists before submitting it to the Dean.";
+                if (assignedPanelists.Count != CoDb.PanelSize ||
+                    assignedPanelists.Any(panelist => CoordinatorData.PanelistDecision(sched, panelist, subsystem2Responses) != "Accepted"))
+                    return "All assigned panelists must accept this schedule before you can submit it to the Dean.";
 
                 var input = new PlanInput
                 {

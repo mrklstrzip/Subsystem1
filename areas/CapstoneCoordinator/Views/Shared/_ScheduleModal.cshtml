@@ -4,6 +4,12 @@
     .manuscript-keywords[hidden] { display: none; }
     .manuscript-keywords .kw-label { font-size: 11px; font-weight: 700; color: #596b84; letter-spacing: .4px; text-transform: uppercase; margin-right: 2px; }
     .manuscript-keywords .kw-chip { display: inline-block; padding: 3px 10px; border-radius: 999px; border: 1px solid #d5dceb; background: #f1f5f9; color: #334155; font-size: 11px; font-weight: 600; }
+    .panelist-head, .panelist-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(98px, auto) 72px; align-items: center; column-gap: 8px; }
+    .panelist-head { justify-content: initial; }
+    .panelist-decision { justify-self: end; padding: 3px 7px; border-radius: 999px; font-size: 9px; font-weight: 700; white-space: nowrap; }
+    .panelist-decision.accepted { color: #087443; background: #e7f6ee; }
+    .panelist-decision.rejected { color: #b42318; background: #fdecec; }
+    .panelist-decision.pending { color: #64748b; background: #eef2f7; }
 </style>
 @* Schedule pop-up (view / edit panelists, date, time and room). Used by Manuscript Management and the Dashboard.
    The Admin uses the same pop-up view only: ViewData["ScheduleApiBase"] points it to the Admin API and ViewData["ScheduleViewOnly"] = true hides Edit and Submit. *@
@@ -100,6 +106,7 @@
                 <div class="panelist-head">
                     <span>Panelists</span>
                     <span>Expertise Match</span>
+                    <span>Status</span>
                 </div>
                 <div id="mPanelists"></div>
 

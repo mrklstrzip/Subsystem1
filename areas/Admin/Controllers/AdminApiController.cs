@@ -1078,6 +1078,7 @@ namespace Subsystem1.Areas.Admin.Controllers
                 string program = Clean(dto.Program).ToUpperInvariant();
                 string section = Clean(dto.Section);
                 string adviserId = Clean(dto.AdviserId);
+                string adviserName = "";
                 string password = dto.Password ?? "";
 
                 if (lastName == "" || firstName == "" || email == "")
@@ -1170,6 +1171,7 @@ namespace Subsystem1.Areas.Admin.Controllers
                         {
                             return Fail("The selected adviser does not exist.");
                         }
+                        adviserName = PlainName(adviser);
                     }
                 }
 
@@ -1203,6 +1205,7 @@ namespace Subsystem1.Areas.Admin.Controllers
                         doc["program"] = program;
                         doc["section"] = section;
                         doc["adviserId"] = adviserId;
+                        doc["adviserName"] = adviserName;
                     }
 
                     if (isCoordinator) doc["program"] = program;
@@ -1272,6 +1275,7 @@ namespace Subsystem1.Areas.Admin.Controllers
                     changes.Add(b.Set("program", program));
                     changes.Add(b.Set("section", section));
                     changes.Add(b.Set("adviserId", adviserId));
+                    changes.Add(b.Set("adviserName", adviserName));
                 }
                 else
                 {
@@ -1280,6 +1284,7 @@ namespace Subsystem1.Areas.Admin.Controllers
                     else changes.Add(b.Unset("program"));
                     changes.Add(b.Unset("section"));
                     changes.Add(b.Unset("adviserId"));
+                    changes.Add(b.Unset("adviserName"));
                 }
 
                 if (!isFaculty)

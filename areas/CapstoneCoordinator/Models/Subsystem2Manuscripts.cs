@@ -370,24 +370,48 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                 ["generationConfig"] = new JObject { ["responseMimeType"] = "application/json", ["temperature"] = 0.1 }
             }.ToString(Newtonsoft.Json.Formatting.None);
 
+            JObject responseJson = null;
+            string[] models = String.Equals(model, "gemini-3.5-flash-lite", StringComparison.OrdinalIgnoreCase)
+                ? new[] { model }
+                : new[] { model, "gemini-3.5-flash-lite" };
+
+            foreach (string candidateModel in models)
+            {
+                try
+                {
+                    responseJson = GenerateGeminiResponse(candidateModel, apiKey, payload);
+                    break;
+                }
+                catch (WebException ex)
+                {
+                    var http = ex.Response as HttpWebResponse;
+                    int statusCode = http == null ? 0 : (int)http.StatusCode;
+                    if (http != null) http.Dispose();
+
+                    // Gemini can temporarily overload a model (503) or reject a
+                    // model-specific request. Try the lightweight fallback for
+                    // service, rate-limit, and model-availability errors.
+                    bool canFallback = statusCode == 404 || statusCode == 429 ||
+                        statusCode == 500 || statusCode == 502 || statusCode == 503 || statusCode == 504;
+                    if (!canFallback || candidateModel == models[models.Length - 1])
+                    {
+                        System.Diagnostics.Trace.TraceWarning(
+                            "Gemini manuscript keyword request failed with HTTP status {0}.", statusCode);
+                        return new List<string>();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Trace.TraceWarning(
+                        "Gemini manuscript keyword request failed ({0}).", ex.GetType().Name);
+                    return new List<string>();
+                }
+            }
+
+            string modelText = (string)responseJson?["candidates"]?[0]?["content"]?["parts"]?[0]?["text"];
+            if (String.IsNullOrWhiteSpace(modelText)) return new List<string>();
             try
             {
-                var request = (HttpWebRequest)WebRequest.Create("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + Uri.EscapeDataString(apiKey));
-                request.Method = "POST";
-                request.ContentType = "application/json";
-                request.Timeout = 60000;
-                request.ReadWriteTimeout = 60000;
-                request.UserAgent = "Subsystem1-ManuscriptKeywordExtractor";
-                byte[] body = Encoding.UTF8.GetBytes(payload);
-                request.ContentLength = body.Length;
-                using (Stream stream = request.GetRequestStream()) stream.Write(body, 0, body.Length);
-
-                string responseText;
-                using (var response = (HttpWebResponse)request.GetResponse())
-                using (var reader = new StreamReader(response.GetResponseStream())) responseText = reader.ReadToEnd();
-                JObject responseJson = JObject.Parse(responseText);
-                string modelText = (string)responseJson["candidates"]?[0]?["content"]?["parts"]?[0]?["text"];
-                if (String.IsNullOrWhiteSpace(modelText)) return new List<string>();
                 JObject result = JObject.Parse(modelText.Trim());
                 List<string> explicitTerms = CleanTerms(result["explicitKeywords"]);
                 if (explicitTerms.Count > 0) { source = "gemini-pdf"; return explicitTerms; }
@@ -395,11 +419,31 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                 if (suggestions.Count > 0) source = "gemini-generated";
                 return suggestions;
             }
-            catch
+            catch (Newtonsoft.Json.JsonException ex)
             {
-                // AI extraction is optional; keep the existing metadata fallback working.
+                System.Diagnostics.Trace.TraceWarning(
+                    "Gemini manuscript keyword response was not valid JSON ({0}).", ex.GetType().Name);
                 return new List<string>();
             }
+        }
+
+        private static JObject GenerateGeminiResponse(string model, string apiKey, string payload)
+        {
+            var request = (HttpWebRequest)WebRequest.Create(
+                "https://generativelanguage.googleapis.com/v1beta/models/" + model +
+                ":generateContent?key=" + Uri.EscapeDataString(apiKey));
+            request.Method = "POST";
+            request.ContentType = "application/json";
+            request.Timeout = 60000;
+            request.ReadWriteTimeout = 60000;
+            request.UserAgent = "Subsystem1-ManuscriptKeywordExtractor";
+            byte[] body = Encoding.UTF8.GetBytes(payload);
+            request.ContentLength = body.Length;
+            using (Stream stream = request.GetRequestStream()) stream.Write(body, 0, body.Length);
+
+            using (var response = (HttpWebResponse)request.GetResponse())
+            using (var reader = new StreamReader(response.GetResponseStream()))
+                return JObject.Parse(reader.ReadToEnd());
         }
 
         private static List<string> CleanTerms(JToken token)
@@ -726,9 +770,10 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                 return "";
 
             string lower = publicId.ToLowerInvariant();
-            if (!(lower.EndsWith(".pdf") ||
-                  lower.EndsWith(".doc") ||
-                  lower.EndsWith(".docx")))
+            string format = lower.EndsWith(".pdf") ? "pdf" :
+                lower.EndsWith(".docx") ? "docx" :
+                lower.EndsWith(".doc") ? "doc" : "";
+            if (format == "")
                 return "";
 
             string cloudinaryUrl = Environment.GetEnvironmentVariable("CLOUDINARY_URL");
@@ -754,6 +799,7 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
             string canonical =
                 "attachment=false&expires_at=" +
                 expiresAt.ToString(CultureInfo.InvariantCulture) +
+                "&format=" + format +
                 "&public_id=" + publicId +
                 "&timestamp=" + timestamp.ToString(CultureInfo.InvariantCulture) +
                 "&type=authenticated";
@@ -779,6 +825,7 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                 "&public_id=" + safePublicId +
                 "&type=authenticated&expires_at=" +
                 expiresAt.ToString(CultureInfo.InvariantCulture) +
+                "&format=" + Uri.EscapeDataString(format) +
                 "&attachment=false&api_key=" + apiKey +
                 "&signature=" + signature;
         }

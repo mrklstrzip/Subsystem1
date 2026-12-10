@@ -184,6 +184,7 @@ namespace Subsystem1.Areas.Auth.Controllers
                 { "program", program },
                 { "section", section },
                 { "adviserId", StudentDb.DocId(adviser) },
+                { "adviserName", StudentDb.PlainName(adviser) },
                 { "isActive", true },
                 { "signupSource", "coordinator-invite" },
                 { "invitedById", StudentDb.Str(invite, "invitedById") },

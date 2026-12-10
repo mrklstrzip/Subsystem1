@@ -252,6 +252,12 @@
                 wrap.appendChild(pill);
                 row.appendChild(wrap);
             }
+
+            var decision = document.createElement('span');
+            decision.className = 'panelist-decision ' + String(p && p.status || 'Pending').toLowerCase();
+            decision.textContent = p && p.status ? p.status : 'Pending';
+            if (p && p.responseReason) decision.title = 'Rejection reason: ' + p.responseReason;
+            row.appendChild(decision);
             list.appendChild(row);
         }
     }
