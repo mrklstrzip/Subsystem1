@@ -1,3 +1,4 @@
+﻿@using System.Collections.Generic
 @using System.Linq
 @using Subsystem1.Areas.CapstoneCoordinator.Models
 @model CoordinatorData
@@ -5,8 +6,8 @@
     ViewBag.Title = "Dashboard";
 }
 
-<link href="@Url.Content("~/Content/css/capstonecoordinator/schedulemanagement.css")?v=4.9" rel="stylesheet" type="text/css" />
-<link href="@Url.Content("~/Content/css/capstonecoordinator/dashboard.css")?v=2.4" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/capstonecoordinator/schedulemanagement.css")?v=5.3" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/capstonecoordinator/dashboard.css")?v=2.6" rel="stylesheet" type="text/css" />
 
 <!-- Header Banner -->
 <div class="dashboard-header">
@@ -39,27 +40,26 @@
                         <th>ROOM</th>
                         <th>DATE</th>
                         <th>TIME</th>
-                        <th>ACTION</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @if (!Model.Schedules.Any(s => s.Status == "to-submit"))
+                    @{ var toSubmitRows = (List<SchedRow>)ViewBag.ToSubmit; }
+                    @if (!toSubmitRows.Any())
                     {
-                        <tr class="empty-row"><td colspan="7" class="dashboard-empty">No records to show.</td></tr>
+                        <tr class="empty-row"><td colspan="6" class="dashboard-empty">No records to show.</td></tr>
                     }
-                    @foreach (var s in Model.Schedules.Where(x => x.Status == "to-submit").Take(3))
+                    @foreach (var s in toSubmitRows)
                     {
-                        <tr>
-                            <td>
-                                <div class="manuscript-title-text">@s.Title</div>
-                                <span class="program-badge @s.BadgeClass">@s.Badge</span>
+                        <tr class="dashboard-clickable-row" data-id="@s.Id" tabindex="0" role="button" aria-label="Open schedule for @s.Title">
+                            <td class="dashboard-manuscript">
+                                <strong>@s.Title</strong>
+                                <small>@s.Badge</small>
                             </td>
                             <td>@(String.IsNullOrWhiteSpace(s.Author) ? "-" : s.Author)</td>
                             <td>@(String.IsNullOrWhiteSpace(s.Adviser) ? "-" : s.Adviser)</td>
                             <td>@(String.IsNullOrWhiteSpace(s.Room) ? "-" : s.Room)</td>
-                            <td class="date-cell">@(s.Date.HasValue ? s.Date.Value.ToString("MM-dd-yy", System.Globalization.CultureInfo.InvariantCulture) : "-")</td>
-                            <td class="time-cell">@(String.IsNullOrWhiteSpace(s.Time) ? "-" : s.Time)</td>
-                            <td class="action-cell"><button type="button" class="btn-view" data-id="@s.Id">View</button></td>
+                            <td>@s.SubmittedText</td>
+                            <td>@(String.IsNullOrWhiteSpace(s.Time) ? "-" : s.Time)</td>
                         </tr>
                     }
                 </tbody>
@@ -81,27 +81,25 @@
                         <th>ROOM</th>
                         <th>DATE</th>
                         <th>TIME</th>
-                        <th>ACTION</th>
                     </tr>
                 </thead>
                 <tbody>
                     @if (!Model.Upcoming.Any())
                     {
-                        <tr class="empty-row"><td colspan="7" class="dashboard-empty">No records to show.</td></tr>
+                        <tr class="empty-row"><td colspan="6" class="dashboard-empty">No records to show.</td></tr>
                     }
                     @foreach (var d in Model.Upcoming.Take(3))
                     {
-                        <tr>
-                            <td>
-                                <div class="manuscript-title-text">@d.Title</div>
-                                <span class="program-badge @d.BadgeClass">@d.Badge</span>
+                        <tr class="dashboard-clickable-row" data-id="@d.Id" data-status="@d.Status" tabindex="0" role="button" aria-label="Open defense schedule for @d.Title">
+                            <td class="dashboard-manuscript">
+                                <strong>@d.Title</strong>
+                                <small>@d.Badge</small>
                             </td>
                             <td>@(String.IsNullOrWhiteSpace(d.Author) ? "-" : d.Author)</td>
                             <td>@(String.IsNullOrWhiteSpace(d.Adviser) ? "-" : d.Adviser)</td>
                             <td>@(String.IsNullOrWhiteSpace(d.Room) ? "-" : d.Room)</td>
                             <td>@d.DateText</td>
                             <td>@d.TimeText</td>
-                            <td class="action-cell"><button type="button" class="btn-view" data-id="@d.Id" data-status="@d.Status">View</button></td>
                         </tr>
                     }
                 </tbody>
@@ -146,8 +144,8 @@
                     @foreach (var a in Model.Recent)
                     {
                         <tr>
-                            <td class="time-col">@a.At.ToString("MM-dd-yy | h:mm tt", System.Globalization.CultureInfo.InvariantCulture)</td>
-                            <td class="activity-col">@a.Text</td>
+                            <td class="recent-date-cell"><span class="recent-date-main">@a.At.ToString("MM-dd-yyyy", System.Globalization.CultureInfo.InvariantCulture)</span><span class="recent-date-time">@a.At.ToString("h:mm tt", System.Globalization.CultureInfo.InvariantCulture)</span></td>
+                            <td class="recent-activity-text">@a.Text</td>
                         </tr>
                     }
                     @for (int k = Model.Recent.Count; k < 4; k++)
@@ -165,12 +163,19 @@
 @Html.Partial("_ScheduleModal", Model)
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="@Url.Content("~/Scripts/coordinator-schedule-modal.js")?v=1.12"></script>
+<script src="@Url.Content("~/Scripts/coordinator-schedule-modal.js")?v=2.0"></script>
 <script>
     (function () {
         document.addEventListener("click", function (e) {
-            var btn = e.target.closest ? e.target.closest(".btn-view") : null;
-            if (btn && window.CCSchedule) CCSchedule.open(btn.getAttribute("data-id"), btn.getAttribute("data-status") || "");
+            var row = e.target.closest ? e.target.closest("tr.dashboard-clickable-row[data-id]") : null;
+            if (row && window.CCSchedule) CCSchedule.open(row.getAttribute("data-id"), row.getAttribute("data-status") || "");
         });
-    })();   
+        document.addEventListener("keydown", function (e) {
+            var row = e.target.closest ? e.target.closest("tr.dashboard-clickable-row[data-id]") : null;
+            if (row && (e.key === "Enter" || e.key === " ")) {
+                e.preventDefault();
+                if (window.CCSchedule) CCSchedule.open(row.getAttribute("data-id"), row.getAttribute("data-status") || "");
+            }
+        });
+    })();
 </script>

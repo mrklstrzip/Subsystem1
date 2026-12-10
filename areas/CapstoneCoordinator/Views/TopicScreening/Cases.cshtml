@@ -7,6 +7,7 @@
 
 <link href="@Url.Content("~/Content/css/capstonecoordinator/cases.css")?v=3.6" rel="stylesheet" type="text/css" />
 <link href="@Url.Content("~/Content/css/capstonecoordinator/conflictresult.css")?v=2.2" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/capstonecoordinator/cc-pagination.css")?v=1.0" rel="stylesheet" type="text/css" />
 
 <div class="os-header">
     <h1>Assessment Cases</h1>
@@ -34,7 +35,7 @@
             {
                 foreach (var c in Model)
                 {
-                    <tr data-sy="@Subsystem1.Data.SchoolYear.Of(c.UpdatedAt.ToLocalTime())" data-dean-status="@c.Status">
+                    <tr data-sy="@Subsystem1.Data.SchoolYear.Of(c.UpdatedAt.ToLocalTime())" data-manuscript-status="@c.Status">
                         <td>@c.Reference</td>
                         <td>@c.Title</td>
                         <td>
@@ -45,11 +46,21 @@
                     </tr>
                 }
             }
+            else
+            {
+                <tr class="static-empty">
+                    <td colspan="5" class="cases-empty">
+                        No assessment cases yet. Save one from a screening result.
+                    </td>
+                </tr>
+            }
         </tbody>
     </table>
 </div>
+
 <div class="schedule-pagination" id="schedulePagination" aria-label="Assessment case pages">
     <span class="schedule-pagination-summary" id="schedulePaginationSummary" aria-live="polite"></span>
     <div class="schedule-pagination-controls" id="schedulePaginationControls"></div>
 </div>
-<script src="@Url.Content("~/Scripts/capstonecoordinator-app.js")?v=2.11"></script>
+
+<script src="@Url.Content("~/Scripts/capstonecoordinator-app.js")?v=9.1"></script>

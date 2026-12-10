@@ -179,7 +179,7 @@ dialog.pm-dialog {
     .system-filter-control.filter-active,
     .system-filter-control.filter-open {
         border-color: #657d9d !important;
-        background-color: #f5f8fc !important;
+        background-color: #ffffff !important;
         box-shadow: 0 0 0 2px rgba(82, 111, 150, .13) !important;
     }
 
@@ -202,3 +202,8 @@ select.system-filter-control:focus-visible {
     outline-offset: 2px;
     border-radius: 6px;
 }
+
+/* Stacking order: pop-ups (30000) < loading spinner < notices < system alerts (50000).
+   Without this the "Processing..." spinner opened behind a pop-up such as the Generated Schedule. */
+.ld-overlay { z-index: 40000 !important; }
+.nt-overlay { z-index: 45000 !important; }

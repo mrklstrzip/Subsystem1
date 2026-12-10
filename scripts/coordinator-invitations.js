@@ -17,9 +17,9 @@
 
     var STATUS_TEXT = { pending: 'Pending', accepted: 'Signed up', expired: 'Expired', failed: 'Not sent', revoked: 'Cancelled' };
 
+    var PAGE_SIZE = 8;
+    var page = 1;
     var rows = [];
-    var invitationPage = 1;
-    var invitationPageSize = 8;
     var emails = [];          // addresses typed so far (lowercase, no duplicates)
     var taken = {};           // addresses that already have an account (cannot be invited)
     var sending = false;
@@ -63,27 +63,48 @@
     }
 
     /* ---------- table ---------- */
+    // same pagination bar as Manuscript Management
+    function drawPagination(total) {
+        var bar = $('schedulePagination'), summary = $('schedulePaginationSummary'), controls = $('schedulePaginationControls');
+        if (!bar || !summary || !controls) return;
+        var totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+        page = Math.max(1, Math.min(page, totalPages));
+        var first = total ? (page - 1) * PAGE_SIZE + 1 : 0;
+        var last = Math.min(page * PAGE_SIZE, total);
+        summary.textContent = 'Showing ' + first + '-' + last + ' of ' + total + ' invitations';
+        controls.textContent = '';
+        function add(label, target, active, disabled) {
+            var b = el('button', 'schedule-page-link' + (active ? ' active' : ''), label);
+            b.type = 'button';
+            b.disabled = !!disabled;
+            if (active) b.setAttribute('aria-current', 'page');
+            b.addEventListener('click', function () { page = target; draw(); });
+            controls.appendChild(b);
+        }
+        if (page > 1) add('Previous', page - 1, false, false);
+        for (var p = Math.max(1, page - 2); p <= Math.min(totalPages, page + 2); p++) add(String(p), p, p === page, false);
+        if (page < totalPages) add('Next', page + 1, false, false);
+    }
+
     function draw() {
         var q = $('invSearch').value.trim().toLowerCase();
         var st = $('invStatus').value;
         var list = rows.filter(function (r) {
             return (!st || r.status === st) && (!q || r.email.toLowerCase().indexOf(q) !== -1);
         });
-        var totalPages = Math.max(1, Math.ceil(list.length / invitationPageSize));
-        invitationPage = Math.min(invitationPage, totalPages);
-        var pageStart = (invitationPage - 1) * invitationPageSize;
-        var pageItems = list.slice(pageStart, pageStart + invitationPageSize);
 
         body.textContent = '';
+        drawPagination(list.length);
         if (!list.length) {
             var tr = el('tr', 'empty-row');
             var td = el('td', null, rows.length ? 'No invitations match your search.' : 'No invitations yet. Use "Invite Project Managers" to add students.');
             td.colSpan = 5;
             tr.appendChild(td);
             body.appendChild(tr);
+            return;
         }
 
-        pageItems.forEach(function (r) {
+        list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).forEach(function (r) {
             var tr = el('tr');
 
             var tdMail = el('td');
@@ -118,26 +139,6 @@
             tr.appendChild(tdAct);
             body.appendChild(tr);
         });
-
-        var summary = $('invPaginationSummary');
-        var controls = $('invPaginationControls');
-        if (summary) summary.textContent = 'Showing ' + (list.length ? pageStart + 1 : 0) + '-' + Math.min(pageStart + invitationPageSize, list.length) + ' of ' + list.length + ' invitations';
-        if (controls) {
-            controls.textContent = '';
-            function addPageButton(label, target, active, disabled) {
-                var button = el('button', 'schedule-page-link' + (active ? ' active' : ''), label);
-                button.type = 'button';
-                button.disabled = disabled;
-                if (active) button.setAttribute('aria-current', 'page');
-                button.addEventListener('click', function () { invitationPage = target; draw(); });
-                controls.appendChild(button);
-            }
-            if (invitationPage > 1) addPageButton('Previous', invitationPage - 1, false, false);
-            for (var pageNumber = Math.max(1, invitationPage - 2); pageNumber <= Math.min(totalPages, invitationPage + 2); pageNumber++) {
-                addPageButton(String(pageNumber), pageNumber, pageNumber === invitationPage, false);
-            }
-            if (invitationPage < totalPages) addPageButton('Next', invitationPage + 1, false, false);
-        }
     }
 
     function load() {
@@ -183,8 +184,8 @@
         });
     }
 
-    $('invSearch').addEventListener('input', function () { invitationPage = 1; draw(); });
-    $('invStatus').addEventListener('change', function () { invitationPage = 1; draw(); });
+    $('invSearch').addEventListener('input', function () { page = 1; draw(); });
+    $('invStatus').addEventListener('change', function () { page = 1; draw(); });
 
     /* ---------- pop-up: chips ---------- */
     var overlay = $('invModal');
@@ -232,16 +233,15 @@
             if (mail && emails.indexOf(mail) === -1) { emails.push(mail); added = true; }
         });
         input.value = '';
-        if (added) { drawChips(); showError(''); }
-        return checkTaken();
+        if (added) { drawChips(); showError(''); checkTaken(); }
     }
 
     // Asks the server which of the new valid addresses already have an account and marks them.
     function checkTaken() {
         var ask = emails.filter(function (m) { return EMAIL.test(m) && taken[m] === undefined; });
-        if (!ask.length) return Promise.resolve();
+        if (!ask.length) return;
         ask.forEach(function (m) { taken[m] = false; });   // avoid asking twice while waiting
-        return call('checkEmails', { emails: ask }).then(function (res) {
+        call('checkEmails', { emails: ask }).then(function (res) {
             if (!res || !res.success) { ask.forEach(function (m) { delete taken[m]; }); return; }
             (res.taken || []).forEach(function (m) { taken[String(m).toLowerCase()] = true; });
             drawChips();
@@ -249,11 +249,8 @@
     }
 
     input.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            takeInput().then(function () { submit.click(); });
-        } else if (e.key === ',' || e.key === ';' || e.key === ' ') {
-            if (input.value.trim() !== '') e.preventDefault();
+        if (e.key === 'Enter' || e.key === ',' || e.key === ';' || e.key === ' ') {
+            if (input.value.trim() !== '' || e.key === 'Enter') e.preventDefault();
             takeInput();
         } else if (e.key === 'Backspace' && input.value === '' && emails.length) {
             emails.pop();
@@ -301,20 +298,15 @@
         var list = $('invResults');
         list.textContent = '';
         (res.results || []).forEach(function (r) {
-            // Accept both camelCase API fields and the PascalCase shape returned
-            // by older builds of ASP.NET's JavaScriptSerializer.
-            var resultStatus = r.status || r.Status || 'skipped';
-            var resultEmail = r.email || r.Email || '(email unavailable)';
-            var resultMessage = r.message || r.Message || 'No reason was provided by the server.';
-            var cls = resultStatus === 'sent' || resultStatus === 'resent' ? 'is-ok' : (resultStatus === 'failed' ? 'is-fail' : 'is-skip');
+            var cls = r.status === 'sent' || r.status === 'resent' ? 'is-ok' : (r.status === 'failed' ? 'is-fail' : 'is-skip');
             var icon = cls === 'is-ok' ? 'fa-circle-check' : (cls === 'is-fail' ? 'fa-circle-xmark' : 'fa-circle-minus');
             var li = el('li', cls);
             var ic = el('span', 'inv-r-icon');
             var i = el('i', 'fa-solid ' + icon);
             ic.appendChild(i);
             var text = el('div');
-            text.appendChild(el('span', 'inv-r-mail', resultEmail));
-            text.appendChild(el('span', 'inv-r-msg', resultMessage));
+            text.appendChild(el('span', 'inv-r-mail', r.email));
+            text.appendChild(el('span', 'inv-r-msg', r.message));
             li.appendChild(ic);
             li.appendChild(text);
             list.appendChild(li);

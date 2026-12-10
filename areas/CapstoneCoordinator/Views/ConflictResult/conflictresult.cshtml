@@ -1,11 +1,11 @@
-@using System.Linq
+﻿@using System.Linq
 @using Subsystem1.Areas.CapstoneCoordinator.Models
 @model CoordinatorData
 @{
     ViewBag.Title = "Under Review";
 }
 
-<link href="@Url.Content("~/Content/css/capstonecoordinator/conflictresult.css")?v=2.9" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/capstonecoordinator/conflictresult.css")?v=2.7" rel="stylesheet" type="text/css" />
 
 <!-- Header Banner -->
 <div class="dashboard-header">
@@ -54,6 +54,10 @@
             </tr>
         </thead>
         <tbody>
+            @if (Model.Conflicts.Count == 0)
+            {
+                <tr class="no-results-row"><td colspan="7">No defense conflicts found. Schedules with conflicts will appear here.</td></tr>
+            }
             @foreach (var c in Model.Conflicts)
             {
                 <tr class="clickable-row" tabindex="0" data-id="@c.ScheduleId" data-sy="@c.SchoolYear"
@@ -81,22 +85,25 @@
 @{
     int conflictShowingFrom = Model.ConflictTotalCount == 0 ? 0 : (Model.ConflictPage - 1) * Model.ConflictPageSize + 1;
     int conflictShowingTo = Math.Min(Model.ConflictPage * Model.ConflictPageSize, Model.ConflictTotalCount);
+    int conflictFirstPage = Math.Max(1, Model.ConflictPage - 2);
+    int conflictLastPage = Math.Min(Model.ConflictPageCount, Model.ConflictPage + 2);
 }
-<div class="conflict-pagination" aria-label="Under review pages">
-    <span class="conflict-pagination-summary">Showing @conflictShowingFrom-@conflictShowingTo of @Model.ConflictTotalCount cases</span>
-    <div class="conflict-pagination-controls">
-        <a class="conflict-page-link pager-arrow @(Model.ConflictPage <= 1 ? "disabled" : "")" href="@Url.Action("conflictresult", "ConflictResult", new { area = "CapstoneCoordinator", page = Math.Max(1, Model.ConflictPage - 1) })" aria-label="Previous page" aria-disabled="@(Model.ConflictPage <= 1)">‹</a>
-        @{ int conflictLastShownPage = 0; }
-        @for (int pageNumber = 1; pageNumber <= Model.ConflictPageCount; pageNumber++)
+<div class="schedule-pagination" aria-label="Under review pages">
+    <span class="schedule-pagination-summary">Showing @conflictShowingFrom-@conflictShowingTo of @Model.ConflictTotalCount cases</span>
+    <div class="schedule-pagination-controls">
+        @if (Model.ConflictPage > 1)
         {
-            bool showPage = pageNumber <= 5 || pageNumber == Model.ConflictPageCount || Math.Abs(pageNumber - Model.ConflictPage) <= 1;
-            if (!showPage) { continue; }
-            if (conflictLastShownPage > 0 && pageNumber > conflictLastShownPage + 1) { <span class="conflict-page-ellipsis" aria-hidden="true">…</span> }
-            bool isCurrentPage = pageNumber == Model.ConflictPage;
-            <a class="conflict-page-link @(isCurrentPage ? "active" : "")" href="@Url.Action("conflictresult", "ConflictResult", new { area = "CapstoneCoordinator", page = pageNumber })" aria-current="@(isCurrentPage ? "page" : "false")">@pageNumber</a>
-            conflictLastShownPage = pageNumber;
+            <a class="schedule-page-link" href="@Url.Action("conflictresult", "ConflictResult", new { area = "CapstoneCoordinator", page = Model.ConflictPage - 1 })">Previous</a>
         }
-        <a class="conflict-page-link pager-arrow @(Model.ConflictPage >= Model.ConflictPageCount ? "disabled" : "")" href="@Url.Action("conflictresult", "ConflictResult", new { area = "CapstoneCoordinator", page = Math.Min(Model.ConflictPageCount, Model.ConflictPage + 1) })" aria-label="Next page" aria-disabled="@(Model.ConflictPage >= Model.ConflictPageCount)">›</a>
+        @for (int pageNumber = conflictFirstPage; pageNumber <= conflictLastPage; pageNumber++)
+        {
+            bool isCurrentPage = pageNumber == Model.ConflictPage;
+            <a class="schedule-page-link @(isCurrentPage ? "active" : "")" href="@Url.Action("conflictresult", "ConflictResult", new { area = "CapstoneCoordinator", page = pageNumber })" aria-current="@(isCurrentPage ? "page" : "")">@pageNumber</a>
+        }
+        @if (Model.ConflictPage < Model.ConflictPageCount)
+        {
+            <a class="schedule-page-link" href="@Url.Action("conflictresult", "ConflictResult", new { area = "CapstoneCoordinator", page = Model.ConflictPage + 1 })">Next</a>
+        }
     </div>
 </div>
 
@@ -225,13 +232,20 @@
                     </div>
                 </div>
                 <span class="panel-footnote" id="mSubmittedNote"></span>
-            </div>
-
-            <div class="modal-panel panelists-panel">
                 <div class="keyword-summary">
                     <h4>Extracted Keywords</h4>
                     <p id="mKeywordNote" class="panel-footnote"></p>
                 </div>
+<style>
+    .manuscript-keywords { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0; }
+    .manuscript-keywords[hidden] { display: none; }
+    .manuscript-keywords .kw-label { font-size: 11px; font-weight: 700; color: #596b84; letter-spacing: .4px; text-transform: uppercase; margin-right: 2px; }
+    .manuscript-keywords .kw-chip { display: inline-block; padding: 3px 10px; border-radius: 999px; border: 1px solid #d5dceb; background: #f1f5f9; color: #334155; font-size: 11px; font-weight: 600; }
+</style>
+
+            </div>
+
+            <div class="modal-panel panelists-panel">
                 <div class="panel-header-row">
                     <h3 class="panel-title no-margin">Assigned Panelists</h3>
                     <div class="edit-actions">
@@ -252,7 +266,6 @@
                     <span>Expertise Match</span>
                 </div>
                 <div id="mPanelists"></div>
-                <p class="panel-footnote" id="mKeywordNote"></p>
 
                 <h3 class="panel-title schedule-title">Proposed Defense Schedule</h3>
                 <dl class="defense-schedule">
@@ -318,9 +331,9 @@
     }
 </datalist>
 
-<script src="@Url.Content("~/Scripts/capstonecoordinator-app.js")?v=2.0"></script>
+<script src="@Url.Content("~/Scripts/capstonecoordinator-app.js")?v=9.1"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="@Url.Content("~/Scripts/coordinator-schedule-modal.js")?v=1.12"></script>
+<script src="@Url.Content("~/Scripts/coordinator-schedule-modal.js")?v=1.8"></script>
 <script>
     (function () {
         function $(id) { return document.getElementById(id); }

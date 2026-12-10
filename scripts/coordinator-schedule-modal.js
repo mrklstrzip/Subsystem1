@@ -12,6 +12,7 @@
     var overlay = document.getElementById('scheduleModal');
     if (!overlay) return;
     var API = overlay.getAttribute('data-api-base') || '/CapstoneCoordinator/CoordinatorApi/';
+    var VIEW_ONLY = overlay.getAttribute('data-view-only') === 'true';   // Admin: same pop-up, no Edit / Submit
 
     function $(id) { return document.getElementById(id); }
 
@@ -153,7 +154,7 @@
         var parsed;
         try { parsed = new URL(url || '', window.location.href); } catch (e) { parsed = null; }
         var valid = parsed && parsed.origin === window.location.origin &&
-            /\/CapstoneCoordinator\/CoordinatorApi\/manuscript$/i.test(parsed.pathname);
+            /\/(CapstoneCoordinator\/CoordinatorApi|Admin\/AdminApi)\/manuscript$/i.test(parsed.pathname);
         link.hidden = !valid;
         if (valid) link.href = parsed.href;
         if (!valid) { message.textContent = 'No PDF manuscript is available for this submission.'; return; }
@@ -255,11 +256,25 @@
         }
     }
 
+    // The building of a room, read from the room list the page already carries (room name -> building).
+    function buildingOfRoom(room) {
+        var name = String(room || '').trim().toLowerCase();
+        if (!name) return '';
+        var options = document.querySelectorAll('#roomList option');
+        for (var i = 0; i < options.length; i++) {
+            if (String(options[i].value || '').trim().toLowerCase() === name) {
+                return String(options[i].getAttribute('data-building') || '').trim();
+            }
+        }
+        return '';
+    }
+
     function renderSchedule() {
         var has = current.start && current.end && current.date;
         $('mTime').textContent = has ? fmtTime(current.start) + ' - ' + fmtTime(current.end) : '—';
         $('mDate').textContent = current.date ? fmtDate(current.date) : '—';
         $('mRoom').textContent = String(current.room || '').trim() || 'TBA';
+        if ($('mBuilding')) $('mBuilding').textContent = buildingOfRoom(current.room) || '\u2014';
 
         $('eTimeStart').value = current.start || '';
         $('eTimeEnd').value = current.end || '';
@@ -285,6 +300,7 @@
     }
 
     function fill(d) {
+        if (VIEW_ONLY) d.editable = false;
         current = d;
         $('mTitle').textContent = d.title;
         $('mDateSubmitted').textContent = d.dateSubmitted;
@@ -302,6 +318,26 @@
         $('mKeywordNote').textContent = d.keywords
             ? d.keywords + (keywordSource ? ' · Source: ' + keywordSource : '') + (d.keywordSource === 'pdf-unavailable' ? ' · PDF extraction was unavailable; using submission metadata.' : '')
             : (d.keywordSource === 'pdf-unavailable' ? 'Could not extract keywords from the PDF. Panel matching used the title and abstract.' : 'No manuscript keywords were found. Panel matching used the title and abstract.');
+
+        // Keywords the system extracted, shown right under "Submitted ..." in the manuscript viewer (from the SIA UI)
+        (function () {
+            var box = document.getElementById('mKeywords');
+            if (!box) return;
+            box.innerHTML = '';
+            var words = String(d.keywords || '').split(',').map(function (w) { return w.trim(); }).filter(Boolean);
+            box.hidden = words.length === 0;
+            if (!words.length) return;
+            var label = document.createElement('span');
+            label.className = 'kw-label';
+            label.textContent = 'Keywords';
+            box.appendChild(label);
+            words.forEach(function (w) {
+                var chip = document.createElement('span');
+                chip.className = 'kw-chip';
+                chip.textContent = w;
+                box.appendChild(chip);
+            });
+        })();
         loadManuscript(API + 'manuscript?id=' + encodeURIComponent(d.subsystem2Id || d.id || ''));
 
         submitBtn.style.display = d.editable ? '' : 'none';

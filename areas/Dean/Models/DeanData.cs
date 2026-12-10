@@ -24,7 +24,7 @@ namespace Subsystem1.Areas.Dean.Models
     {
         public BsonDocument Doc;
         public string Id, Title, Type, Program, Section, Author, Adviser, Room, Raw, SubmittedBy;
-        public DateTime? Day, SubmittedAt, ApprovedAt, RejectedAt;
+        public DateTime? Day, SubmittedAt, ApprovedAt, RejectedAt, GeneratedAt;
         public string RejectReason = "";
         public int? Start, End;
         public List<string> Panel = new List<string>();
@@ -104,6 +104,7 @@ namespace Subsystem1.Areas.Dean.Models
                     Start = Minutes(d, "start"),
                     End = Minutes(d, "end"),
                     SubmittedAt = Stamp(d, "submittedAt"),
+                    GeneratedAt = Stamp(d, "generatedAt") ?? Stamp(d, "createdAt") ?? Stamp(d, "submittedAt"),
                     ApprovedAt = Stamp(d, "approvedAt"),
                     RejectedAt = Stamp(d, "rejectedAt"),
                     RejectReason = Str(d, "rejectReason")
@@ -120,6 +121,13 @@ namespace Subsystem1.Areas.Dean.Models
                 result.Add(s);
             }
             return result;
+        }
+
+        // keeps the Recent Activities list short
+        private static string Short(string s)
+        {
+            s = (s ?? "").Trim();
+            return s.Length <= 34 ? s : s.Substring(0, 33).TrimEnd() + "\u2026";
         }
 
         private static string DateText(DateTime? d)
@@ -218,7 +226,7 @@ namespace Subsystem1.Areas.Dean.Models
             var vm = new DashboardViewModel();
 
             vm.ToApprove = all.Where(s => s.Submitted)
-                .OrderBy(s => s.SubmittedAt ?? DateTime.MaxValue).ThenBy(s => s.Title, StringComparer.OrdinalIgnoreCase)
+                .OrderByDescending(s => s.SubmittedAt ?? DateTime.MinValue).ThenBy(s => s.Title, StringComparer.OrdinalIgnoreCase)
                 .Take(3)
                 .Select(s => new DashboardRow
                 {
@@ -253,13 +261,13 @@ namespace Subsystem1.Areas.Dean.Models
             foreach (DeanSched s in all)
             {
                 if (s.SubmittedAt.HasValue)
-                    events.Add(new KeyValuePair<DateTime, string>(s.SubmittedAt.Value, "Defense schedule submitted for \"" + s.Title + "\""));
+                    events.Add(new KeyValuePair<DateTime, string>(s.SubmittedAt.Value, "Schedule submitted: \"" + Short(s.Title) + "\""));
                 if (s.ApprovedAt.HasValue)
-                    events.Add(new KeyValuePair<DateTime, string>(s.ApprovedAt.Value, "You approved the defense of \"" + s.Title + "\""));
+                    events.Add(new KeyValuePair<DateTime, string>(s.ApprovedAt.Value, "You approved: \"" + Short(s.Title) + "\""));
                 if (s.Rejected && s.RejectedAt.HasValue)
-                    events.Add(new KeyValuePair<DateTime, string>(s.RejectedAt.Value, "You rejected the defense schedule of \"" + s.Title + "\""));
+                    events.Add(new KeyValuePair<DateTime, string>(s.RejectedAt.Value, "You rejected: \"" + Short(s.Title) + "\""));
             }
-            vm.RecentActivities = events.OrderByDescending(e => e.Key).Take(6)
+            vm.RecentActivities = events.OrderByDescending(e => e.Key).Take(4)
                 .Select(e => new ActivityRow { At = e.Key, Time = Ago(e.Key, now), Text = e.Value }).ToList();
             return vm;
         }
@@ -268,8 +276,9 @@ namespace Subsystem1.Areas.Dean.Models
         public static List<ScheduleListItem> Approvals()
         {
             return LoadAll()
-                .OrderBy(s => s.Submitted ? 0 : s.Rejected ? 1 : 2)
-                .ThenBy(s => s.Day ?? DateTime.MaxValue)
+                .Where(s => !s.Approved)    // approved schedules leave this list and show in Defense Schedule as Upcoming
+                .OrderByDescending(s => s.SubmittedAt ?? DateTime.MinValue)     // most recently submitted by the Coordinator first
+                .ThenByDescending(s => s.GeneratedAt ?? DateTime.MinValue)
                 .ThenBy(s => s.Title, StringComparer.OrdinalIgnoreCase)
                 .Select(s => new ScheduleListItem
                 {
@@ -282,6 +291,8 @@ namespace Subsystem1.Areas.Dean.Models
                     Type = s.Type,
                     Date = s.Day ?? DateTime.MinValue,
                     HasDate = s.Day.HasValue,
+                    Generated = s.GeneratedAt ?? DateTime.MinValue,
+                    HasGenerated = s.GeneratedAt.HasValue,
                     Time = TimeText(s),
                     Room = s.Room != "" ? s.Room : "-",
                     Status = s.Approved ? "Approved" : s.Rejected ? "Rejected" : "To Approve"
@@ -351,7 +362,8 @@ namespace Subsystem1.Areas.Dean.Models
                 ProgramSection = CoDb.SectionLabel(section, program),
                 Adviser = Pick(d, "adviser", t, "adviser"),
                 Abstract = t == null ? "" : Str(t, "abstract"),
-                Keywords = string.Join(", ", CoDb.Keywords(t)),
+                Keywords = string.Join(", ", CoDb.Keywords(d).Count > 0 ? CoDb.Keywords(d) : CoDb.Keywords(t)),
+                KeywordSource = Str(d, "keywordSource") != "" ? Str(d, "keywordSource") : "submission-metadata",
                 HasManuscriptPdf = manuscriptFile != null,
                 Panelists = panel,
                 Time = st.HasValue && en.HasValue ? CoDb.FmtCompact(st.Value) + " - " + CoDb.FmtCompact(en.Value) : "-",
@@ -520,10 +532,10 @@ namespace Subsystem1.Areas.Dean.Models
             if (!string.IsNullOrEmpty(status) && status != "All") q = q.Where(x => x.Status == status);
             if (!string.IsNullOrEmpty(adviser) && adviser != "All") q = q.Where(x => x.Adviser == adviser);
 
+            // most recent defense date first (and the later time first on the same day)
             List<DefenseScheduleItem> filtered = q
-                .OrderBy(x => x.Status == "Upcoming" ? 0 : x.Status == "Ongoing" ? 1 : 2)
-                .ThenBy(x => x.Date)
-                .ThenBy(x => x.StartTime)
+                .OrderByDescending(x => x.Date)
+                .ThenByDescending(x => x.StartTime)
                 .ToList();
             int safePageSize = Math.Max(1, pageSize);
             int total = filtered.Count;

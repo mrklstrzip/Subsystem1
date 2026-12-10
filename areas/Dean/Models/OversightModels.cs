@@ -29,7 +29,7 @@ namespace Subsystem1.Areas.Dean.Models
         public string Adviser { get; set; }
         public string SortBy { get; set; }
         public int PageNumber { get; set; } = 1;
-        public int PageSize { get; set; } = 10;
+        public int PageSize { get; set; } = 8;
         public int Total { get; set; }
         public int Submitted { get; set; }
         public int Approved { get; set; }

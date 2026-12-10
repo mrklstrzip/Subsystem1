@@ -1,4 +1,4 @@
-@model Subsystem1.Areas.Dean.Models.OversightVm
+﻿@model Subsystem1.Areas.Dean.Models.OversightVm
 @{
     Layout = "~/Areas/Dean/Views/Shared/_DeanLayout.cshtml";
     var reportTitle = String.IsNullOrWhiteSpace(Model.ReportType) ? "Compliance Summary" : Model.ReportType;
@@ -11,14 +11,14 @@
         <a href="@Url.Action("Audit", "Oversight", new { area = "Dean" })">Audit Trail</a>
     </nav>
     <form method="get" class="sa-toolbar dean-report-filters">
-        <label class="dean-report-date"><span>From</span><input type="date" name="from" value="@(Model.From.HasValue ? Model.From.Value.ToString("yyyy-MM-dd") : "")" onchange="this.form.submit()" /></label>
-        <label class="dean-report-date"><span>To</span><input type="date" name="to" value="@(Model.To.HasValue ? Model.To.Value.ToString("yyyy-MM-dd") : "")" onchange="this.form.submit()" /></label>
-        <div class="sa-filter @(Model.Batch.HasValue ? "is-active" : "")"><label>Batch</label><select name="batch" onchange="this.form.submit()"><option value="">All</option>@foreach (var batch in Model.Batches)
+        <label class="dean-report-date"><span>From</span><input type="date" name="from" value="@(Model.From.HasValue ? Model.From.Value.ToString("yyyy-MM-dd") : "")" data-autosubmit /></label>
+        <label class="dean-report-date"><span>To</span><input type="date" name="to" value="@(Model.To.HasValue ? Model.To.Value.ToString("yyyy-MM-dd") : "")" data-autosubmit /></label>
+        <div class="sa-filter @(Model.Batch.HasValue ? "is-active" : "")"><label>Batch</label><select name="batch" data-autosubmit><option value="">All</option>@foreach (var batch in Model.Batches)
         {<option value="@batch" @(Model.Batch == batch ? "selected" : "")>@batch</option>}</select><i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i></div>
-        <div class="sa-filter dean-report-program-filter @(String.IsNullOrWhiteSpace(Model.Program) ? "" : "is-active")"><label>Program</label><select name="program" onchange="this.form.submit()"><option value="">All</option>@foreach (var p in Model.Programs)
+        <div class="sa-filter dean-report-program-filter @(String.IsNullOrWhiteSpace(Model.Program) ? "" : "is-active")"><label>Program</label><select name="program" data-autosubmit><option value="">All</option>@foreach (var p in Model.Programs)
         {<option value="@p.Key" @(Model.Program == p.Key ? "selected" : "")>@p.Key</option>}</select><i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i></div>
         <div class="sa-filter dean-report-type-filter">
-            <label>Report Type</label><select name="type" onchange="this.form.submit()">
+            <label>Report Type</label><select name="type" data-autosubmit>
                 @foreach (var type in new[] { "Compliance Summary", "Submission Status", "Clearance Overview" })
                 {
                     <option value="@type" @(reportTitle == type ? "selected" : "")>@type</option>
@@ -31,7 +31,7 @@
             <div><small class="dean-result-meta">LIVE PREVIEW</small><h2>@reportTitle</h2><p>@(Model.From.HasValue ? Model.From.Value.ToString("MMM d, yyyy") : "All dates") to @(Model.To.HasValue ? Model.To.Value.ToString("MMM d, yyyy") : "Today") · @(Model.Batch.HasValue ? Model.Batch.Value.ToString() : "All Batches")@(String.IsNullOrWhiteSpace(Model.Program) ? "" : " · " + Model.Program)</p></div>
             <div class="dean-report-actions">
                 <button type="button" class="dean-page-btn light" onclick="window.print()">Export PDF</button>
-                <a class="dean-page-btn" href="@Url.Action("ExportReport", "Oversight", new { area = "Dean", from = Model.From, to = Model.To, batch = Model.Batch, program = Model.Program, type = reportTitle })">Export Excel</a>
+                <a data-no-loading download class="dean-page-btn" href="@Url.Action("ExportReport", "Oversight", new { area = "Dean", from = Model.From, to = Model.To, batch = Model.Batch, program = Model.Program, type = reportTitle })">Export Excel</a>
             </div>
         </div>
         <div class="dean-report-stats">
@@ -53,8 +53,8 @@
         </div>
         <div class="dean-report-axis-title">Completion Rate (%)<span>Batch</span></div>
         <div class="dean-report-legend"><i></i> Completion Rate (%)</div>
-        <div style="overflow-x:auto">
-            <table class="dean-record-table dean-report-table">
+        <div style="overflow-x:auto" data-pager-wrap>
+            <table class="dean-record-table dean-report-table" data-pager data-pager-noun="batches">
                 <thead><tr><th>Batch</th><th>Total Submissions</th><th>Cleared</th><th>Pending</th><th>Incomplete</th><th>Completion Rate</th></tr></thead>
                 <tbody>
                     @foreach (var row in Model.BatchSummaries)

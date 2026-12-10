@@ -1,4 +1,4 @@
-/* ==========================================================================
+﻿/* ==========================================================================
    Capstone Coordinator - search & filters for the Schedule Management,
    Under Review and Defense Schedule tables.
    The rows themselves come from the database (drawn by the server).
@@ -16,27 +16,27 @@
             tableId: 'scheduleTable',
             emptyText: 'No schedules found',
             pageSize: 8,
-            filters: { section: ['SBIS', 'SBCS', 'SBIT'], status: ['Submitted', 'To be submitted'], adviser: true }
+            noun: 'titles',
+            filters: { section: true, status: ['Submitted', 'To be submitted', 'No manuscript'], adviser: true }
+        },
+        {
+            tableId: 'assessmentCasesTable',
+            emptyText: 'No assessment cases found',
+            pageSize: 8,
+            noun: 'cases',
+            filters: { status: ['Reviewing', 'Approved', 'Revision Required', 'Rejected'] }
+        },
+        {
+            tableId: 'auditTable',
+            emptyText: 'No audit events found',
+            pageSize: 8,
+            noun: 'events',
+            filters: { action: true }
         },
         {
             tableId: 'conflictTable',
             emptyText: 'No items under review',
             filters: { status: ['Resolved', 'In Progress'] }
-        },
-        {
-            tableId: 'assessmentCasesTable',
-            emptyText: 'No assessment cases yet. Save one from a screening result.',
-            pageSize: 8,
-            paginationLabel: 'cases',
-            filters: { status: ['Reviewing', 'Approved', 'Revision Required', 'Rejected'] }
-        },
-        {
-            tableId: 'auditTable',
-            emptyText: 'No audit events have been recorded yet',
-            pageSize: 8,
-            paginationLabel: 'events',
-            searchInputId: 'auditSearch',
-            filters: {}
         },
         {
             tableId: 'defenseScheduleTable',
@@ -45,7 +45,7 @@
             paginationId: 'defensePagination',
             paginationSummaryId: 'defensePaginationSummary',
             paginationControlsId: 'defensePaginationControls',
-            paginationLabel: 'schedules',
+            noun: 'schedules',
             filters: { program: true, status: ['Upcoming', 'Ongoing', 'Completed'], adviser: true }
         }
     ];
@@ -76,7 +76,7 @@
         var text = [];
         var cells = row.querySelectorAll('td');
         for (var i = 0; i < cells.length; i++) {
-            if (!cells[i].classList.contains('action-cell')) text.push(cells[i].textContent);
+            if (!cells[i].classList.contains('action-cell')) text.push(cells[i].textContent);   // skip "View" buttons
         }
 
         return {
@@ -85,6 +85,7 @@
             manuscriptStatus: norm(row.getAttribute('data-manuscript-status')),
             deanStatus: norm(row.getAttribute('data-dean-status')),
             adviser: adviser ? norm(adviser.textContent) : '',
+            action: norm(row.getAttribute('data-action')),
             haystack: norm(text.join(' '))
         };
     }
@@ -172,10 +173,13 @@
 
         var tbody = table.tBodies[0];
         var searchInput = $('searchInput');
-        var state = { search: '', program: 'all', section: 'all', status: 'all', adviser: 'all', page: 1 };
-        var pagination = cfg.pageSize ? $('schedulePagination') : null;
-        var paginationSummary = $('schedulePaginationSummary');
-        var paginationControls = $('schedulePaginationControls');
+        var state = { search: '', program: 'all', section: 'all', status: 'all', adviser: 'all', action: 'all', page: 1 };
+        // client-side pages only when the page carries its own pagination footer
+        // (the Coordinator Defense Schedule page is paged by the server instead)
+        var pageSize = cfg.pageSize && (!cfg.paginationId || $(cfg.paginationId)) ? cfg.pageSize : 0;
+        var pagination = pageSize ? $(cfg.paginationId || 'schedulePagination') : null;
+        var paginationSummary = $(cfg.paginationSummaryId || 'schedulePaginationSummary');
+        var paginationControls = $(cfg.paginationControlsId || 'schedulePaginationControls');
 
         // "No results" row (kept in the tbody, toggled with the hidden attribute)
         var cols = table.tHead ? table.tHead.rows[0].cells.length : 1;
@@ -187,36 +191,42 @@
         tbody.appendChild(emptyRow);
 
         function dataRows() {
-            return Array.prototype.filter.call(tbody.rows, function (r) { return r !== emptyRow; });
+            return Array.prototype.filter.call(tbody.rows, function (r) {
+                return r !== emptyRow && !r.classList.contains('sy-empty-row') && !r.classList.contains('static-empty');
+            });
         }
 
         function apply() {
             var tokens = norm(state.search).split(' ').filter(Boolean);
             var matchingRows = [];
             dataRows().forEach(function (row) {
+                if (row.classList.contains('sy-hidden')) return;   // hidden by the School Year filter: not part of the pages
                 var info = rowInfo(row);
                 var ok =
                     tokens.every(function (t) { return info.haystack.indexOf(t) > -1; }) &&
                     (state.program === 'all' || info.program === state.program) &&
                     (state.status === 'all' || info.manuscriptStatus === state.status || info.deanStatus === state.status) &&
                     (state.adviser === 'all' || info.adviser === state.adviser) &&
-                    (state.section === 'all' || info.section === state.section || programCode(info.section) === state.section);
+                    (state.action === 'all' || info.action === state.action) &&
+                    (state.section === 'all' || info.section === state.section);
                 if (ok) matchingRows.push(row);
             });
 
-            var totalPages = cfg.pageSize ? Math.max(1, Math.ceil(matchingRows.length / cfg.pageSize)) : 1;
+            var totalPages = pageSize ? Math.max(1, Math.ceil(matchingRows.length / pageSize)) : 1;
             state.page = Math.max(1, Math.min(state.page, totalPages));
-            var firstIndex = cfg.pageSize ? (state.page - 1) * cfg.pageSize : 0;
-            var lastIndex = cfg.pageSize ? firstIndex + cfg.pageSize : matchingRows.length;
+            var firstIndex = pageSize ? (state.page - 1) * pageSize : 0;
+            var lastIndex = pageSize ? firstIndex + pageSize : matchingRows.length;
             var visibleRows = matchingRows.slice(firstIndex, lastIndex);
             var visibleSet = new Set(visibleRows);
             dataRows().forEach(function (row) { row.hidden = !visibleSet.has(row); });
-            emptyRow.hidden = matchingRows.length > 0;
+            // when the page has no records at all, the server's own "nothing yet" row speaks instead
+            emptyRow.hidden = matchingRows.length > 0 || dataRows().length === 0 ||
+                dataRows().every(function (r) { return r.classList.contains('sy-hidden'); });
 
             if (pagination && paginationSummary && paginationControls) {
                 var from = matchingRows.length ? firstIndex + 1 : 0;
                 var to = Math.min(lastIndex, matchingRows.length);
-                paginationSummary.textContent = 'Showing ' + from + '-' + to + ' of ' + matchingRows.length + ' titles';
+                paginationSummary.textContent = 'Showing ' + from + '-' + to + ' of ' + matchingRows.length + ' ' + (cfg.noun || 'titles');
                 renderPagination(totalPages);
             }
         }
@@ -224,34 +234,21 @@
         function renderPagination(totalPages) {
             if (!paginationControls) return;
             paginationControls.innerHTML = '';
-            function addButton(label, page, active, disabled, arrow) {
+            function addButton(label, page, active, disabled) {
                 var button = document.createElement('button');
                 button.type = 'button';
-                button.className = 'schedule-page-link' + (active ? ' active' : '') + (arrow ? ' pager-arrow' : '');
+                button.className = 'schedule-page-link' + (active ? ' active' : '');
                 button.textContent = label;
                 button.disabled = !!disabled;
                 if (active) button.setAttribute('aria-current', 'page');
                 button.setAttribute('data-page', page);
                 paginationControls.appendChild(button);
             }
-            addButton('‹', Math.max(1, state.page - 1), false, state.page <= 1, true);
-            var visible = [];
-            for (var page = 1; page <= totalPages; page++) {
-                if (page <= 5 || page === totalPages || Math.abs(page - state.page) <= 1) visible.push(page);
-            }
-            var previous = 0;
-            visible.forEach(function (page) {
-                if (previous && page > previous + 1) {
-                    var ellipsis = document.createElement('span');
-                    ellipsis.className = 'schedule-page-ellipsis';
-                    ellipsis.setAttribute('aria-hidden', 'true');
-                    ellipsis.textContent = '…';
-                    paginationControls.appendChild(ellipsis);
-                }
-                addButton(String(page), page, page === state.page, false, false);
-                previous = page;
-            });
-            addButton('›', Math.min(totalPages, state.page + 1), false, state.page >= totalPages, true);
+            if (state.page > 1) addButton('Previous', state.page - 1, false, false);
+            var start = Math.max(1, state.page - 2);
+            var end = Math.min(totalPages, state.page + 2);
+            for (var page = start; page <= end; page++) addButton(String(page), page, page === state.page, false);
+            if (state.page < totalPages) addButton('Next', state.page + 1, false, false);
         }
 
         if (paginationControls) paginationControls.addEventListener('click', function (event) {
@@ -289,6 +286,14 @@
                     if (key === 'program') {
                         options = unique(rows.map(function (r) { return r.program; })).sort()
                             .map(function (c) { return { value: c, label: c.toUpperCase() }; });
+                    } else if (key === 'action') {
+                        var seenAction = {};
+                        options = [];
+                        dataRows().forEach(function (r) {
+                            var label = r.getAttribute('data-action') || '';
+                            if (label && !seenAction[norm(label)]) { seenAction[norm(label)] = true; options.push({ value: norm(label), label: label }); }
+                        });
+                        options.sort(function (a, b) { return a.label.localeCompare(b.label); });
                     } else if (key === 'section') {
                         options = unique(rows.map(function (r) { return r.section; })).sort()
                             .map(function (section) { return { value: section, label: section.toUpperCase() }; });
@@ -316,11 +321,13 @@
 
         // Re-apply when the table changes (e.g. a row's status updates after Submit / Resolve)
         new MutationObserver(apply).observe(tbody, { childList: true, characterData: true, subtree: true });
+        // the School Year filter only toggles a class on the rows: re-count the pages when that happens
+        new MutationObserver(apply).observe(tbody, { attributes: true, attributeFilter: ['class'], subtree: true });
 
         pages.push({
             apply: apply,
             clear: function () {
-                state = { search: '', program: 'all', section: 'all', status: 'all', adviser: 'all', page: 1 };
+                state = { search: '', program: 'all', section: 'all', status: 'all', adviser: 'all', action: 'all', page: 1 };
                 if (searchInput) searchInput.value = '';
                 boxes.forEach(function (b) { b._reset(); });
                 apply();

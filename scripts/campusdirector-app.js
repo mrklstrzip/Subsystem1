@@ -459,6 +459,8 @@
         });
 
         body.innerHTML = rows.join('') || '<tr><td colspan="' + (totalCols + 1) + '" style="color:#64748b;">No rooms match the selected filters</td></tr>';
+        if (!schedulePager) schedulePager = TablePager.mount(body, { noun: 'rooms', after: body.closest('.sched-scroll') });
+        schedulePager.refresh(date + '|' + sFilter + '|' + bFilter);
     }
 
     // View-only pop-up
@@ -568,6 +570,9 @@
         if (includeAll) sel.value = (selectedId && bldgById(selectedId)) ? selectedId : 'all';
     }
 
+    // Same pager as the Admin pages (8 per page); a new search / building filter goes back to page 1.
+    var roomsPager = null, buildingsPager = null, schedulePager = null;
+
     function renderRooms() {
         var rbody = $('rooms-tbody');
         if (!rbody) return;
@@ -596,7 +601,8 @@
         }).join('') || '<tr><td colspan="4" class="rmx-empty">No rooms found</td></tr>';
 
         $('rooms-count').textContent = state.rooms.length + ' rooms across ' + plural(state.buildings.length, 'building');
-        $('rooms-foot').textContent = 'Showing ' + rooms.length + ' of ' + state.rooms.length + ' rooms';
+        if (!roomsPager) roomsPager = TablePager.mount(rbody, { noun: 'rooms', bar: $('rooms-foot') });
+        roomsPager.refresh(q + '|' + bf);
 
         // ---- buildings ----
         var blds = state.buildings.filter(function (b) {
@@ -612,7 +618,8 @@
         }).join('') || '<tr><td colspan="4" class="rmx-empty">No buildings found</td></tr>';
 
         $('buildings-count').textContent = plural(state.buildings.length, 'building') + ' registered';
-        $('buildings-foot').textContent = 'Showing ' + blds.length + ' of ' + state.buildings.length + ' buildings';
+        if (!buildingsPager) buildingsPager = TablePager.mount($('buildings-tbody'), { noun: 'buildings', bar: $('buildings-foot') });
+        buildingsPager.refresh(q + '|' + bf);
     }
 
     function initRooms() {

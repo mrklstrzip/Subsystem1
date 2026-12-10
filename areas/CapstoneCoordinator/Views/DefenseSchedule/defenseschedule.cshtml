@@ -1,4 +1,4 @@
-
+﻿
 @using System.Linq
 @using Subsystem1.Areas.CapstoneCoordinator.Models
 @model CoordinatorData
@@ -6,7 +6,7 @@
     ViewBag.Title = "Defense Schedule";
 }
 
-<link href="@Url.Content("~/Content/css/capstonecoordinator/defenseschedule.css")?v=3.3" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/capstonecoordinator/defenseschedule.css")?v=2.9" rel="stylesheet" type="text/css" />
 
 <!-- Header Banner -->
 <div class="dashboard-header">
@@ -69,7 +69,6 @@
                 <th class="column-title manuscript-col">MANUSCRIPT</th>
                 <th class="column-title author-col">PROJECT MANAGER</th>
                 <th class="column-title adviser-col">ADVISER</th>
-                <th class="column-title defense-type-col">TYPE</th>
                 <th class="column-title date-col">DATE</th>
                 <th class="column-title time-col">TIME</th>
                 <th class="column-title room-col">ROOM</th>
@@ -86,11 +85,10 @@
                     </td>
                     <td class="author-cell">@d.Author</td>
                     <td class="adviser-cell">@d.Adviser</td>
-                    <td class="type-cell"><span class="defense-type-badge @d.TypeClass">@d.Type</span></td>
                     <td class="date-cell">@d.DateText</td>
                     <td class="time-cell">@d.TimeText</td>
                     <td class="room-cell">@d.Room</td>
-                    <td class="status-cell">
+                    <td>
                         <span class="status-badge @d.Status">@d.StatusLabel</span>
                     </td>
                 </tr>
@@ -102,22 +100,25 @@
 @{
     int defenseShowingFrom = Model.DefenseTotalCount == 0 ? 0 : (Model.DefensePage - 1) * Model.DefensePageSize + 1;
     int defenseShowingTo = Math.Min(Model.DefensePage * Model.DefensePageSize, Model.DefenseTotalCount);
+    int defenseFirstPage = Math.Max(1, Model.DefensePage - 2);
+    int defenseLastPage = Math.Min(Model.DefensePageCount, Model.DefensePage + 2);
 }
-<div class="defense-pagination" aria-label="Defense schedule pages">
-    <span class="defense-pagination-summary">Showing @defenseShowingFrom-@defenseShowingTo of @Model.DefenseTotalCount defenses</span>
-    <div class="defense-pagination-controls">
-        <a class="defense-page-link pager-arrow @(Model.DefensePage <= 1 ? "disabled" : "")" href="@Url.Action("defenseschedule", "DefenseSchedule", new { area = "CapstoneCoordinator", page = Math.Max(1, Model.DefensePage - 1) })" aria-label="Previous page" aria-disabled="@(Model.DefensePage <= 1)">‹</a>
-        @{ int defenseLastShownPage = 0; }
-        @for (int pageNumber = 1; pageNumber <= Model.DefensePageCount; pageNumber++)
+<div class="schedule-pagination" aria-label="Defense schedule pages">
+    <span class="schedule-pagination-summary">Showing @defenseShowingFrom-@defenseShowingTo of @Model.DefenseTotalCount defenses</span>
+    <div class="schedule-pagination-controls">
+        @if (Model.DefensePage > 1)
         {
-            bool showPage = pageNumber <= 5 || pageNumber == Model.DefensePageCount || Math.Abs(pageNumber - Model.DefensePage) <= 1;
-            if (!showPage) { continue; }
-            if (defenseLastShownPage > 0 && pageNumber > defenseLastShownPage + 1) { <span class="defense-page-ellipsis" aria-hidden="true">…</span> }
-            bool isCurrentPage = pageNumber == Model.DefensePage;
-            <a class="defense-page-link @(isCurrentPage ? "active" : "")" href="@Url.Action("defenseschedule", "DefenseSchedule", new { area = "CapstoneCoordinator", page = pageNumber })" aria-current="@(isCurrentPage ? "page" : "false")">@pageNumber</a>
-            defenseLastShownPage = pageNumber;
+            <a class="schedule-page-link" href="@Url.Action("defenseschedule", "DefenseSchedule", new { area = "CapstoneCoordinator", page = Model.DefensePage - 1 })">Previous</a>
         }
-        <a class="defense-page-link pager-arrow @(Model.DefensePage >= Model.DefensePageCount ? "disabled" : "")" href="@Url.Action("defenseschedule", "DefenseSchedule", new { area = "CapstoneCoordinator", page = Math.Min(Model.DefensePageCount, Model.DefensePage + 1) })" aria-label="Next page" aria-disabled="@(Model.DefensePage >= Model.DefensePageCount)">›</a>
+        @for (int pageNumber = defenseFirstPage; pageNumber <= defenseLastPage; pageNumber++)
+        {
+            bool isCurrentPage = pageNumber == Model.DefensePage;
+            <a class="schedule-page-link @(isCurrentPage ? "active" : "")" href="@Url.Action("defenseschedule", "DefenseSchedule", new { area = "CapstoneCoordinator", page = pageNumber })" aria-current="@(isCurrentPage ? "page" : "")">@pageNumber</a>
+        }
+        @if (Model.DefensePage < Model.DefensePageCount)
+        {
+            <a class="schedule-page-link" href="@Url.Action("defenseschedule", "DefenseSchedule", new { area = "CapstoneCoordinator", page = Model.DefensePage + 1 })">Next</a>
+        }
     </div>
 </div>
 
@@ -182,11 +183,11 @@
                 </div>
                 <div class="pdf-viewer" aria-label="Manuscript PDF viewer">
                     <div class="pdf-toolbar">
-                        <button type="button" id="pdfPrev" aria-label="Previous page"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
-                        <span><span id="pdfPage">-</span> / <span id="pdfPages">-</span></span>
-                        <button type="button" id="pdfNext" aria-label="Next page"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
-                        <button type="button" id="pdfZoomOut" aria-label="Zoom out"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
-                        <button type="button" id="pdfZoomIn" aria-label="Zoom in"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+                        <button type="button" id="pdfPrev" aria-label="Previous page">‹</button>
+                        <span><span id="pdfPage">—</span> / <span id="pdfPages">—</span></span>
+                        <button type="button" id="pdfNext" aria-label="Next page">›</button>
+                        <button type="button" id="pdfZoomOut" aria-label="Zoom out">−</button>
+                        <button type="button" id="pdfZoomIn" aria-label="Zoom in">+</button>
                     </div>
                     <div class="pdf-canvas-wrap" id="pdfCanvasWrap">
                         <canvas id="pdfCanvas" hidden></canvas>
@@ -194,13 +195,20 @@
                     </div>
                 </div>
                 <span class="panel-footnote" id="mSubmittedNote"></span>
-            </div>
-
-            <div class="modal-panel panelists-panel">
                 <div class="keyword-summary">
                     <h4>Extracted Keywords</h4>
                     <p id="mKeywordNote" class="panel-footnote"></p>
                 </div>
+<style>
+    .manuscript-keywords { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0; }
+    .manuscript-keywords[hidden] { display: none; }
+    .manuscript-keywords .kw-label { font-size: 11px; font-weight: 700; color: #596b84; letter-spacing: .4px; text-transform: uppercase; margin-right: 2px; }
+    .manuscript-keywords .kw-chip { display: inline-block; padding: 3px 10px; border-radius: 999px; border: 1px solid #d5dceb; background: #f1f5f9; color: #334155; font-size: 11px; font-weight: 600; }
+</style>
+
+            </div>
+
+            <div class="modal-panel panelists-panel">
                 <div class="panel-header-row">
                     <h3 class="panel-title no-margin">Assigned Panelists</h3>
                 </div>
@@ -210,7 +218,6 @@
                     <span>Expertise Match</span>
                 </div>
                 <div id="mPanelists"></div>
-                <p class="panel-footnote" id="mKeywordNote"></p>
 
                 <h3 class="panel-title schedule-title">Proposed Defense Schedule</h3>
                 <dl class="defense-schedule">
@@ -229,7 +236,7 @@
     </div>
 </div>
 
-<script src="@Url.Content("~/Scripts/capstonecoordinator-app.js")?v=2.11"></script>
+<script src="@Url.Content("~/Scripts/capstonecoordinator-app.js")?v=9.1"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
     (function () {
@@ -275,12 +282,8 @@
             var context = canvas.getContext("2d");
             pdfDocument.getPage(pdfPageNumber).then(function (page) {
                 var base = page.getViewport({ scale: 1 });
-                var pdfWrap = $("pdfCanvasWrap");
-                var wrapStyle = window.getComputedStyle(pdfWrap);
-                var horizontalPadding = (parseFloat(wrapStyle.paddingLeft) || 0) + (parseFloat(wrapStyle.paddingRight) || 0);
-                var availableWidth = Math.max(1, pdfWrap.clientWidth - horizontalPadding);
-                var fitScale = availableWidth / base.width;
-                var viewport = page.getViewport({ scale: fitScale * pdfZoom });
+                var maxWidth = $("pdfCanvasWrap").clientWidth - 24;
+                var viewport = page.getViewport({ scale: Math.min(maxWidth / base.width, 1.5) * pdfZoom });
                 var ratio = window.devicePixelRatio || 1;
                 canvas.width = Math.floor(viewport.width * ratio);
                 canvas.height = Math.floor(viewport.height * ratio);
@@ -346,8 +349,28 @@
                 : "";
             var keywordSource = d.keywordSource === "pdf" ? "PDF" : d.keywordSource === "gemini-pdf" ? "PDF (Gemini extracted)" : d.keywordSource === "gemini-generated" ? "AI-suggested from PDF" : d.keywordSource === "submission-metadata" ? "submission metadata" : "";
             $("mKeywordNote").textContent = d.keywords
-                ? d.keywords + (keywordSource ? " · Source: " + keywordSource : "") + (d.keywordSource === "pdf-unavailable" ? " · PDF extraction was unavailable; using submission metadata." : "")
-                : (d.keywordSource === "pdf-unavailable" ? "Could not extract keywords from the PDF. Panel matching used the title and abstract." : "No manuscript keywords were found. Panel matching used the title and abstract.");
+                ? "Panel matching terms" + (keywordSource ? " (" + keywordSource + ")" : "") + ": " + d.keywords + (d.keywordSource === "pdf-unavailable" ? " · PDF keywords could not be extracted; using submission metadata." : "")
+                : (d.keywordSource === "pdf-unavailable" ? "PDF keywords could not be extracted; panel matching uses the title and abstract." : "No manuscript keywords were found; panel matching used the title and abstract.");
+
+            // Keywords the system extracted, shown right under "Submitted ..." in the manuscript viewer
+            (function () {
+                var box = document.getElementById("mKeywords");
+                if (!box) return;
+                box.innerHTML = "";
+                var words = String(d.keywords || "").split(",").map(function (w) { return w.trim(); }).filter(Boolean);
+                box.hidden = words.length === 0;
+                if (!words.length) return;
+                var label = document.createElement("span");
+                label.className = "kw-label";
+                label.textContent = "Keywords";
+                box.appendChild(label);
+                words.forEach(function (w) {
+                    var chip = document.createElement("span");
+                    chip.className = "kw-chip";
+                    chip.textContent = w;
+                    box.appendChild(chip);
+                });
+            })();
             loadManuscript("/CapstoneCoordinator/CoordinatorApi/manuscript?id=" + encodeURIComponent(d.subsystem2Id || d.id || ""));
 
             var list = $("mPanelists");
@@ -396,7 +419,6 @@
             overlay.classList.add("open");
             overlay.setAttribute("aria-hidden", "false");
             document.body.classList.add("modal-open");
-            window.requestAnimationFrame(function () { if (pdfDocument) renderPdfPage(); });
         }
 
         //for testing lang ng frontend para makita itsura (pa remove nalang pag aayusin backend)
@@ -456,11 +478,6 @@
         $("pdfZoomOut").addEventListener("click", function () { pdfZoom = Math.max(.5, pdfZoom / 1.2); renderPdfPage(); });
         $("pdfZoomIn").addEventListener("click", function () { pdfZoom = Math.min(3, pdfZoom * 1.2); renderPdfPage(); });
         window.addEventListener("resize", function () { if (pdfDocument && overlay.classList.contains("open")) renderPdfPage(); });
-        if (window.ResizeObserver) {
-            new ResizeObserver(function () {
-                if (pdfDocument && overlay.classList.contains("open")) renderPdfPage();
-            }).observe($("pdfCanvasWrap"));
-        }
 
         overlay.addEventListener("click", function (e) {
             if (e.target === overlay) closeModal();

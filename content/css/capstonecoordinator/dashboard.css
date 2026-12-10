@@ -161,7 +161,7 @@ body {
     }
 
     .dashboard-table-card .dashboard-table {
-        min-width: 790px;
+        min-width: 650px;
     }
 
         .dashboard-table-card .dashboard-table th {
@@ -176,16 +176,16 @@ body {
         }
 
             .dashboard-table-card .dashboard-table th:first-child {
-                width: 28%;
+                width: 34%;
                 padding-left: 0;
             }
 
             .dashboard-table-card .dashboard-table th:nth-child(2) {
-                width: 17%;
+                width: 18%;
             }
 
             .dashboard-table-card .dashboard-table th:nth-child(3) {
-                width: 15%;
+                width: 16%;
             }
 
             .dashboard-table-card .dashboard-table th:nth-child(4) {
@@ -200,11 +200,6 @@ body {
                 width: 11%;
             }
 
-            .dashboard-table-card .dashboard-table th:nth-child(7) {
-                width: 8%;
-                text-align: right;
-            }
-
         .dashboard-table-card .dashboard-table td {
             padding: 12px 7px;
             border-bottom: 1px solid #F0F2F5;
@@ -213,11 +208,6 @@ body {
             overflow-wrap: anywhere;
             vertical-align: middle;
         }
-
-            .dashboard-table-card .dashboard-table td:last-child {
-                text-align: right;
-                white-space: nowrap;
-            }
 
             .dashboard-table-card .dashboard-table td:first-child {
                 padding-left: 0;
@@ -263,24 +253,6 @@ body {
 
 .upcoming-defenses-table td {
     overflow-wrap: anywhere;
-}
-
-.dashboard-table-card .action-cell .btn-view {
-    min-width: 58px;
-    padding: 5px 11px;
-    border: 1px solid #344b68;
-    border-radius: 8px;
-    background: #fff;
-    color: #20344f;
-    font: inherit;
-    font-size: 11px;
-    cursor: pointer;
-}
-
-.dashboard-table-card .action-cell .btn-view:hover,
-.dashboard-table-card .action-cell .btn-view:focus-visible {
-    background: #20344f;
-    color: #fff;
 }
 
 .upcoming-defenses-table .manuscript-title-text {
@@ -586,9 +558,9 @@ body {
 }
 
 .status-badge.upcoming {
-    background-color: #fee2e2;
-    color: #b91c1c;
-    border: 1px solid #fecaca;
+    background-color: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fcd34d;
 }
 
 @media (max-width: 1000px) {

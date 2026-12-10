@@ -1,4 +1,4 @@
-@model Subsystem1.Areas.Dean.Models.OversightVm
+﻿@model Subsystem1.Areas.Dean.Models.OversightVm
 @{
     Layout = "~/Areas/Dean/Views/Shared/_DeanLayout.cshtml";
     var action = Convert.ToString(ViewContext.RouteData.Values["action"]);
@@ -33,15 +33,15 @@
         </div>
         <form method="get" action="@Url.Action("Exceptions", "Oversight", new { area = "Dean" })" class="sa-toolbar dean-exception-filters">
             <div class="sa-search"><i class="fa fa-magnifying-glass" aria-hidden="true"></i><input type="search" name="q" value="@Model.Query" placeholder="Search by group, title, author or adviser" aria-label="Search exceptions" autocomplete="off" /></div>
-            <div class="sa-filter @(String.IsNullOrWhiteSpace(Model.Status) ? "" : "is-active")"><label>Type</label><select name="status" onchange="this.form.submit()"><option value="">All</option><option value="Returned" @(Model.Status == "Returned" ? "selected" : "")>Returned</option><option value="Revision Required" @(Model.Status == "Revision Required" ? "selected" : "")>Revision Required</option><option value="Rejected" @(Model.Status == "Rejected" ? "selected" : "")>Rejected</option></select><i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i></div>
-            <div class="sa-filter @(Model.Batch.HasValue ? "is-active" : "")"><label>Batch</label><select name="batch" onchange="this.form.submit()"><option value="">All</option>@foreach (var batch in Model.Batches)
+            <div class="sa-filter @(String.IsNullOrWhiteSpace(Model.Status) ? "" : "is-active")"><label>Type</label><select name="status" data-autosubmit><option value="">All</option><option value="Returned" @(Model.Status == "Returned" ? "selected" : "")>Returned</option><option value="Revision Required" @(Model.Status == "Revision Required" ? "selected" : "")>Revision Required</option><option value="Rejected" @(Model.Status == "Rejected" ? "selected" : "")>Rejected</option></select><i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i></div>
+            <div class="sa-filter @(Model.Batch.HasValue ? "is-active" : "")"><label>Batch</label><select name="batch" data-autosubmit><option value="">All</option>@foreach (var batch in Model.Batches)
             {<option value="@batch" @(Model.Batch == batch ? "selected" : "")>@batch</option>}</select><i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i></div>
             <a class="dean-exception-reset" href="@Url.Action("Exceptions", "Oversight", new { area = "Dean" })">Reset filters</a>
         </form>
         <div class="dean-page-panel dean-exception-panel">
             <div class="dean-exception-panel-head"><h2>Unresolved Cases</h2><span>@flagged.Count cases</span></div>
-            <div class="dean-exception-table-wrap">
-                <table class="dean-record-table dean-exception-table">
+            <div class="dean-exception-table-wrap" data-pager-wrap>
+                <table class="dean-record-table dean-exception-table" data-pager data-pager-noun="cases">
                     <thead><tr><th>Manuscript</th><th>Type</th><th>Batch</th><th>Last Action</th></tr></thead>
                     <tbody>
                         @if (flagged.Count == 0)
@@ -69,11 +69,11 @@
         var maxCycles = Model.RecheckingDistribution.Select(x => x.Count).DefaultIfEmpty(0).Max();
         <form method="get" action="@Url.Action("Performance", "Oversight", new { area = "Dean" })" class="sa-toolbar dean-performance-filters">
             <div class="sa-search"><i class="fa fa-magnifying-glass" aria-hidden="true"></i><input type="search" name="q" value="@Model.Query" placeholder="Search groups, titles or advisers" aria-label="Search processing performance" autocomplete="off" /></div>
-            <div class="sa-filter @(Model.Batch.HasValue ? "is-active" : "")"><label>Batch</label><select name="batch" onchange="this.form.submit()"><option value="">All</option>@foreach (var batch in Model.Batches)
+            <div class="sa-filter @(Model.Batch.HasValue ? "is-active" : "")"><label>Batch</label><select name="batch" data-autosubmit><option value="">All</option>@foreach (var batch in Model.Batches)
             {<option value="@batch" @(Model.Batch == batch ? "selected" : "")>@batch</option>}</select><i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i></div>
-            <div class="sa-filter @(String.IsNullOrWhiteSpace(Model.Status) ? "" : "is-active")"><label>Status</label><select name="status" onchange="this.form.submit()"><option value="">All</option><option value="Submitted" @(Model.Status == "Submitted" ? "selected" : "")>Submitted</option><option value="Pending" @(Model.Status == "Pending" ? "selected" : "")>Pending</option><option value="Validated" @(Model.Status == "Validated" ? "selected" : "")>Validated</option><option value="Returned" @(Model.Status == "Returned" ? "selected" : "")>Returned</option><option value="Revision Required" @(Model.Status == "Revision Required" ? "selected" : "")>Revision Required</option><option value="Rejected" @(Model.Status == "Rejected" ? "selected" : "")>Rejected</option><option value="Disseminated" @(Model.Status == "Disseminated" ? "selected" : "")>Disseminated</option><option value="Filed" @(Model.Status == "Filed" ? "selected" : "")>Filed</option></select><i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i></div>
-            <div class="sa-filter dean-performance-sort"><label>Rank Groups By</label><select name="sort" onchange="this.form.submit()"><option value="wait" @(performanceSort == "wait" ? "selected" : "")>Longest Waiting Period</option><option value="review" @(performanceSort == "review" ? "selected" : "")>Longest Review Time</option><option value="rechecks" @(performanceSort == "rechecks" ? "selected" : "")>Most Rechecking Cycles</option></select><i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i></div>
-            <div class="sa-filter @(String.IsNullOrWhiteSpace(Model.Program) ? "" : "is-active")"><label>Program</label><select name="program" onchange="this.form.submit()"><option value="">All</option>@foreach (var program in Model.Programs)
+            <div class="sa-filter @(String.IsNullOrWhiteSpace(Model.Status) ? "" : "is-active")"><label>Status</label><select name="status" data-autosubmit><option value="">All</option><option value="Submitted" @(Model.Status == "Submitted" ? "selected" : "")>Submitted</option><option value="Pending" @(Model.Status == "Pending" ? "selected" : "")>Pending</option><option value="Validated" @(Model.Status == "Validated" ? "selected" : "")>Validated</option><option value="Returned" @(Model.Status == "Returned" ? "selected" : "")>Returned</option><option value="Revision Required" @(Model.Status == "Revision Required" ? "selected" : "")>Revision Required</option><option value="Rejected" @(Model.Status == "Rejected" ? "selected" : "")>Rejected</option><option value="Disseminated" @(Model.Status == "Disseminated" ? "selected" : "")>Disseminated</option><option value="Filed" @(Model.Status == "Filed" ? "selected" : "")>Filed</option></select><i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i></div>
+            <div class="sa-filter dean-performance-sort"><label>Rank Groups By</label><select name="sort" data-autosubmit><option value="wait" @(performanceSort == "wait" ? "selected" : "")>Longest Waiting Period</option><option value="review" @(performanceSort == "review" ? "selected" : "")>Longest Review Time</option><option value="rechecks" @(performanceSort == "rechecks" ? "selected" : "")>Most Rechecking Cycles</option></select><i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i></div>
+            <div class="sa-filter @(String.IsNullOrWhiteSpace(Model.Program) ? "" : "is-active")"><label>Program</label><select name="program" data-autosubmit><option value="">All</option>@foreach (var program in Model.Programs)
             {<option value="@program.Key" @(Model.Program == program.Key ? "selected" : "")>@program.Key</option>}</select><i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i></div>
             <a class="dean-performance-reset" href="@Url.Action("Performance", "Oversight", new { area = "Dean" })">Reset All<br />Filters</a>
         </form>
@@ -142,8 +142,8 @@
         <section class="dean-performance-section">
             <div class="dean-performance-section-head"><h2>Slowest Groups</h2><p>Top 10 ranked by the selected measure</p></div>
             <div class="dean-page-panel dean-performance-table-panel">
-                <div class="dean-exception-table-wrap">
-                    <table class="dean-record-table dean-performance-table">
+                <div class="dean-exception-table-wrap" data-pager-wrap>
+                    <table class="dean-record-table dean-performance-table" data-pager data-pager-noun="groups">
                         <thead><tr><th>Group / Student</th><th>Title</th><th>Batch</th><th>Status</th><th>Review</th><th>Waiting</th><th>Cycles</th></tr></thead>
                         <tbody>
                             @if (Model.SlowestGroups.Count == 0)

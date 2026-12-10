@@ -1,8 +1,8 @@
-@model Subsystem1.Areas.Dean.Models.DefenseScheduleViewModel
+﻿@model Subsystem1.Areas.Dean.Models.DefenseScheduleViewModel
 @{
     ViewBag.Title = "DefenseScheduleView";
 }
-<link href="@Url.Content("~/Content/css/Dean.css")?v=1.6" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/Dean.css")?v=4.8" rel="stylesheet" type="text/css" />
 <div class="dashboard-header">
     <div class="header-text">
         <h1 class="page-title">Defense Schedule</h1>
@@ -68,34 +68,32 @@
 }
 
 <div class="sa-card">
-    <table class="sa-table dean-defense-table">
+    <table class="sa-table">
         <thead>
             <tr>
-                <th class="ds-manuscript-col">MANUSCRIPT</th>
-                <th class="ds-author-col">PROJECT MANAGER</th>
-                <th class="ds-adviser-col">ADVISER</th>
-                <th class="ds-type-col">TYPE</th>
-                <th class="ds-date-col">DATE</th>
-                <th class="ds-time-col">TIME</th>
-                <th class="ds-room-col">ROOM</th>
-                <th class="ds-status-col">STATUS</th>
+                <th>MANUSCRIPT</th>
+                <th>PROJECT MANAGER</th>
+                <th>ADVISER</th>
+                <th>DATE</th>
+                <th>TIME</th>
+                <th>ROOM</th>
+                <th class="status-col">STATUS</th>
             </tr>
         </thead>
         <tbody>
             @if (!Model.Items.Any())
             {
-                <tr><td colspan="8" class="sa-empty">No defense schedules found.</td></tr>
+                <tr><td colspan="7" class="sa-empty">No defense schedules found.</td></tr>
             }
             @foreach (var i in Model.Items)
             {
-                <tr class="sa-row-click" tabindex="0" data-sa-open data-id="@i.Id" data-sy="@Subsystem1.Data.SchoolYear.Of(i.Date)">
+                <tr class="sa-row-click" data-sa-open data-id="@i.Id" data-sy="@Subsystem1.Data.SchoolYear.Of(i.Date)">
                     <td class="sa-title">
                         <strong>@i.Manuscript</strong>
                         <span class="sa-chip chip-@i.ProgramClass">@i.Section</span>
                     </td>
                     <td>@i.Author</td>
                     <td>@i.Adviser</td>
-                    <td class="type-cell"><span class="defense-type-badge @i.TypeClass">@i.Type</span></td>
                     <td>@i.Date.ToString("MM-dd-yy")</td>
                     <td>@i.TimeRange</td>
                     <td>@i.Room</td>
@@ -109,29 +107,32 @@
 @{
     int defenseFirstRow = Model.Total == 0 ? 0 : (Model.Page - 1) * Model.PageSize + 1;
     int defenseLastRow = Math.Min(Model.Page * Model.PageSize, Model.Total);
+    int defenseFirstPage = Math.Max(1, Model.Page - 2);
+    int defenseLastPage = Math.Min(Model.PageCount, Model.Page + 2);
 }
-<footer class="dean-defense-pagination">
-    <span>Showing @defenseFirstRow-@defenseLastRow of @Model.Total defenses</span>
-    <div class="dean-defense-pages">
-        <a class="pager-arrow @(Model.Page <= 1 ? "disabled" : "")" href="@Url.Action("DefenseScheduleView", "DefenseSchedule", new { area = "Dean", search = Model.Search, program = Model.Program, status = Model.Status, adviser = Model.Adviser, page = Math.Max(1, Model.Page - 1) })" aria-label="Previous page" aria-disabled="@(Model.Page <= 1)">‹</a>
-        @{ int defenseLastShownPage = 0; }
-        @for (int pageNumber = 1; pageNumber <= Model.PageCount; pageNumber++)
+<footer class="schedule-pagination">
+    <span class="schedule-pagination-summary">Showing @defenseFirstRow-@defenseLastRow of @Model.Total defenses</span>
+    <div class="schedule-pagination-controls">
+        @if (Model.Page > 1)
         {
-            bool showPage = pageNumber <= 5 || pageNumber == Model.PageCount || Math.Abs(pageNumber - Model.Page) <= 1;
-            if (!showPage) { continue; }
-            if (defenseLastShownPage > 0 && pageNumber > defenseLastShownPage + 1) { <span class="dean-page-ellipsis" aria-hidden="true">…</span> }
-            bool isCurrentPage = pageNumber == Model.Page;
-            <a class="@(isCurrentPage ? "active" : "")" href="@Url.Action("DefenseScheduleView", "DefenseSchedule", new { area = "Dean", search = Model.Search, program = Model.Program, status = Model.Status, adviser = Model.Adviser, page = pageNumber })" aria-current="@(isCurrentPage ? "page" : "false")">@pageNumber</a>
-            defenseLastShownPage = pageNumber;
+            <a class="schedule-page-link" href="@Url.Action("DefenseScheduleView", "DefenseSchedule", new { area = "Dean", search = Model.Search, program = Model.Program, status = Model.Status, adviser = Model.Adviser, page = Model.Page - 1 })">Previous</a>
         }
-        <a class="pager-arrow @(Model.Page >= Model.PageCount ? "disabled" : "")" href="@Url.Action("DefenseScheduleView", "DefenseSchedule", new { area = "Dean", search = Model.Search, program = Model.Program, status = Model.Status, adviser = Model.Adviser, page = Math.Min(Model.PageCount, Model.Page + 1) })" aria-label="Next page" aria-disabled="@(Model.Page >= Model.PageCount)">›</a>
+        @for (int pageNumber = defenseFirstPage; pageNumber <= defenseLastPage; pageNumber++)
+        {
+            bool isCurrentPage = pageNumber == Model.Page;
+            <a class="schedule-page-link @(isCurrentPage ? "active" : "")" href="@Url.Action("DefenseScheduleView", "DefenseSchedule", new { area = "Dean", search = Model.Search, program = Model.Program, status = Model.Status, adviser = Model.Adviser, page = pageNumber })" aria-current="@(isCurrentPage ? "page" : "")">@pageNumber</a>
+        }
+        @if (Model.Page < Model.PageCount)
+        {
+            <a class="schedule-page-link" href="@Url.Action("DefenseScheduleView", "DefenseSchedule", new { area = "Dean", search = Model.Search, program = Model.Program, status = Model.Status, adviser = Model.Adviser, page = Model.Page + 1 })">Next</a>
+        }
     </div>
 </footer>
 
 @Html.Partial("_ScheduleApprovalModal")
 
 @section scripts {
-    <script src="@Url.Content("~/Scripts/DeanSchedApproval.js")?v=1.4"></script>
+    <script src="@Url.Content("~/Scripts/DeanSchedApproval.js")?v=2.2"></script>
     <script src="@Url.Content("~/Scripts/DeanDefenseSched.js")?v=1.0"></script>
     <script src="@Url.Content("~/Scripts/dean-select.js")?v=1.0"></script>
 }

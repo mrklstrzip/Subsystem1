@@ -190,7 +190,7 @@ body {
 }
 
 .manuscript-col {
-    width: 20%;
+    width: 26%;
 }
 
 .author-col {
@@ -198,19 +198,15 @@ body {
 }
 
 .adviser-col {
-    width: 16%;
-}
-
-.defense-type-col {
-    width: 9%;
+    width: 18%;
 }
 
 .date-col {
-    width: 9%;
+    width: 10%;
 }
 
 .time-col {
-    width: 13%;
+    width: 15%;
 }
 
 .room-col {
@@ -218,83 +214,8 @@ body {
 }
 
 .status-col {
-    width: 9%;
+    width: 7%;
 }
-
-#defenseScheduleTable .adviser-col {
-    width: 14%;
-}
-
-#defenseScheduleTable .time-col {
-    width: 15%;
-}
-
-.defense-type-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 26px;
-    padding: 4px 10px;
-    border: 1px solid #cbd5e1;
-    border-radius: 999px;
-    background: #f1f5f9;
-    color: #334155;
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 1;
-    white-space: nowrap;
-}
-
-    .defense-type-badge.redefense {
-        border-color: #ddd6fe;
-        background: #f5f3ff;
-        color: #5b21b6;
-    }
-
-.admin-status-col {
-    width: 19%;
-}
-
-/* Keep the admin Manuscript Management columns within the card at desktop widths. */
-#scheduleTable {
-    min-width: 0;
-    table-layout: fixed;
-}
-
-    #scheduleTable .manuscript-col {
-        width: 32%;
-    }
-
-    #scheduleTable .author-col {
-        width: 16%;
-    }
-
-    #scheduleTable .section-col {
-        width: 8%;
-    }
-
-    #scheduleTable .adviser-col {
-        width: 10%;
-    }
-
-    #scheduleTable .type-col {
-        width: 9%;
-        min-width: 0;
-    }
-
-    #scheduleTable .date-col {
-        width: 8%;
-    }
-
-    #scheduleTable .management-status-col {
-        width: 17%;
-    }
-
-    #scheduleTable th,
-    #scheduleTable td {
-        padding-right: 16px;
-        padding-left: 16px;
-    }
 
 .schedule-table td {
     padding: 18px 20px;
@@ -302,29 +223,6 @@ body {
     color: #1a202c;
     border-bottom: 1px solid #F4F5F7;
     vertical-align: middle;
-}
-
-#defenseScheduleTable tbody td:not(:first-child),
-#defenseScheduleTable tbody td:not(:first-child) *,
-#scheduleTable tbody td:not(:first-child),
-#scheduleTable tbody td:not(:first-child) * {
-    font-weight: 400;
-}
-
-#defenseScheduleTable tbody td:first-child .manuscript-title-text,
-#scheduleTable tbody td:first-child.manuscript-title-cell {
-    font-weight: 600;
-}
-
-#defenseScheduleTable tbody td.type-cell,
-#defenseScheduleTable tbody td.type-cell *,
-#defenseScheduleTable tbody td.status-cell,
-#defenseScheduleTable tbody td.status-cell *,
-#scheduleTable tbody td.type-cell,
-#scheduleTable tbody td.type-cell *,
-#scheduleTable tbody td.status-cell,
-#scheduleTable tbody td.status-cell * {
-    font-weight: 600;
 }
 
 .schedule-table tr:last-child td {
@@ -337,19 +235,9 @@ body {
     transition: background-color 0.15s ease;
 }
 
-    .schedule-table tbody tr.clickable-row:hover td,
-    .schedule-table tbody tr.clickable-row:focus td,
-    .schedule-table tbody tr.clickable-row:active td {
-        background-color: #F5F8FB;
-    }
-
-    .schedule-table tbody tr.clickable-row:focus {
-        outline: 2px solid #7890b5;
-        outline-offset: -2px;
-    }
-
     .schedule-table tbody tr.clickable-row:hover, .schedule-table tbody tr.clickable-row:focus {
         background-color: #F5F8FB;
+        outline: none;
     }
 
 .manuscript-title-text {
@@ -416,9 +304,9 @@ body {
     }
 
     .status-badge.upcoming {
-        background-color: #fee2e2;
-        color: #b91c1c;
-        border: 1px solid #fecaca;
+        background-color: #fef3c7;
+        color: #92400e;
+        border: 1px solid #fcd34d;
     }
 
 /* ==========================================================================
@@ -604,97 +492,19 @@ body.modal-open {
     margin-bottom: 14px;
 }
 
-.manuscript-viewer-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 8px;
-}
-
-    .manuscript-viewer-header .panel-title {
-        margin: 0;
-    }
-
-.manuscript-open-link {
-    color: #405875;
-    font-size: 11px;
-    font-weight: 700;
-}
-
-.pdf-viewer {
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    overflow: hidden;
-    background: #f3f4f6;
-}
-
-.pdf-toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 5px 8px;
-    background: #f8fafc;
-    border-bottom: 1px solid #e5e7eb;
-    color: #4b5563;
-    font-size: 11px;
-}
-
-    .pdf-toolbar button {
-        width: 25px;
-        height: 24px;
-        border: 1px solid #d1d5db;
-        border-radius: 4px;
-        background: #fff;
-        color: #374151;
-        cursor: pointer;
-        font-size: 16px;
-        line-height: 1;
-    }
-
-        .pdf-toolbar button:disabled {
-            opacity: .45;
-            cursor: default;
-        }
-
-.pdf-canvas-wrap {
-    height: 230px;
-    padding: 10px;
-    overflow: auto;
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-}
-
-    .pdf-canvas-wrap canvas {
-        background: #fff;
-        box-shadow: 0 1px 5px #0002;
-    }
-
-.pdf-message {
-    align-self: center;
-    margin: 0;
-    color: #6b7280;
-    font-size: 11px;
-    text-align: center;
-}
-
-.manuscript-abstract {
-    margin-top: 10px;
-    color: #374151;
-    font-size: 11px;
-}
-
-    .manuscript-abstract summary {
-        cursor: pointer;
-        font-weight: 700;
-    }
-
-    .manuscript-abstract .panel-text {
-        margin: 8px 0 0;
-        white-space: pre-wrap;
-    }
+.manuscript-viewer-header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:8px; }
+.manuscript-viewer-header .panel-title { margin:0; }
+.manuscript-open-link { color:#405875; font-size:11px; font-weight:700; }
+.pdf-viewer { border:1px solid #e5e7eb; border-radius:8px; overflow:hidden; background:#f3f4f6; }
+.pdf-toolbar { display:flex; align-items:center; justify-content:center; gap:8px; padding:5px 8px; background:#f8fafc; border-bottom:1px solid #e5e7eb; color:#4b5563; font-size:11px; }
+.pdf-toolbar button { width:25px; height:24px; border:1px solid #d1d5db; border-radius:4px; background:#fff; color:#374151; cursor:pointer; font-size:16px; line-height:1; }
+.pdf-toolbar button:disabled { opacity:.45; cursor:default; }
+.pdf-canvas-wrap { height:230px; padding:10px; overflow:auto; display:flex; align-items:flex-start; justify-content:center; }
+.pdf-canvas-wrap canvas { background:#fff; box-shadow:0 1px 5px #0002; }
+.pdf-message { align-self:center; margin:0; color:#6b7280; font-size:11px; text-align:center; }
+.manuscript-abstract { margin-top:10px; color:#374151; font-size:11px; }
+.manuscript-abstract summary { cursor:pointer; font-weight:700; }
+.manuscript-abstract .panel-text { margin:8px 0 0; white-space:pre-wrap; }
 
 /* ---- Panelists ---- */
 .panel-header-row {

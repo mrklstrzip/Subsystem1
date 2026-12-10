@@ -132,12 +132,18 @@
         return nativeSubmit.apply(this, arguments);
     };
 
+    // file downloads (CSV / Excel exports) never leave the page, so no loading modal for them
+    function isDownloadLink(a) {
+        var href = (a.getAttribute("href") || "").toLowerCase();
+        return a.hasAttribute("download") || a.hasAttribute("data-no-loading") || /\/export[a-z]*(\?|\/|$)/.test(href);
+    }
+
     // ---------- links to other pages ----------
     document.addEventListener("click", function (e) {
         if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
         var a = e.target.closest ? e.target.closest("a[href]") : null;
         if (!a) return;
-        if (a.hasAttribute("data-no-loading") || a.hasAttribute("download")) dontShowForNextUnload();
+        if (isDownloadLink(a)) { dontShowForNextUnload(); return; }
         setTimeout(function () {
             if (e.defaultPrevented) return;
             var href = a.getAttribute("href") || "";

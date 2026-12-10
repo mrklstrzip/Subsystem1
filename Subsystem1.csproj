@@ -234,6 +234,7 @@
     <Content Include="Content\css\capstonecoordinator\defenseschedule.css" />
     <Content Include="Content\css\capstonecoordinator\schedulemanagement.css" />
     <Content Include="Content\css\capstonecoordinator\dashboard.css" />
+    <Content Include="Content\css\admin\admin-modals.css" />
     <Content Include="Content\css\admin\dashboard.css" />
     <Content Include="Content\css\Dean.css" />
     <Content Include="Content\css\modal-system.css" />
@@ -289,7 +290,6 @@
     <Content Include="Scripts\dean-notifications.js" />
     <Content Include="Scripts\dean-profile.js" />
     <Content Include="Scripts\dean-select.js" />
-    <Content Include="Scripts\completed-manuscripts-filters.js" />
     <Content Include="Scripts\loading.js" />
     <Content Include="Scripts\notice.js" />
     <Content Include="Scripts\xlsx.full.min.js" />
@@ -311,6 +311,7 @@
     <Content Include="Scripts\dean-schedule-privacy.js" />
     <Content Include="Scripts\modal-system.js" />
     <Content Include="Scripts\recent-pager.js" />
+    <Content Include="Scripts\table-pager.js" />
     <Content Include="Scripts\school-year-filter.js" />
     <Content Include="Scripts\search-experience.js" />
     <Content Include="Scripts\dummy-users.js" />
@@ -323,6 +324,11 @@
     <Content Include="Areas\CapstoneCoordinator\Views\Invitation\invitations.cshtml" />
     <Content Include="Areas\Auth\Views\Signup\signup.cshtml" />
     <Content Include="Content\css\capstonecoordinator\invitations.css" />
+    <Content Include="Content\css\capstonecoordinator\cc-pagination.css" />
+    <Content Include="Scripts\completed-manuscripts-filters.js" />
+    <Content Include="Scripts\repository-modal.js" />
+    <Content Include="Scripts\records-modal.js" />
+    <Content Include="Scripts\xlsx-table.js" />
     <Content Include="Scripts\coordinator-invitations.js" />
   </ItemGroup>
   <ItemGroup>
@@ -442,7 +448,6 @@
     <Content Include="Areas\Dean\Views\Oversight\Index.cshtml" />
     <Content Include="Areas\Dean\Views\Oversight\Records.cshtml" />
     <Content Include="Areas\Dean\Views\Oversight\Record.cshtml" />
-    <Content Include="Areas\Dean\Views\Oversight\Monitoring.cshtml" />
     <Content Include="Areas\Dean\Views\Oversight\Reports.cshtml" />
     <Content Include="Areas\Dean\Views\Repository\Index.cshtml" />
     <Content Include="Areas\Dean\Views\Repository\Paper.cshtml" />
@@ -459,9 +464,13 @@
     <Content Include="Areas\Auth\Views\ForgotPassword\forgotpassword.cshtml" />
     <Content Include="Areas\CapstoneCoordinator\Views\ScheduleManagement\schedulemanagement.cshtml" />
     <Content Include="Areas\CapstoneCoordinator\Views\ClearedSubmissions\Index.cshtml" />
+    <Content Include="Areas\CapstoneCoordinator\Views\ClearedSubmissions\ViewManuscript.cshtml" />
+    <Content Include="Areas\CapstoneCoordinator\Views\Shared\_ScheduleModal.cshtml" />
     <Content Include="Content\css\capstonecoordinator\clearedsubmissions.css" />
+    <Content Include="Content\css\capstonecoordinator\cc-repository.css" />
     <Content Include="Areas\CapstoneCoordinator\Views\Shared\_NotificationItems.cshtml" />
     <Content Include="Areas\Dean\Views\Shared\_NotificationItems.cshtml" />
+    <Content Include="connectionStrings.config" />
     <Content Include="Content\fonts\Inter\InterVariable.ttf" />
     <Content Include="Content\fonts\Inter\InterVariable-Italic.ttf" />
     <Content Include="Content\fonts\Newsreader\Newsreader-Italic-Variable.ttf" />
@@ -474,6 +483,7 @@
     <Content Include="Content\css\dean-repository.css" />
     <Content Include="Content\images\student-avatar.png" />
     <Content Include="Areas\Auth\Views\Request\request.cshtml" />
+    <Content Include="smtp.secrets.config" />
     <None Include="Web.Debug.config">
       <DependentUpon>Web.config</DependentUpon>
     </None>
@@ -484,6 +494,8 @@
   <ItemGroup>
     <Folder Include="Areas\Admin\Models\" />
     <Folder Include="Areas\Admin\ViewModels\" />
+    <Folder Include="Areas\Admin\Views\DefenseSchedule\" />
+    <Folder Include="Areas\Admin\Views\ScheduleApproval\" />
     <Folder Include="Areas\Auth\Models\" />
     <Folder Include="Areas\Auth\ViewModels\" />
     <Folder Include="Areas\CampusDirector\Models\" />

@@ -1,6 +1,13 @@
-@model Subsystem1.Areas.CapstoneCoordinator.Models.CoordinatorData
-@* Schedule pop-up (view / edit panelists, date, time and room). Used by Manuscript Management and the Dashboard. *@
-<div class="modal-overlay" id="scheduleModal" aria-hidden="true" data-api-base="@Url.Content("~/CapstoneCoordinator/CoordinatorApi/")">
+﻿@model Subsystem1.Areas.CapstoneCoordinator.Models.CoordinatorData
+<style>
+    .manuscript-keywords { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0; }
+    .manuscript-keywords[hidden] { display: none; }
+    .manuscript-keywords .kw-label { font-size: 11px; font-weight: 700; color: #596b84; letter-spacing: .4px; text-transform: uppercase; margin-right: 2px; }
+    .manuscript-keywords .kw-chip { display: inline-block; padding: 3px 10px; border-radius: 999px; border: 1px solid #d5dceb; background: #f1f5f9; color: #334155; font-size: 11px; font-weight: 600; }
+</style>
+@* Schedule pop-up (view / edit panelists, date, time and room). Used by Manuscript Management and the Dashboard.
+   The Admin uses the same pop-up view only: ViewData["ScheduleApiBase"] points it to the Admin API and ViewData["ScheduleViewOnly"] = true hides Edit and Submit. *@
+<div class="modal-overlay" id="scheduleModal" aria-hidden="true" data-api-base="@(ViewData["ScheduleApiBase"] as string ?? Url.Content("~/CapstoneCoordinator/CoordinatorApi/"))" data-view-only="@(ViewData["ScheduleViewOnly"] is bool && (bool)ViewData["ScheduleViewOnly"] ? "true" : "false")">
     <div class="schedule-modal" role="dialog" aria-modal="true" aria-labelledby="modalHeading">
 
         <button type="button" class="modal-close-icon" id="modalCloseIcon" aria-label="Close">
@@ -56,11 +63,11 @@
                 </div>
                 <div class="pdf-viewer" id="mPdfViewer" aria-label="Manuscript PDF viewer">
                     <div class="pdf-toolbar">
-                        <button type="button" id="pdfPrev" aria-label="Previous page"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
-                        <span><span id="pdfPage">-</span> / <span id="pdfPages">-</span></span>
-                        <button type="button" id="pdfNext" aria-label="Next page"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
-                        <button type="button" id="pdfZoomOut" aria-label="Zoom out"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
-                        <button type="button" id="pdfZoomIn" aria-label="Zoom in"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+                        <button type="button" id="pdfPrev" aria-label="Previous page">‹</button>
+                        <span><span id="pdfPage">—</span> / <span id="pdfPages">—</span></span>
+                        <button type="button" id="pdfNext" aria-label="Next page">›</button>
+                        <button type="button" id="pdfZoomOut" aria-label="Zoom out">−</button>
+                        <button type="button" id="pdfZoomIn" aria-label="Zoom in">+</button>
                     </div>
                     <div class="pdf-canvas-wrap" id="pdfCanvasWrap">
                         <canvas id="pdfCanvas"></canvas>
@@ -68,13 +75,13 @@
                     </div>
                 </div>
                 <span class="panel-footnote" id="mSubmittedNote"></span>
-            </div>
-
-            <div class="modal-panel panelists-panel">
                 <div class="keyword-summary">
                     <h4>Extracted Keywords</h4>
                     <p id="mKeywordNote" class="panel-footnote"></p>
                 </div>
+            </div>
+
+            <div class="modal-panel panelists-panel">
                 <div class="panel-header-row">
                     <h3 class="panel-title no-margin">Assigned Panelists</h3>
                     <div class="edit-actions">

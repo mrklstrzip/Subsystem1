@@ -1,4 +1,4 @@
-@{
+﻿@{
     Layout = "~/Areas/Dean/Views/Shared/_DeanLayout.cshtml";
     var events = ViewBag.Events as System.Collections.Generic.List<MongoDB.Bson.BsonDocument>;
 }
@@ -10,8 +10,8 @@
         <a class="active" href="@Url.Action("Audit", "Oversight", new { area = "Dean" })">Audit Trail</a>
     </nav>
 
-    <div class="sa-card dean-audit-card">
-        <table class="sa-table dean-audit-table">
+    <div class="sa-card dean-audit-card" data-pager-wrap>
+        <table class="sa-table dean-audit-table" data-pager data-pager-noun="events">
             <colgroup><col class="audit-date-col" /><col class="audit-module-col" /><col class="audit-actor-col" /><col class="audit-action-col" /><col class="audit-target-col" /><col class="audit-details-col" /></colgroup>
             <thead>
                 <tr><th>Date / Time</th><th>Module</th><th>Actor</th><th>Action</th><th>Target</th><th>Details</th></tr>

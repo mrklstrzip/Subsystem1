@@ -10,7 +10,7 @@
 <link href="@Url.Content("~/Content/css/capstonecoordinator/clearedsubmissions.css")?v=2.2" rel="stylesheet" type="text/css" />
 
 <section class="dean-paper-page completed-paper-page">
-    <a class="dean-paper-back" href="@Url.Action("Index", "ClearedSubmissions", new { area = "CapstoneCoordinator" })"><i class="fa fa-arrow-left" aria-hidden="true"></i> Back to Completed Manuscripts</a>
+    <a class="dean-paper-back" href="@Url.Action("Index", "ClearedSubmissions", new { area = "CapstoneCoordinator" })"><i class="fa fa-arrow-left" aria-hidden="true"></i> Back to Repository</a>
     <article class="dean-paper-card">
         <h1>@Model.Title</h1>
 
@@ -25,7 +25,7 @@
         <div class="dean-paper-status-row">
             <div><span>Filed on</span><strong>@(recordDate.HasValue ? recordDate.Value.ToLocalTime().ToString("MMM d, yyyy", CultureInfo.InvariantCulture) : "Not recorded")</strong></div>
             <div><span>Repository status</span><strong class="dean-paper-status">@repositoryStatus</strong></div>
-            <div><span>Program / Section</span><strong>@Model.Program / @Model.Section</strong></div>
+            <div><span>Section</span><strong>@{ string vSec = (Model.Section ?? "").Trim(), vProg = (Model.Program ?? "").Trim(); }@(vSec == "" ? vProg : (System.Text.RegularExpressions.Regex.IsMatch(vSec, "^[A-Za-z]{2,}") || vProg == "" ? vSec : vProg + "-" + vSec))</strong></div>
         </div>
 
         <section class="dean-paper-abstract">
