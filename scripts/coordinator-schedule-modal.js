@@ -1,10 +1,9 @@
-﻿/* Capstone Coordinator - the "Generated Schedule" pop-up (Schedule Management and Under Review).
+/* Capstone Coordinator - the "Generated Schedule" pop-up (Schedule Management and Under Review).
    Everything is read from / saved to the database through CoordinatorApi.
    Use:  CCSchedule.open(scheduleId)   */
 (function () {
     'use strict';
 
-    var API = '/CapstoneCoordinator/CoordinatorApi/';
     var LOGIN_URL = '/Auth/Login/login';
     var PANEL_SIZE = 3;
     var STATUS_LABELS = { 'to-submit': 'To Submit', 'under-review': 'Under Review', 'submitted': 'Submitted' };
@@ -12,6 +11,8 @@
 
     var overlay = document.getElementById('scheduleModal');
     if (!overlay) return;
+    var API = overlay.getAttribute('data-api-base') || '/CapstoneCoordinator/CoordinatorApi/';
+    var VIEW_ONLY = overlay.getAttribute('data-view-only') === 'true';   // Admin: same pop-up, no Edit / Submit
 
     function $(id) { return document.getElementById(id); }
 
@@ -28,6 +29,7 @@
     var pdfPageNumber = 1;
     var pdfZoom = 1;
     var pdfLoadId = 0;
+    var pdfRenderId = 0;
     var pdfRenderTask = null;
 
     if (window.pdfjsLib) {
@@ -47,7 +49,15 @@
             opts.headers['Content-Type'] = 'application/json';
             opts.body = JSON.stringify(body);
         }
-        return fetch(API + action, opts).then(function (r) { return r.json(); }).then(function (res) {
+        return fetch(API + action, opts).then(function (r) {
+            return r.text().then(function (text) {
+                var res;
+                try { res = JSON.parse(text); }
+                catch (e) { throw new Error('Schedule service returned HTTP ' + r.status + ' without a JSON response.'); }
+                if (!r.ok) throw new Error((res && res.message) || ('Schedule service returned HTTP ' + r.status + '.'));
+                return res;
+            });
+        }).then(function (res) {
             if (res && res.unauthorized) {
                 try { localStorage.removeItem('loggedInUser'); } catch (e) { }
                 window.location.href = LOGIN_URL;
@@ -82,30 +92,58 @@
 
     function renderPdfPage() {
         if (!pdfDocument) return;
-        var canvas = $('pdfCanvas');
-        var context = canvas.getContext('2d');
-        pdfDocument.getPage(pdfPageNumber).then(function (page) {
+        var doc = pdfDocument;
+        var loadId = pdfLoadId;
+        var renderId = ++pdfRenderId;
+        var pageNumber = pdfPageNumber;
+        var zoom = pdfZoom;
+        var previousTask = pdfRenderTask;
+        pdfRenderTask = null;
+        if (previousTask) {
+            try { previousTask.cancel(); } catch (e) { }
+        }
+        var priorRender = previousTask ? previousTask.promise.catch(function () { }) : Promise.resolve();
+        $('pdfMessage').hidden = false;
+        $('pdfMessage').textContent = 'Rendering page…';
+        priorRender.then(function () {
+            if (renderId !== pdfRenderId || loadId !== pdfLoadId || doc !== pdfDocument) return null;
+            return doc.getPage(pageNumber);
+        }).then(function (page) {
+            if (!page || renderId !== pdfRenderId || loadId !== pdfLoadId || doc !== pdfDocument) return;
+            var canvas = $('pdfCanvas');
+            var context = canvas.getContext('2d');
             var base = page.getViewport({ scale: 1 });
-            var maxWidth = $('pdfCanvasWrap').clientWidth - 24;
-            var viewport = page.getViewport({ scale: Math.min(maxWidth / base.width, 1.5) * pdfZoom });
+            var wrap = $('pdfCanvasWrap');
+            var wrapStyle = window.getComputedStyle(wrap);
+            var horizontalPadding = (parseFloat(wrapStyle.paddingLeft) || 0) + (parseFloat(wrapStyle.paddingRight) || 0);
+            var availableWidth = Math.max(1, wrap.clientWidth - horizontalPadding);
+            var fitScale = availableWidth / base.width;
+            var viewport = page.getViewport({ scale: fitScale * zoom });
             var ratio = window.devicePixelRatio || 1;
             canvas.width = Math.floor(viewport.width * ratio);
             canvas.height = Math.floor(viewport.height * ratio);
             canvas.style.width = Math.floor(viewport.width) + 'px';
             canvas.style.height = Math.floor(viewport.height) + 'px';
+            context.clearRect(0, 0, canvas.width, canvas.height);
             context.setTransform(ratio, 0, 0, ratio, 0, 0);
-            if (pdfRenderTask) pdfRenderTask.cancel();
             pdfRenderTask = page.render({ canvasContext: context, viewport: viewport });
-            pdfRenderTask.promise.catch(function () { });
-            $('pdfPage').textContent = pdfPageNumber;
-            $('pdfPages').textContent = pdfDocument.numPages;
-            $('pdfPrev').disabled = pdfPageNumber <= 1;
-            $('pdfNext').disabled = pdfPageNumber >= pdfDocument.numPages;
+            $('pdfPage').textContent = pageNumber;
+            $('pdfPages').textContent = doc.numPages;
+            $('pdfPrev').disabled = pageNumber <= 1;
+            $('pdfNext').disabled = pageNumber >= doc.numPages;
+            return pdfRenderTask.promise.then(function () {
+                if (renderId === pdfRenderId && loadId === pdfLoadId) $('pdfMessage').hidden = true;
+            });
+        }).catch(function (error) {
+            if (renderId !== pdfRenderId || loadId !== pdfLoadId || (error && error.name === 'RenderingCancelledException')) return;
+            $('pdfMessage').hidden = false;
+            $('pdfMessage').textContent = 'Could not render this PDF page. Use Open PDF to view the manuscript.';
         });
     }
 
     function loadManuscript(url) {
         var id = ++pdfLoadId;
+        ++pdfRenderId;
         var link = $('mManuscriptOpen');
         var message = $('pdfMessage');
         var canvas = $('pdfCanvas');
@@ -116,7 +154,7 @@
         var parsed;
         try { parsed = new URL(url || '', window.location.href); } catch (e) { parsed = null; }
         var valid = parsed && parsed.origin === window.location.origin &&
-            /\/CapstoneCoordinator\/CoordinatorApi\/manuscript$/i.test(parsed.pathname);
+            /\/(CapstoneCoordinator\/CoordinatorApi|Admin\/AdminApi)\/manuscript$/i.test(parsed.pathname);
         link.hidden = !valid;
         if (valid) link.href = parsed.href;
         if (!valid) { message.textContent = 'No PDF manuscript is available for this submission.'; return; }
@@ -214,8 +252,27 @@
                 wrap.appendChild(pill);
                 row.appendChild(wrap);
             }
+
+            var decision = document.createElement('span');
+            decision.className = 'panelist-decision ' + String(p && p.status || 'Pending').toLowerCase();
+            decision.textContent = p && p.status ? p.status : 'Pending';
+            if (p && p.responseReason) decision.title = 'Rejection reason: ' + p.responseReason;
+            row.appendChild(decision);
             list.appendChild(row);
         }
+    }
+
+    // The building of a room, read from the room list the page already carries (room name -> building).
+    function buildingOfRoom(room) {
+        var name = String(room || '').trim().toLowerCase();
+        if (!name) return '';
+        var options = document.querySelectorAll('#roomList option');
+        for (var i = 0; i < options.length; i++) {
+            if (String(options[i].value || '').trim().toLowerCase() === name) {
+                return String(options[i].getAttribute('data-building') || '').trim();
+            }
+        }
+        return '';
     }
 
     function renderSchedule() {
@@ -223,6 +280,7 @@
         $('mTime').textContent = has ? fmtTime(current.start) + ' - ' + fmtTime(current.end) : '—';
         $('mDate').textContent = current.date ? fmtDate(current.date) : '—';
         $('mRoom').textContent = String(current.room || '').trim() || 'TBA';
+        if ($('mBuilding')) $('mBuilding').textContent = buildingOfRoom(current.room) || '\u2014';
 
         $('eTimeStart').value = current.start || '';
         $('eTimeEnd').value = current.end || '';
@@ -248,6 +306,7 @@
     }
 
     function fill(d) {
+        if (VIEW_ONLY) d.editable = false;
         current = d;
         $('mTitle').textContent = d.title;
         $('mDateSubmitted').textContent = d.dateSubmitted;
@@ -261,7 +320,31 @@
         badge.textContent = STATUS_LABELS[d.status] || d.status;
 
         $('mSubmittedNote').textContent = d.dateSubmitted && d.dateSubmitted !== '-' ? 'Submitted ' + d.dateSubmitted : '';
-        loadManuscript('/CapstoneCoordinator/CoordinatorApi/manuscript?id=' + encodeURIComponent(d.subsystem2Id || d.id || ''));
+        var keywordSource = d.keywordSource === 'pdf' ? 'PDF' : d.keywordSource === 'gemini-pdf' ? 'Gemini PDF keyword list' : d.keywordSource === 'gemini-generated' ? 'Gemini analysis of the full PDF' : d.keywordSource === 'submission-metadata' ? 'submission metadata' : '';
+        $('mKeywordNote').textContent = d.keywords
+            ? d.keywords + (keywordSource ? ' · Source: ' + keywordSource : '') + (d.keywordSource === 'pdf-unavailable' ? ' · PDF extraction was unavailable; using submission metadata.' : '')
+            : (d.keywordSource === 'pdf-unavailable' ? 'Could not extract keywords from the PDF. Panel matching used the title and abstract.' : 'No manuscript keywords were found. Panel matching used the title and abstract.');
+
+        // Keywords the system extracted, shown right under "Submitted ..." in the manuscript viewer (from the SIA UI)
+        (function () {
+            var box = document.getElementById('mKeywords');
+            if (!box) return;
+            box.innerHTML = '';
+            var words = String(d.keywords || '').split(',').map(function (w) { return w.trim(); }).filter(Boolean);
+            box.hidden = words.length === 0;
+            if (!words.length) return;
+            var label = document.createElement('span');
+            label.className = 'kw-label';
+            label.textContent = 'Keywords';
+            box.appendChild(label);
+            words.forEach(function (w) {
+                var chip = document.createElement('span');
+                chip.className = 'kw-chip';
+                chip.textContent = w;
+                box.appendChild(chip);
+            });
+        })();
+        loadManuscript(API + 'manuscript?id=' + encodeURIComponent(d.subsystem2Id || d.id || ''));
 
         submitBtn.style.display = d.editable ? '' : 'none';
         setEditing(false);
@@ -278,9 +361,10 @@
             overlay.classList.add('open');
             overlay.setAttribute('aria-hidden', 'false');
             document.body.classList.add('modal-open');
-        }, function () {
+            window.requestAnimationFrame(function () { if (pdfDocument) renderPdfPage(); });
+        }, function (error) {
             busy = false;
-            alert('Could not reach the server. Please check your connection and try again.');
+            alert(error && error.message ? error.message : 'Could not reach the server. Please check your connection and try again.');
         });
     }
 
@@ -373,9 +457,14 @@
     submitBtn.addEventListener('click', submit);
     $('pdfPrev').addEventListener('click', function () { if (pdfPageNumber > 1) { pdfPageNumber--; renderPdfPage(); } });
     $('pdfNext').addEventListener('click', function () { if (pdfDocument && pdfPageNumber < pdfDocument.numPages) { pdfPageNumber++; renderPdfPage(); } });
-    $('pdfZoomOut').addEventListener('click', function () { pdfZoom = Math.max(.6, pdfZoom - .15); renderPdfPage(); });
-    $('pdfZoomIn').addEventListener('click', function () { pdfZoom = Math.min(2, pdfZoom + .15); renderPdfPage(); });
+    $('pdfZoomOut').addEventListener('click', function () { pdfZoom = Math.max(.5, pdfZoom / 1.2); renderPdfPage(); });
+    $('pdfZoomIn').addEventListener('click', function () { pdfZoom = Math.min(3, pdfZoom * 1.2); renderPdfPage(); });
     window.addEventListener('resize', function () { if (pdfDocument && overlay.classList.contains('open')) renderPdfPage(); });
+    if (window.ResizeObserver) {
+        new ResizeObserver(function () {
+            if (pdfDocument && overlay.classList.contains('open')) renderPdfPage();
+        }).observe($('pdfCanvasWrap'));
+    }
 
     window.CCSchedule = { open: open, close: close };
 })();

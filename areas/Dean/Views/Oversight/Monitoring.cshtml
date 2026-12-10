@@ -1,4 +1,4 @@
-@model Subsystem1.Areas.Dean.Models.OversightVm
+﻿@model Subsystem1.Areas.Dean.Models.OversightVm
 @{
     Layout = "~/Areas/Dean/Views/Shared/_DeanLayout.cshtml";
     var action = Convert.ToString(ViewContext.RouteData.Values["action"]);
@@ -31,29 +31,33 @@
             <article class="dean-exception-stat"><span>Rejected</span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><strong>@rejectedCount</strong></article>
             <article class="dean-exception-stat"><span>Unresolved Cases</span><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><strong>@flagged.Count</strong></article>
         </div>
-        <form method="get" action="@Url.Action("Exceptions", "Oversight", new { area = "Dean" })" class="dean-exception-filters">
-            <div class="dean-exception-search"><i class="fa fa-magnifying-glass" aria-hidden="true"></i><input type="search" name="q" value="@Model.Query" placeholder="Search by group, title, author or adviser" aria-label="Search exceptions" /><button type="submit" class="dean-page-btn light">Search</button></div>
-            <label>Type<select name="status" onchange="this.form.submit()"><option value="">All Types</option><option value="Returned" @(Model.Status == "Returned" ? "selected" : "")>Returned</option><option value="Revision Required" @(Model.Status == "Revision Required" ? "selected" : "")>Revision Required</option><option value="Rejected" @(Model.Status == "Rejected" ? "selected" : "")>Rejected</option></select></label>
-            <label>Batch (Academic Year)<select name="batch" onchange="this.form.submit()"><option value="">All Batches</option>@foreach (var batch in Model.Batches) { <option value="@batch" @(Model.Batch == batch ? "selected" : "")>@batch</option> }</select></label>
+        <form method="get" action="@Url.Action("Exceptions", "Oversight", new { area = "Dean" })" class="sa-toolbar dean-exception-filters">
+            <div class="sa-search"><i class="fa fa-magnifying-glass" aria-hidden="true"></i><input type="search" name="q" value="@Model.Query" placeholder="Search by group, title, author or adviser" aria-label="Search exceptions" autocomplete="off" /></div>
+            <div class="sa-filter @(String.IsNullOrWhiteSpace(Model.Status) ? "" : "is-active")"><label>Type</label><select name="status" data-autosubmit><option value="">All</option><option value="Returned" @(Model.Status == "Returned" ? "selected" : "")>Returned</option><option value="Revision Required" @(Model.Status == "Revision Required" ? "selected" : "")>Revision Required</option><option value="Rejected" @(Model.Status == "Rejected" ? "selected" : "")>Rejected</option></select><i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i></div>
+            <div class="sa-filter @(Model.Batch.HasValue ? "is-active" : "")"><label>Batch</label><select name="batch" data-autosubmit><option value="">All</option>@foreach (var batch in Model.Batches)
+            {<option value="@batch" @(Model.Batch == batch ? "selected" : "")>@batch</option>}</select><i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i></div>
             <a class="dean-exception-reset" href="@Url.Action("Exceptions", "Oversight", new { area = "Dean" })">Reset filters</a>
         </form>
         <div class="dean-page-panel dean-exception-panel">
             <div class="dean-exception-panel-head"><h2>Unresolved Cases</h2><span>@flagged.Count cases</span></div>
-            <div class="dean-exception-table-wrap">
-                <table class="dean-record-table dean-exception-table"><thead><tr><th>Manuscript</th><th>Type</th><th>Batch</th><th>Last Action</th></tr></thead><tbody>
-                @if (flagged.Count == 0)
-                {
-                    <tr><td colspan="4" class="dean-exception-empty">No exceptions match these filters.</td></tr>
-                }
-                else
-                {
-                    foreach (var r in flagged)
-                    {
-                        var batchYear = (r.SubmittedAt ?? r.UpdatedAt)?.Year;
-                        <tr><td><strong>@r.Title</strong><small>@r.Id</small></td><td><span class="dean-exception-type">@r.Status</span></td><td>@(batchYear.HasValue ? batchYear.Value.ToString() : "—")</td><td>@(r.UpdatedAt.HasValue ? r.UpdatedAt.Value.ToString("MMM d, yyyy") : "Not recorded")</td></tr>
-                    }
-                }
-                </tbody></table>
+            <div class="dean-exception-table-wrap" data-pager-wrap>
+                <table class="dean-record-table dean-exception-table" data-pager data-pager-noun="cases">
+                    <thead><tr><th>Manuscript</th><th>Type</th><th>Batch</th><th>Last Action</th></tr></thead>
+                    <tbody>
+                        @if (flagged.Count == 0)
+                        {
+                            <tr><td colspan="4" class="dean-exception-empty">No exceptions match these filters.</td></tr>
+                        }
+                        else
+                        {
+                            foreach (var r in flagged)
+                            {
+                                var batchYear = (r.SubmittedAt ?? r.UpdatedAt)?.Year;
+                                <tr><td><strong>@r.Title</strong><small>@r.Id</small></td><td><span class="dean-exception-type">@r.Status</span></td><td>@(batchYear.HasValue ? batchYear.Value.ToString() : "—")</td><td>@(r.UpdatedAt.HasValue ? r.UpdatedAt.Value.ToString("MMM d, yyyy") : "Not recorded")</td></tr>
+                            }
+                        }
+                    </tbody>
+                </table>
             </div>
         </div>
     }
@@ -63,14 +67,15 @@
         var maxReview = Model.PerformanceBatches.Where(x => x.AverageReviewDays.HasValue).Select(x => x.AverageReviewDays.Value).DefaultIfEmpty(0).Max();
         var maxWaiting = Model.PerformanceBatches.Where(x => x.AverageWaitingDays.HasValue).Select(x => x.AverageWaitingDays.Value).DefaultIfEmpty(0).Max();
         var maxCycles = Model.RecheckingDistribution.Select(x => x.Count).DefaultIfEmpty(0).Max();
-        <form method="get" action="@Url.Action("Performance", "Oversight", new { area = "Dean" })" class="dean-performance-filters">
-            <label>Batch (Academic Year)<select name="batch" onchange="this.form.submit()"><option value="">All Batches</option>@foreach (var batch in Model.Batches) { <option value="@batch" @(Model.Batch == batch ? "selected" : "")>@batch</option> }</select></label>
-            <label>Submission Status<select name="status" onchange="this.form.submit()"><option value="">All Statuses</option><option value="Submitted" @(Model.Status == "Submitted" ? "selected" : "")>Submitted</option><option value="Pending" @(Model.Status == "Pending" ? "selected" : "")>Pending</option><option value="Validated" @(Model.Status == "Validated" ? "selected" : "")>Validated</option><option value="Returned" @(Model.Status == "Returned" ? "selected" : "")>Returned</option><option value="Revision Required" @(Model.Status == "Revision Required" ? "selected" : "")>Revision Required</option><option value="Rejected" @(Model.Status == "Rejected" ? "selected" : "")>Rejected</option><option value="Disseminated" @(Model.Status == "Disseminated" ? "selected" : "")>Disseminated</option><option value="Filed" @(Model.Status == "Filed" ? "selected" : "")>Filed</option></select></label>
-            <label>Rank Groups By<select name="sort" onchange="this.form.submit()"><option value="wait" @(performanceSort == "wait" ? "selected" : "")>Longest Waiting Period</option><option value="review" @(performanceSort == "review" ? "selected" : "")>Longest Review Time</option><option value="rechecks" @(performanceSort == "rechecks" ? "selected" : "")>Most Rechecking Cycles</option></select></label>
-            <details class="dean-performance-more"><summary>More Filters</summary>
-                <div class="dean-performance-extra"><label>Program<select name="program" onchange="this.form.submit()"><option value="">All Programs</option>@foreach (var program in Model.Programs) { <option value="@program.Key" @(Model.Program == program.Key ? "selected" : "")>@program.Key</option> }</select></label><label>Search<input type="search" name="q" value="@Model.Query" placeholder="Search groups, titles or advisers" /></label><button class="dean-page-btn light" type="submit">Apply Filters</button></div>
-            </details>
-            <a class="dean-performance-reset" href="@Url.Action("Performance", "Oversight", new { area = "Dean" })">Reset All Filters</a>
+        <form method="get" action="@Url.Action("Performance", "Oversight", new { area = "Dean" })" class="sa-toolbar dean-performance-filters">
+            <div class="sa-search"><i class="fa fa-magnifying-glass" aria-hidden="true"></i><input type="search" name="q" value="@Model.Query" placeholder="Search groups, titles or advisers" aria-label="Search processing performance" autocomplete="off" /></div>
+            <div class="sa-filter @(Model.Batch.HasValue ? "is-active" : "")"><label>Batch</label><select name="batch" data-autosubmit><option value="">All</option>@foreach (var batch in Model.Batches)
+            {<option value="@batch" @(Model.Batch == batch ? "selected" : "")>@batch</option>}</select><i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i></div>
+            <div class="sa-filter @(String.IsNullOrWhiteSpace(Model.Status) ? "" : "is-active")"><label>Status</label><select name="status" data-autosubmit><option value="">All</option><option value="Submitted" @(Model.Status == "Submitted" ? "selected" : "")>Submitted</option><option value="Pending" @(Model.Status == "Pending" ? "selected" : "")>Pending</option><option value="Validated" @(Model.Status == "Validated" ? "selected" : "")>Validated</option><option value="Returned" @(Model.Status == "Returned" ? "selected" : "")>Returned</option><option value="Revision Required" @(Model.Status == "Revision Required" ? "selected" : "")>Revision Required</option><option value="Rejected" @(Model.Status == "Rejected" ? "selected" : "")>Rejected</option><option value="Disseminated" @(Model.Status == "Disseminated" ? "selected" : "")>Disseminated</option><option value="Filed" @(Model.Status == "Filed" ? "selected" : "")>Filed</option></select><i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i></div>
+            <div class="sa-filter dean-performance-sort"><label>Rank Groups By</label><select name="sort" data-autosubmit><option value="wait" @(performanceSort == "wait" ? "selected" : "")>Longest Waiting Period</option><option value="review" @(performanceSort == "review" ? "selected" : "")>Longest Review Time</option><option value="rechecks" @(performanceSort == "rechecks" ? "selected" : "")>Most Rechecking Cycles</option></select><i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i></div>
+            <div class="sa-filter @(String.IsNullOrWhiteSpace(Model.Program) ? "" : "is-active")"><label>Program</label><select name="program" data-autosubmit><option value="">All</option>@foreach (var program in Model.Programs)
+            {<option value="@program.Key" @(Model.Program == program.Key ? "selected" : "")>@program.Key</option>}</select><i class="sa-chev fa fa-chevron-down" aria-hidden="true"></i></div>
+            <a class="dean-performance-reset" href="@Url.Action("Performance", "Oversight", new { area = "Dean" })">Reset All<br />Filters</a>
         </form>
         <div class="dean-performance-stats">
             <article class="dean-performance-stat"><span>Avg. Review Time</span><i class="fa-regular fa-clock" aria-hidden="true"></i><strong>@(Model.AverageReviewDays.HasValue ? Model.AverageReviewDays.Value.ToString("0.0") + "d" : "—")</strong></article>
@@ -93,7 +98,8 @@
                                 <div class="dean-performance-bar-group"><div class="dean-performance-bar" style="height:@(height.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))%"><span>@row.AverageReviewDays.Value.ToString("0.0")d</span></div><small>@row.Batch</small></div>
                             }
                         }
-                        else { <div class="dean-performance-chart-empty">No completed validation review times are recorded for these filters.</div> }
+                        else
+                        { <div class="dean-performance-chart-empty">No completed validation review times are recorded for these filters.</div>}
                     </div>
                 </div>
                 <div class="dean-performance-axis-caption">Days <span>Batch</span></div>
@@ -114,7 +120,8 @@
                                 <div class="dean-performance-bar-group"><div class="dean-performance-bar waiting" style="height:@(height.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))%"><span>@row.AverageWaitingDays.Value.ToString("0.0")d</span></div><small>@row.Batch</small></div>
                             }
                         }
-                        else { <div class="dean-performance-chart-empty">No open review waiting periods are recorded for these filters.</div> }
+                        else
+                        { <div class="dean-performance-chart-empty">No open review waiting periods are recorded for these filters.</div>}
                     </div>
                 </div>
                 <div class="dean-performance-axis-caption">Days <span>Batch</span></div>
@@ -135,21 +142,29 @@
         <section class="dean-performance-section">
             <div class="dean-performance-section-head"><h2>Slowest Groups</h2><p>Top 10 ranked by the selected measure</p></div>
             <div class="dean-page-panel dean-performance-table-panel">
-                <div class="dean-exception-table-wrap"><table class="dean-record-table dean-performance-table"><thead><tr><th>Group / Student</th><th>Title</th><th>Batch</th><th>Status</th><th>Review</th><th>Waiting</th><th>Cycles</th></tr></thead><tbody>
-                    @if (Model.SlowestGroups.Count == 0)
-                    {
-                        <tr><td colspan="7" class="dean-exception-empty">No submissions match these filters.</td></tr>
-                    }
-                    else
-                    {
-                        foreach (var record in Model.SlowestGroups)
-                        {
-                            var groupYear = (record.SubmittedAt ?? record.UpdatedAt)?.Year;
-                            <tr><td>@(String.IsNullOrWhiteSpace(record.Authors) ? "Not recorded" : record.Authors)</td><td><strong>@record.Title</strong></td><td>@(groupYear.HasValue ? groupYear.Value.ToString() : "—")</td><td><span class="dean-performance-status">@record.Status</span></td><td>@(record.ReviewTimeDays.HasValue ? record.ReviewTimeDays.Value.ToString("0.0") + "d" : "—")</td><td>@(record.WaitingPeriodDays.HasValue ? record.WaitingPeriodDays.Value.ToString("0.0") + "d" : "0d")</td><td>@record.RecheckingCycles</td></tr>
-                        }
-                    }
-                </tbody></table></div>
+                <div class="dean-exception-table-wrap" data-pager-wrap>
+                    <table class="dean-record-table dean-performance-table" data-pager data-pager-noun="groups">
+                        <thead><tr><th>Group / Student</th><th>Title</th><th>Batch</th><th>Status</th><th>Review</th><th>Waiting</th><th>Cycles</th></tr></thead>
+                        <tbody>
+                            @if (Model.SlowestGroups.Count == 0)
+                            {
+                                <tr><td colspan="7" class="dean-exception-empty">No submissions match these filters.</td></tr>
+                            }
+                            else
+                            {
+                                foreach (var record in Model.SlowestGroups)
+                                {
+                                    var groupYear = (record.SubmittedAt ?? record.UpdatedAt)?.Year;
+                                    <tr><td>@(String.IsNullOrWhiteSpace(record.Authors) ? "Not recorded" : record.Authors)</td><td><strong>@record.Title</strong></td><td>@(groupYear.HasValue ? groupYear.Value.ToString() : "—")</td><td><span class="dean-performance-status">@record.Status</span></td><td>@(record.ReviewTimeDays.HasValue ? record.ReviewTimeDays.Value.ToString("0.0") + "d" : "—")</td><td>@(record.WaitingPeriodDays.HasValue ? record.WaitingPeriodDays.Value.ToString("0.0") + "d" : "0d")</td><td>@record.RecheckingCycles</td></tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </section>
     }
 </section>
+@section scripts {
+    <script src="@Url.Content("~/Scripts/dean-select.js")?v=1.1"></script>
+}

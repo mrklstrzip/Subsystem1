@@ -1,12 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Web.Mvc;
 using MongoDB.Bson;
 using MongoDB.Driver;
 using Subsystem1.Areas.CapstoneCoordinator.Models;
-using static Subsystem1.Areas.Student.Models.StudentDb;
+using static Subsystem1.Data.StudentDb;
 
 namespace Subsystem1.Areas.CapstoneCoordinator.Controllers
 {
@@ -47,6 +48,166 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Controllers
         {
             bool debug = System.Web.HttpContext.Current != null && System.Web.HttpContext.Current.IsDebuggingEnabled;
             return debug ? "Server error: " + ex.Message : "Something went wrong. Please try again.";
+        }
+
+        // Manuscript Management > Notify PM: reminds every Project Manager who has not submitted a manuscript yet.
+        // Each one gets a notification in their drawer (once per day) and, when e-mail is set up, an e-mail too.
+        [HttpPost]
+        public ActionResult notifyPms()
+        {
+            try
+            {
+                CoordinatorData data = CoordinatorData.Load(false, onlySubsystem2: true);
+                var waiting = data.Schedules
+                    .Where(r => !r.HasManuscript && !r.HasSchedule && !String.IsNullOrEmpty(r.ProjectManagerId))
+                    .GroupBy(r => r.ProjectManagerId, StringComparer.OrdinalIgnoreCase)
+                    .Select(g => g.First().ProjectManagerId)
+                    .ToList();
+
+                if (waiting.Count == 0)
+                    return Json(new { success = true, total = 0, notified = 0, already = 0, emailed = 0,
+                        message = "Every project manager has already submitted a manuscript." });
+
+                string day = NowManila().ToString("yyyy-MM-dd");
+                string coordinator = PlainName(Me);
+                const string text = "Reminder from the Capstone Coordinator: you have not submitted your manuscript yet. Please submit it as soon as you can.";
+
+                var emails = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+                int notified = 0, already = 0;
+                foreach (string pmId in waiting)
+                {
+                    BsonDocument user = FindUserById(pmId);
+                    if (user != null) emails[pmId] = new[] { PlainName(user), PmEmail(user, pmId) };
+
+                    if (PushPmReminder(pmId, "submit-reminder:" + day, "Manuscript Not Yet Submitted", text)) notified++;
+                    else already++;
+                }
+
+                // E-mail is a bonus: if it is not set up, the in-app notification above is still delivered.
+                int emailed = 0, noAddress = 0;
+                string emailProblem = Subsystem1.Services.Mailer.Problem();   // why e-mail could not be used (shown to the coordinator)
+                var noAddressNames = new List<string>();
+                foreach (string pmId in waiting)
+                {
+                    string[] info;
+                    if (!emails.TryGetValue(pmId, out info)) noAddressNames.Add("(account not found: " + pmId + ")");
+                    else if (info[1] == "") noAddressNames.Add(info[0]);
+                }
+                noAddress = noAddressNames.Count;
+                if (emailProblem == null)
+                {
+                    try
+                    {
+                        using (var client = Subsystem1.Services.Mailer.Connect())
+                        {
+                            foreach (KeyValuePair<string, string[]> pm in emails)
+                            {
+                                if (pm.Value[1] == "") continue;
+                                string html = "<p>Hello " + Subsystem1.Services.Mailer.Html(pm.Value[0]) + ",</p><p>" +
+                                    Subsystem1.Services.Mailer.Html(text) + "</p><p>- " + Subsystem1.Services.Mailer.Html(coordinator) + ", Capstone Coordinator</p>";
+                                string plain = "Hello " + pm.Value[0] + ",\n\n" + text + "\n\n- " + coordinator + ", Capstone Coordinator";
+                                try
+                                {
+                                    using (var msg = Subsystem1.Services.Mailer.Compose(pm.Value[1], "Reminder: submit your capstone manuscript", html, plain))
+                                    {
+                                        string sendProblem = Subsystem1.Services.Mailer.TrySend(client, msg);
+                                        if (sendProblem == null) emailed++;
+                                        else if (emailProblem == null) emailProblem = sendProblem;
+                                    }
+                                }
+                                catch (FormatException) { noAddress++; }
+                            }
+                        }
+                    }
+                    catch (Exception)
+                    {
+                        if (emailProblem == null) emailProblem = "Could not reach the mail server.";
+                    }
+                }
+
+                // What the coordinator reads in the pop-up: the in-app reminder AND what happened to the e-mails.
+                string emailLine = emailed == waiting.Count
+                    ? " E-mail sent to " + emailed + " of " + waiting.Count + "."
+                    : " E-mail sent to " + emailed + " of " + waiting.Count + "."
+                        + (emailProblem != null ? " " + emailProblem : "")
+                        + (noAddress > 0 ? " " + noAddress + " project manager" + (noAddress == 1 ? " has" : "s have") + " no e-mail address on file: " + String.Join(", ", noAddressNames) + "." : "");
+
+                CoDb.Log("Reminded " + waiting.Count + " project manager" + (waiting.Count == 1 ? "" : "s") + " to submit their manuscript.");
+
+                return Json(new { success = true, total = waiting.Count, notified = notified, already = already, emailed = emailed,
+                    emailProblem = emailProblem, noAddress = noAddress,
+                    message = (notified > 0
+                        ? "Reminder sent to " + notified + " project manager" + (notified == 1 ? "" : "s") + " who haven't submitted their manuscript."
+                        : "All " + waiting.Count + " project manager" + (waiting.Count == 1 ? " was" : "s were") + " already reminded today.") + emailLine });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ErrorText(ex) });
+            }
+        }
+
+        // Accounts have an ObjectId _id, but newer project manager accounts use their student number
+        // (for example "24-1422") as a plain text _id, so look for both.
+        private static BsonDocument FindUserById(string id)
+        {
+            var f = Builders<BsonDocument>.Filter;
+            var any = new List<FilterDefinition<BsonDocument>> { f.Eq("_id", id) };
+            ObjectId? oid = ParseId(id);
+            if (oid.HasValue) any.Add(f.Eq("_id", oid.Value));
+            return Users().Find(f.Or(any)).FirstOrDefault();
+        }
+
+        // The address of a project manager: the account's e-mail field, or (if that is empty)
+        // the address the student was invited with on the PM Invitations page.
+        private static string PmEmail(BsonDocument user, string userId)
+        {
+            string email = Str(user, "email").Trim();
+            if (email == "")
+            {
+                foreach (BsonElement el in user.Elements)
+                {
+                    string key = el.Name.Replace("-", "").Replace("_", "").ToLowerInvariant();
+                    if ((key == "email" || key == "emailaddress") && el.Value != null && el.Value.IsString && el.Value.AsString.Trim() != "")
+                    {
+                        email = el.Value.AsString.Trim();
+                        break;
+                    }
+                }
+            }
+            if (email == "")
+            {
+                try
+                {
+                    BsonDocument invite = PmInvites.Invites().Find(Builders<BsonDocument>.Filter.Eq("acceptedUserId", userId)).FirstOrDefault();
+                    if (invite != null) email = Str(invite, "email").Trim();
+                }
+                catch { }
+            }
+            return email;
+        }
+
+        // Adds one notification to a student's drawer (student_notifications). Same key twice = only once.
+        private static bool PushPmReminder(string studentId, string key, string title, string text)
+        {
+            var f = Builders<BsonDocument>.Filter;
+            var u = Builders<BsonDocument>.Update;
+            try
+            {
+                UpdateResult r = Notifications().UpdateOne(
+                    f.And(f.Eq("studentId", studentId), f.Eq("key", key)),
+                    u.Combine(
+                        u.SetOnInsert("type", "reminder"),
+                        u.SetOnInsert("title", title),
+                        u.SetOnInsert("text", text),
+                        u.SetOnInsert("read", false),
+                        u.SetOnInsert("createdAt", DateTime.UtcNow)),
+                    new UpdateOptions { IsUpsert = true });
+                return r.UpsertedId != null;
+            }
+            catch (MongoWriteException)
+            {
+                return false;
+            }
         }
 
         [HttpGet]
@@ -168,6 +329,57 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Controllers
             }
         }
 
+        // A submitted manuscript can appear in the PM roster before a schedule document exists.
+        // Generate/find that version's schedule on demand so View opens the schedule modal.
+        [HttpGet]
+        public ActionResult ensureSchedule(string versionId)
+        {
+            try
+            {
+                Guid parsedVersion;
+                if (!Guid.TryParse(versionId, out parsedVersion))
+                    return Json(new { success = false, message = "The manuscript version is invalid." }, JsonRequestBehavior.AllowGet);
+
+                BsonDocument manuscript = Subsystem2Manuscripts.ForVersion(parsedVersion.ToString("D"));
+                if (manuscript == null)
+                    return Json(new { success = false, message = "The submitted manuscript could not be found." }, JsonRequestBehavior.AllowGet);
+
+                string titleId = DocId(manuscript);
+                BsonDocument schedule = Schedules()
+                    .Find(Builders<BsonDocument>.Filter.Eq("titleId", titleId))
+                    .Sort(Builders<BsonDocument>.Sort.Combine(
+                        Builders<BsonDocument>.Sort.Descending("revisionNumber"),
+                        Builders<BsonDocument>.Sort.Descending("createdAt")))
+                    .FirstOrDefault();
+
+                if (schedule == null)
+                {
+                    ScheduleGenerator.EnsureGeneratedForSubsystem2Version(parsedVersion.ToString("D"));
+                    schedule = Schedules()
+                        .Find(Builders<BsonDocument>.Filter.Eq("titleId", titleId))
+                        .Sort(Builders<BsonDocument>.Sort.Combine(
+                            Builders<BsonDocument>.Sort.Descending("revisionNumber"),
+                            Builders<BsonDocument>.Sort.Descending("createdAt")))
+                        .FirstOrDefault();
+                }
+
+                if (schedule == null)
+                    return Json(new { success = false, message = "A defense schedule is not available for this manuscript yet. Check that its defense version is eligible for scheduling." }, JsonRequestBehavior.AllowGet);
+
+                return Json(new
+                {
+                    success = true,
+                    scheduleId = DocId(schedule),
+                    date = Str(schedule, "date"),
+                    revisionNumber = AnyStr(schedule, "revisionNumber")
+                }, JsonRequestBehavior.AllowGet);
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ErrorText(ex) }, JsonRequestBehavior.AllowGet);
+            }
+        }
+
         // Stream authenticated Cloudinary PDFs through this same-origin endpoint so PDF.js
         // does not depend on Cloudinary CORS configuration.
         [HttpGet]
@@ -278,40 +490,21 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Controllers
 
         private string StudentSignupEndpoint()
         {
-            string configured;
+            string configured = Environment.GetEnvironmentVariable("SUBSYSTEM2_STUDENT_SIGNUP_URL");
+            if (!String.IsNullOrWhiteSpace(configured))
+                return ValidateStudentSignupEndpoint(configured);
+
             Uri currentUrl = Request == null ? null : Request.Url;
             bool runningLocally = currentUrl != null &&
                 (currentUrl.IsLoopback || currentUrl.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase));
             if (runningLocally)
             {
-                string localSignupEndpoint = null;
                 configured = Environment.GetEnvironmentVariable("SUBSYSTEM2_LOCAL_STUDENT_SIGNUP_URL");
                 if (!String.IsNullOrWhiteSpace(configured))
-                {
-                    configured = ValidateStudentSignupEndpoint(configured);
-                    if (IsLocalStudentSignupRunning(configured)) return configured;
-                    localSignupEndpoint = configured;
-                }
-
-                string[] localEndpoints =
-                {
-                    "https://localhost:44346/Account/StudentSignup",
-                    "http://localhost:5068/Account/StudentSignup",
-                    "http://localhost:51978/Account/StudentSignup"
-                };
-                foreach (string localEndpoint in localEndpoints)
-                    if (IsLocalStudentSignupRunning(localEndpoint)) return localEndpoint;
-
-                // Local invitations must stay in the local environment even if Subsystem 2
-                // is still starting. Otherwise a local invite token can be sent to Vercel.
-                return localSignupEndpoint ?? "https://localhost:44346/Account/StudentSignup";
+                    return ValidateStudentSignupEndpoint(configured);
             }
 
-            configured = Environment.GetEnvironmentVariable("SUBSYSTEM2_STUDENT_SIGNUP_URL");
-            if (!String.IsNullOrWhiteSpace(configured))
-                return ValidateStudentSignupEndpoint(configured);
-
-            return "https://subsystem2.vercel.app/Account/StudentSignup";
+            return "https://Subsystem2.vercel.app/Account/StudentSignup";
         }
 
         private static string ValidateStudentSignupEndpoint(string configured)
@@ -322,29 +515,6 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Controllers
                     (signupUri.IsLoopback || signupUri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase))))
                 throw new InvalidOperationException("Subsystem 2 student signup URL is not configured safely.");
             return signupUri.AbsoluteUri;
-        }
-
-        private static bool IsLocalStudentSignupRunning(string endpoint)
-        {
-            try
-            {
-                var request = (HttpWebRequest)WebRequest.Create(endpoint);
-                request.Method = "GET";
-                request.Timeout = 1500;
-                request.ReadWriteTimeout = 1500;
-                request.AllowAutoRedirect = false;
-                using (var response = (HttpWebResponse)request.GetResponse())
-                using (var reader = new StreamReader(response.GetResponseStream()))
-                {
-                    if ((int)response.StatusCode < 200 || (int)response.StatusCode >= 300)
-                        return false;
-                    string body = reader.ReadToEnd();
-                    return body.IndexOf("student-signup-card", StringComparison.OrdinalIgnoreCase) >= 0;
-                }
-            }
-            catch (WebException) { return false; }
-            catch (IOException) { return false; }
-            catch (InvalidOperationException) { return false; }
         }
 
         private static string SignupLink(string token, string endpoint)
@@ -369,6 +539,21 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Controllers
         }
 
         // Validates each student by e-mail: they get a link to the Sign Up page as a Project Manager.
+        // Tells the pop-up which addresses already have an account, so they cannot be invited.
+        [HttpPost]
+        public ActionResult checkEmails(CoInviteDto dto)
+        {
+            try
+            {
+                if (dto == null || dto.Emails == null) return Json(new { success = true, taken = new string[0] });
+                return Json(new { success = true, taken = PmInvites.ExistingAccounts(dto.Emails) });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ErrorText(ex) });
+            }
+        }
+
         [HttpPost]
         public ActionResult invite(CoInviteDto dto)
         {
@@ -399,7 +584,12 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Controllers
                     sent = sent,
                     skipped = skipped,
                     failed = failed,
-                    results = results
+                    results = results.Select(r => new
+                    {
+                        email = r.Email,
+                        status = r.Status,
+                        message = r.Message
+                    })
                 });
             }
             catch (Exception ex)

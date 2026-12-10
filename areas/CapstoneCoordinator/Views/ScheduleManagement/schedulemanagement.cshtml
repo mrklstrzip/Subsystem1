@@ -5,13 +5,13 @@
     ViewBag.Title = "Manuscript Management";
 }
 
-<link href="@Url.Content("~/Content/css/capstonecoordinator/schedulemanagement.css")?v=3.6" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/capstonecoordinator/schedulemanagement.css")?v=5.3" rel="stylesheet" type="text/css" />
 
 <!-- Header Banner -->
 <div class="dashboard-header">
     <div class="header-text">
         <h1 class="page-title">Manuscript Management</h1>
-        <p class="welcome-text">Generate and edit schedule</p>
+        <p class="welcome-text">View manuscripts and open a row to see or edit its schedule</p>
     </div>
     <div class="header-bg-icon">
         <i class="fa fa-file-lines"></i>
@@ -28,11 +28,19 @@
     </div>
 
     <div class="filter-wrapper">
-        <!-- Program Filter Box -->
         <div class="custom-select-box">
             <span class="filter-legend">Program</span>
             <div class="select-selected">
-                <i class="fa fa-graduation-cap"></i>
+                <i class="fa-solid fa-graduation-cap"></i>
+                <span>All</span>
+                <i class="fa-solid fa-chevron-down chevron"></i>
+            </div>
+        </div>
+
+        <div class="custom-select-box">
+            <span class="filter-legend">Section</span>
+            <div class="select-selected">
+                <i class="fa-solid fa-people-group"></i>
                 <span>All</span>
                 <i class="fa-solid fa-chevron-down chevron"></i>
             </div>
@@ -67,34 +75,51 @@
 </div>
 
 <!-- Schedule Management Table Section -->
-<div class="schedule-management-card">
+<div class="schedule-management-card manuscript-table-card">
     <table class="schedule-table" id="scheduleTable">
         <thead>
             <tr>
                 <th class="column-title manuscript-col">MANUSCRIPT</th>
                 <th class="column-title author-col">PROJECT MANAGER</th>
+                <th class="column-title section-col">SECTION</th>
                 <th class="column-title adviser-col">ADVISER</th>
+                <th class="column-title type-col">TYPE</th>
                 <th class="column-title date-col">DATE</th>
-                <th class="column-title status-col">STATUS</th>
-                <th class="column-title action-col">ACTION</th>
+                <th class="column-title dean-status-col">STATUS</th>
             </tr>
         </thead>
         <tbody>
             @foreach (var s in Model.Schedules)
             {
-                <tr data-id="@s.Id">
-                    <td>
-                        <div class="manuscript-title-text">@s.Title</div>
-                        <span class="program-badge @s.BadgeClass">@s.Badge</span>
+                bool isRoster = s.Id.StartsWith("roster-", StringComparison.OrdinalIgnoreCase);
+                bool canOpen = !String.IsNullOrWhiteSpace(s.Title);   // every submitted manuscript opens; the schedule is generated on click if it has none yet
+                <tr @Html.Raw(canOpen ? "class=\"clickable-row\" tabindex=\"0\"" : "") data-id="@s.Id" data-sy="@s.SchoolYear" data-program="@s.Program" data-section="@s.Section" data-manuscript-status="@s.StatusLabel" data-dean-status="@s.StatusLabel" data-has-schedule="@(isRoster ? "false" : "true")" data-manuscript-id="@(isRoster ? s.Id.Substring(7) : "")">
+                    <td class="manuscript-title-cell">@s.Title</td>
+                    <td class="author-cell"><div class="manuscript-title-text">@s.Author</div></td>
+                    <td class="section-cell">
+                        @if (String.IsNullOrWhiteSpace(s.Badge))
+                        {
+                            <span class="status-empty">—</span>
+                        }
+                        else
+                        {
+                            <span class="program-badge @s.BadgeClass">@s.Badge</span>
+                        }
                     </td>
-                    <td class="author-cell">@s.Author</td>
                     <td class="adviser-cell">@s.Adviser</td>
-                    <td class="date-cell">@s.DateText</td>
-                    <td>
-                        <span class="status-badge @s.Status">@s.StatusLabel</span>
+                    <td class="type-cell">
+                        @if (String.IsNullOrWhiteSpace(s.Type))
+                        {
+                            <span class="status-empty">—</span>
+                        }
+                        else
+                        {
+                            <span class="defense-type-badge @s.TypeClass">@s.Type</span>
+                        }
                     </td>
-                    <td class="action-cell">
-                        <button class="btn-view" data-id="@s.Id">View</button>
+                    <td class="date-cell">@s.SubmittedText</td>
+                    <td class="status-cell">
+                        <span class="status-badge @(s.StatusLabel == "Submitted" ? "submitted" : s.StatusLabel == "No manuscript" ? "no-manuscript" : "to-submit")">@s.StatusLabel</span>
                     </td>
                 </tr>
             }
@@ -102,221 +127,99 @@
     </table>
 </div>
 
-
-<div class="modal-overlay" id="scheduleModal" aria-hidden="true">
-    <div class="schedule-modal" role="dialog" aria-modal="true" aria-labelledby="modalHeading">
-
-        <button type="button" class="modal-close-icon" id="modalCloseIcon" aria-label="Close">
-            <i class="fa-solid fa-xmark"></i>
-        </button>
-
-        <h2 class="modal-heading" id="modalHeading">Generated Schedule</h2>
-        <p class="modal-subheading">College of Computer Studies - QCU &nbsp;·&nbsp; Defense Schedule</p>
-
-        <!-- Summary card -->
-        <div class="modal-summary">
-            <div class="summary-row summary-row-4">
-                <div class="summary-item">
-                    <span class="summary-label">Project Title</span>
-                    <span class="summary-value" id="mTitle"></span>
-                </div>
-                <div class="summary-item">
-                    <span class="summary-label">Date Submitted</span>
-                    <span class="summary-value" id="mDateSubmitted"></span>
-                </div>
-                <div class="summary-item">
-                    <span class="summary-label">Problem</span>
-                    <span class="summary-value" id="mProblem"></span>
-                </div>
-                <div class="summary-item">
-                    <span class="summary-label">Current Status</span>
-                    <span class="status-badge" id="mStatus"></span>
-                </div>
-            </div>
-            <div class="summary-divider"></div>
-            <div class="summary-row summary-row-3">
-                <div class="summary-item">
-                    <span class="summary-label">Project Manager</span>
-                    <span class="summary-value" id="mStudent"></span>
-                </div>
-                <div class="summary-item">
-                    <span class="summary-label">Program</span>
-                    <span class="summary-value" id="mProgram"></span>
-                </div>
-                <div class="summary-item">
-                    <span class="summary-label">Adviser</span>
-                    <span class="summary-value" id="mAdviser"></span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Body: Abstract + Panelists -->
-        <div class="modal-body-grid">
-            <div class="modal-panel abstract-panel">
-                <div class="manuscript-viewer-header">
-                    <h3 class="panel-title">Manuscript</h3>
-                    <a id="mManuscriptOpen" class="manuscript-open-link" target="_blank" rel="noopener" hidden>Open PDF</a>
-                </div>
-                <div class="pdf-viewer" id="mPdfViewer" aria-label="Manuscript PDF viewer">
-                    <div class="pdf-toolbar">
-                        <button type="button" id="pdfPrev" aria-label="Previous page">‹</button>
-                        <span><span id="pdfPage">—</span> / <span id="pdfPages">—</span></span>
-                        <button type="button" id="pdfNext" aria-label="Next page">›</button>
-                        <button type="button" id="pdfZoomOut" aria-label="Zoom out">−</button>
-                        <button type="button" id="pdfZoomIn" aria-label="Zoom in">+</button>
-                    </div>
-                    <div class="pdf-canvas-wrap" id="pdfCanvasWrap">
-                        <canvas id="pdfCanvas"></canvas>
-                        <p class="pdf-message" id="pdfMessage">No PDF manuscript is available for this submission.</p>
-                    </div>
-                </div>
-                <span class="panel-footnote" id="mSubmittedNote"></span>
-            </div>
-
-            <div class="modal-panel panelists-panel">
-                <div class="panel-header-row">
-                    <h3 class="panel-title no-margin">Assigned Panelists</h3>
-                    <div class="edit-actions">
-                        <button type="button" class="btn-edit-panelists" id="btnEditPanelists" title="Edit panelists and schedule">
-                            <i class="fa-solid fa-pen"></i>
-                        </button>
-                        <button type="button" class="btn-edit-panelists btn-cancel-edit" id="btnCancelEdit" title="Cancel" hidden>
-                            <i class="fa-solid fa-xmark"></i>
-                        </button>
-                        <button type="button" class="btn-edit-panelists btn-save-edit" id="btnSaveEdit" title="Save changes" hidden>
-                            <i class="fa-solid fa-check"></i>
-                        </button>
-                    </div>
-                </div>
-
-                <div class="panelist-head">
-                    <span>Panelists</span>
-                    <span>Expertise Match</span>
-                </div>
-                <div id="mPanelists"></div>
-
-                <h3 class="panel-title schedule-title">Proposed Defense Schedule</h3>
-                <dl class="defense-schedule">
-                    <div>
-                        <dt>TIME</dt>
-                        <dd>
-                            <span class="view-val" id="mTime"></span>
-                            <span class="edit-val">
-                                <input type="time" class="edit-input" id="eTimeStart" aria-label="Start time">
-                                <span class="time-sep">&ndash;</span>
-                                <input type="time" class="edit-input" id="eTimeEnd" aria-label="End time">
-                            </span>
-                        </dd>
-                    </div>
-                    <div>
-                        <dt>DATE</dt>
-                        <dd>
-                            <span class="view-val" id="mDate"></span>
-                            <span class="edit-val">
-                                <input type="date" class="edit-input" id="eDate" aria-label="Defense date">
-                            </span>
-                        </dd>
-                    </div>
-                    <div>
-                        <dt>BUILDING</dt>
-                        <dd>
-                            <span class="view-val" id="mBuilding"></span>
-                            <span class="edit-val">
-                                <input type="text" class="edit-input building-input" id="eBuilding" maxlength="30" aria-label="Building">
-                            </span>
-                        </dd>
-                    </div>
-                    <div>
-                        <dt>ROOM</dt>
-                        <dd>
-                            <span class="view-val" id="mRoom"></span>
-                            <span class="edit-val">
-                                <input type="text" class="edit-input room-input" id="eRoom" maxlength="20" aria-label="Room">
-                            </span>
-                        </dd>
-                    </div>
-                </dl>
-                <p class="edit-error" id="mEditError" hidden></p>
-            </div>
-        </div>
-
-        <!-- Footer buttons -->
-        <div class="modal-footer">
-            <button type="button" class="btn-modal btn-modal-close" id="modalCloseBtn">Close</button>
-            <button type="button" class="btn-modal btn-modal-submit" id="modalSubmitBtn">Submit</button>
-        </div>
-    </div>
+<div class="schedule-pagination" id="schedulePagination" aria-label="Manuscript schedule pages">
+    <span class="schedule-pagination-summary" id="schedulePaginationSummary" aria-live="polite"></span>
+    <div class="schedule-pagination-controls" id="schedulePaginationControls"></div>
 </div>
 
 
-<datalist id="facultyList">
-    @foreach (var n in Model.FacultyNames)
-    {
-        <option value="@n"></option>
-    }
-</datalist>
-<datalist id="roomList">
-    @foreach (var n in Model.RoomNames)
-    {
-        <option value="@n"></option>
-    }
-</datalist>
+@Html.Partial("_ScheduleModal", Model)
 
-<script src="@Url.Content("~/Scripts/capstonecoordinator-app.js")?v=2.0"></script>
+<script src="@Url.Content("~/Scripts/capstonecoordinator-app.js")?v=9.5"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="@Url.Content("~/Scripts/coordinator-schedule-modal.js")?v=1.2"></script>
+<script src="@Url.Content("~/Scripts/coordinator-schedule-modal.js")?v=2.1"></script>
 <script>
     (function () {
-        // each "View" button opens the pop-up of its schedule (the data comes from the database)
-        document.getElementById("scheduleTable").addEventListener("click", function (e) {
-            var btn = e.target.closest ? e.target.closest(".btn-view") : null;
-            if (btn) CCSchedule.open(btn.getAttribute("data-id"));
+        // clicking a row opens the pop-up of its schedule (the data comes from the database)
+        var table = document.getElementById("scheduleTable");
+        function openFromEvent(e) {
+            var btn = e.target.closest ? e.target.closest("tr.clickable-row") : null;
+            if (!btn || btn.getAttribute("data-busy") === "1") return;
+            if (btn.getAttribute("data-has-schedule") === "true") {
+                CCSchedule.open(btn.getAttribute("data-id"));
+                return;
+            }
+            var manuscriptId = btn.getAttribute("data-manuscript-id");
+            if (!manuscriptId) return;
+
+            btn.setAttribute("data-busy", "1");
+            btn.style.opacity = ".6";
+            fetch("@Url.Action("ensureSchedule", "CoordinatorApi", new { area = "CapstoneCoordinator" })?versionId=" + encodeURIComponent(manuscriptId), {
+                method: "GET",
+                credentials: "same-origin",
+                cache: "no-store",
+                headers: { "X-Requested-With": "XMLHttpRequest" }
+            }).then(function (response) {
+                return response.text().then(function (text) {
+                    var result;
+                    try { result = JSON.parse(text); }
+                    catch (parseError) {
+                        throw new Error("Schedule service returned HTTP " + response.status + " instead of JSON. Rebuild and restart the web app, then try again.");
+                    }
+                    if (!response.ok) throw new Error((result && result.message) || ("Schedule service returned HTTP " + response.status + "."));
+                    return result;
+                });
+            })
+                .then(function (result) {
+                    if (result && result.unauthorized) { window.location.href = "/Auth/Login/login"; return; }
+                    if (!result || !result.success || !result.scheduleId) {
+                        if (window.Notice) Notice.error("Schedule unavailable", (result && result.message) || "Could not prepare the generated schedule.");
+                        else window.alert((result && result.message) || "Could not prepare the generated schedule.");
+                        return;
+                    }
+                    btn.setAttribute("data-id", result.scheduleId);
+                    btn.setAttribute("data-has-schedule", "true");
+                    btn.removeAttribute("data-manuscript-id");
+                    btn.setAttribute("data-id", result.scheduleId);
+                    CCSchedule.open(result.scheduleId);
+                }).catch(function (error) {
+                    var message = error && error.message ? error.message : "Could not reach the server. Please try again.";
+                    if (window.Notice) Notice.error("Schedule unavailable", message);
+                    else window.alert(message);
+                }).then(function () {
+                    btn.removeAttribute("data-busy");
+                    btn.style.opacity = "";
+                });
+        }
+        table.addEventListener("click", openFromEvent);
+        table.addEventListener("keydown", function (e) {
+            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openFromEvent(e); }
         });
 
 
-        //for testing lang ng frontend para makita itsura (pa remove nalang pag aayusin backend)
+        // Notify PM: reminds every project manager who has not submitted a manuscript yet
         var notifyBtn = document.getElementById("btnNotifyPm");
         if (notifyBtn) notifyBtn.addEventListener("click", function () {
-            Notice.success("Notification sent", "All project managers who haven't submitted their manuscript have been notified.");
+            if (notifyBtn.disabled) return;
+            notifyBtn.disabled = true;
+            fetch("@Url.Action("notifyPms", "CoordinatorApi", new { area = "CapstoneCoordinator" })", {
+                method: "POST",
+                credentials: "same-origin",
+                cache: "no-store",
+                headers: { "X-Requested-With": "XMLHttpRequest" }
+            })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (res && res.unauthorized) { window.location.href = "/Auth/Login/login"; return; }
+                    if (res && res.success) {
+                        if (res.total === 0) Notice.info("Nothing to send", res.message);
+                        else Notice.success("Notification sent", res.message);
+                    } else {
+                        Notice.error("Could not notify", (res && res.message) || "Please try again.");
+                    }
+                })
+                .catch(function () { Notice.error("Could not notify", "Please check your connection and try again."); })
+                .then(function () { notifyBtn.disabled = false; });
         });
-
-        var panelists = document.getElementById("mPanelists");
-        var defaultPercent = { high: 90, medium: 70, low: 40 };
-
-        function addPercents() {
-            var pills = panelists.querySelectorAll(".match-pill");
-            for (var i = 0; i < pills.length; i++) {
-                var pill = pills[i];
-                if (pill.parentNode.classList.contains("match-wrap")) continue;
-
-                var level = pill.classList.contains("high") ? "high"
-                    : pill.classList.contains("medium") ? "medium" : "low";
-
-                var pct = document.createElement("span");
-                pct.className = "match-percent";
-                pct.textContent = pill.getAttribute("data-percent") ? pill.getAttribute("data-percent") + "%" : "\u2014";
-
-                var wrap = document.createElement("span");
-                wrap.className = "match-wrap";
-                pill.parentNode.insertBefore(wrap, pill);
-                wrap.appendChild(pct);
-                wrap.appendChild(pill);
-            }
-        }
-        new MutationObserver(addPercents).observe(panelists, { childList: true, subtree: true });
-        addPercents();
-
-        var mBuilding = document.getElementById("mBuilding");
-        var eBuilding = document.getElementById("eBuilding");
-        mBuilding.textContent = "-";
-
-        document.getElementById("btnEditPanelists").addEventListener("click", function () {
-            eBuilding.value = mBuilding.textContent === "-" ? "" : mBuilding.textContent;
-        });
-        document.getElementById("btnSaveEdit").addEventListener("click", function () {
-            mBuilding.textContent = eBuilding.value.trim() || "-";
-        });
-        new MutationObserver(function () { mBuilding.textContent = "-"; })
-            .observe(document.getElementById("mTitle"), { childList: true, characterData: true, subtree: true });
     })();
 </script>

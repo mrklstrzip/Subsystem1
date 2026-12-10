@@ -9,15 +9,17 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Dean - @ViewBag.Title</title>
-    <link href="@Url.Content("~/Content/css/layout.css")?v=1.1" rel="stylesheet" type="text/css" />
-    <link href="@Url.Content("~/Content/css/Dean.css")?v=1.3" rel="stylesheet" type="text/css" />
-    <link href="@Url.Content("~/Content/css/oversight.css")?v=1.0" rel="stylesheet" type="text/css" />
-    <link href="@Url.Content("~/Content/css/dean-repository.css")?v=1.5" rel="stylesheet" type="text/css" />
+    <link href="@Url.Content("~/Content/css/layout.css")?v=2.0" rel="stylesheet" type="text/css" />
+    <link href="@Url.Content("~/Content/css/Dean.css")?v=5.1" rel="stylesheet" type="text/css" />
+    <link href="@Url.Content("~/Content/css/oversight.css")?v=1.1" rel="stylesheet" type="text/css" />
+    <link href="@Url.Content("~/Content/css/dean-repository.css")?v=1.24" rel="stylesheet" type="text/css" />
     <link href="@Url.Content("~/Content/fontawesome/css/all.min.css")?v=1.0" rel="stylesheet" />
     <link href="@Url.Content("~/Content/css/logout-confirm.css")?v=1.0" rel="stylesheet" type="text/css" />
     <link href="@Url.Content("~/Content/css/fonts.css")?v=1.0" rel="stylesheet" type="text/css" />
     <link href="@Url.Content("~/Content/css/loading.css")?v=1.0" rel="stylesheet" type="text/css" />
     <link href="@Url.Content("~/Content/css/notice.css")?v=1.0" rel="stylesheet" type="text/css" />
+    <link href="@Url.Content("~/Content/css/school-year-filter.css")?v=1.2" rel="stylesheet" type="text/css" />
+    <script src="@Url.Content("~/Scripts/modal-system.js")?v=1.1"></script>
 </head>
 <body class="user-theme">
     <header class="layout-header">
@@ -64,7 +66,6 @@
                     <i class="fa fa-calendar"></i><span class="nav-label">Defense Schedule</span>
                 </a>
                 <a href="@Url.Action("Index", "Repository", new { area = "Dean" })" class="@((currentController == "Repository" || (currentController == "Oversight" && currentAction == "Records")) ? "active" : "")" title="Repository"><i class="fa fa-book-open"></i><span class="nav-label">Repository</span></a>
-                <a href="@Url.Action("Cohort", "Oversight", new { area = "Dean" })" class="@((currentController == "Oversight" && (currentAction == "Cohort" || currentAction == "Exceptions" || currentAction == "Performance")) ? "active" : "")" title="Monitoring"><i class="fa fa-chart-line"></i><span class="nav-label">Monitoring</span></a>
                 <a href="@Url.Action("Reports", "Oversight", new { area = "Dean" })" class="@((currentController == "Oversight" && (currentAction == "Reports" || currentAction == "Audit")) ? "active" : "")" title="Audit Reports"><i class="fa fa-clock-rotate-left"></i><span class="nav-label">Audit Reports</span></a>
             </nav>
 
@@ -96,8 +97,8 @@
         </div>
 
         <div class="notif-tabs">
-            <button type="button" class="notif-tab active" data-tab="all">All (<span id="countAll">0</span>)</button>
-            <button type="button" class="notif-tab" data-tab="unread">Unread (<span id="countUnread">0</span>)</button>
+            <button type="button" class="notif-tab active" data-filter="all">All <span class="notif-count" id="countAll">(0)</span></button>
+            <button type="button" class="notif-tab" data-filter="unread">Unread <span class="notif-count" id="countUnread">(0)</span></button>
         </div>
 
         <div class="notif-body" id="notifBody">
@@ -107,12 +108,17 @@
 
     <script src="~/Scripts/sidebar.js"></script>
     <script src="~/Scripts/layout-profile.js"></script>
+    <script src="@Url.Content("~/Scripts/table-pager.js")?v=1.0"></script>
     <script src="~/Scripts/Notifs.js"></script>
     @RenderSection("scripts", required: false)
     <script src="@Url.Content("~/Scripts/dean-notifications.js")?v=1.0"></script>
+    <script src="@Url.Content("~/Scripts/dean-autosubmit.js")?v=1.0"></script>
     <script src="@Url.Content("~/Scripts/logout-confirm.js")?v=1.1"></script>
-    <script src="@Url.Content("~/Scripts/loading.js")?v=1.1"></script>
+    <script src="@Url.Content("~/Scripts/loading.js")?v=1.2"></script>
+    <script src="@Url.Content("~/Scripts/search-experience.js")?v=1.0"></script>
     <script src="@Url.Content("~/Scripts/notice.js")?v=1.0"></script>
+    <script src="@Url.Content("~/Scripts/school-year-filter.js")?v=1.0"></script>
     <script src="@Url.Content("~/Scripts/dean-schedule-privacy.js")?v=1.0"></script>
+    <link href="@Url.Content("~/Content/css/modal-system.css")?v=1.3" rel="stylesheet" type="text/css" />
 </body>
 </html>

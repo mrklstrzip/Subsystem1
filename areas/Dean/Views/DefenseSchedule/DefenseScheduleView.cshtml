@@ -2,7 +2,7 @@
 @{
     ViewBag.Title = "DefenseScheduleView";
 }
-<link href="@Url.Content("~/Content/css/Dean.css")?v=1.1" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/Dean.css")?v=4.8" rel="stylesheet" type="text/css" />
 <div class="dashboard-header">
     <div class="header-text">
         <h1 class="page-title">Defense Schedule</h1>
@@ -18,6 +18,13 @@
     <div class="sa-search">
         <i class="fa fa-magnifying-glass"></i>
         <input type="text" name="search" value="@Model.Search" placeholder="Search" autocomplete="off" />
+    </div>
+
+    <div class="sa-filter">
+        <label>School Year</label>
+        <i class="fa-solid fa-calendar-days"></i>
+        <select id="fSY" data-sy-filter></select>
+        <i class="fa-solid fa-chevron-down sa-chev"></i>
     </div>
 
     <div class="sa-filter">
@@ -70,18 +77,17 @@
                 <th>DATE</th>
                 <th>TIME</th>
                 <th>ROOM</th>
-                <th>PANELISTS</th>
-                <th>STATUS</th>
+                <th class="status-col">STATUS</th>
             </tr>
         </thead>
         <tbody>
             @if (!Model.Items.Any())
             {
-                <tr><td colspan="8" class="sa-empty">No defense schedules found.</td></tr>
+                <tr><td colspan="7" class="sa-empty">No defense schedules found.</td></tr>
             }
             @foreach (var i in Model.Items)
             {
-                <tr class="sa-row-click" data-sa-open data-id="@i.Id">
+                <tr class="sa-row-click" data-sa-open data-id="@i.Id" data-sy="@Subsystem1.Data.SchoolYear.Of(i.Date)">
                     <td class="sa-title">
                         <strong>@i.Manuscript</strong>
                         <span class="sa-chip chip-@i.ProgramClass">@i.Section</span>
@@ -91,18 +97,42 @@
                     <td>@i.Date.ToString("MM-dd-yy")</td>
                     <td>@i.TimeRange</td>
                     <td>@i.Room</td>
-                    <td><div class="ds-panelists">@string.Join(", ", i.Panelists)</div></td>
-                    <td><span class="sa-status st-@i.StatusClass">@i.Status</span></td>
+                    <td class="status-cell"><span class="sa-status st-@i.StatusClass">@i.Status</span></td>
                 </tr>
             }
         </tbody>
     </table>
 </div>
 
+@{
+    int defenseFirstRow = Model.Total == 0 ? 0 : (Model.Page - 1) * Model.PageSize + 1;
+    int defenseLastRow = Math.Min(Model.Page * Model.PageSize, Model.Total);
+    int defenseFirstPage = Math.Max(1, Model.Page - 2);
+    int defenseLastPage = Math.Min(Model.PageCount, Model.Page + 2);
+}
+<footer class="schedule-pagination">
+    <span class="schedule-pagination-summary">Showing @defenseFirstRow-@defenseLastRow of @Model.Total defenses</span>
+    <div class="schedule-pagination-controls">
+        @if (Model.Page > 1)
+        {
+            <a class="schedule-page-link" href="@Url.Action("DefenseScheduleView", "DefenseSchedule", new { area = "Dean", search = Model.Search, program = Model.Program, status = Model.Status, adviser = Model.Adviser, page = Model.Page - 1 })">Previous</a>
+        }
+        @for (int pageNumber = defenseFirstPage; pageNumber <= defenseLastPage; pageNumber++)
+        {
+            bool isCurrentPage = pageNumber == Model.Page;
+            <a class="schedule-page-link @(isCurrentPage ? "active" : "")" href="@Url.Action("DefenseScheduleView", "DefenseSchedule", new { area = "Dean", search = Model.Search, program = Model.Program, status = Model.Status, adviser = Model.Adviser, page = pageNumber })" aria-current="@(isCurrentPage ? "page" : "")">@pageNumber</a>
+        }
+        @if (Model.Page < Model.PageCount)
+        {
+            <a class="schedule-page-link" href="@Url.Action("DefenseScheduleView", "DefenseSchedule", new { area = "Dean", search = Model.Search, program = Model.Program, status = Model.Status, adviser = Model.Adviser, page = Model.Page + 1 })">Next</a>
+        }
+    </div>
+</footer>
+
 @Html.Partial("_ScheduleApprovalModal")
 
 @section scripts {
-    <script src="@Url.Content("~/Scripts/DeanSchedApproval.js")?v=1.3"></script>
+    <script src="@Url.Content("~/Scripts/DeanSchedApproval.js")?v=2.2"></script>
     <script src="@Url.Content("~/Scripts/DeanDefenseSched.js")?v=1.0"></script>
     <script src="@Url.Content("~/Scripts/dean-select.js")?v=1.0"></script>
 }

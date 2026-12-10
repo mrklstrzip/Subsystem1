@@ -5,7 +5,7 @@ using System.Linq;
 using MongoDB.Bson;
 using MongoDB.Driver;
 using Subsystem1.Data;
-using static Subsystem1.Areas.Student.Models.StudentDb;
+using static Subsystem1.Data.StudentDb;
 
 namespace Subsystem1.Areas.CapstoneCoordinator.Models
 {
@@ -35,6 +35,8 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
         public static IMongoCollection<BsonDocument> Claims() { return Db.Database.GetCollection<BsonDocument>("schedule_claims"); }
         public static IMongoCollection<BsonDocument> Activity() { return Db.Database.GetCollection<BsonDocument>("coordinator_activity"); }
         public static IMongoCollection<BsonDocument> Notes() { return Db.Database.GetCollection<BsonDocument>("coordinator_notifications"); }
+        // Shared response collection written by Subsystem 2's panelist accept/reject API.
+        public static IMongoCollection<BsonDocument> PanelistResponses() { return Db.Database.GetCollection<BsonDocument>("subsystem2_panelist_defense_responses"); }
 
         public static string ProgramCode(string program)
         {
@@ -112,15 +114,17 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
 
         public static string StatusOf(BsonDocument d) { return Str(d, "status").Trim().ToLowerInvariant(); }
 
-        // Coordinator-side status: to-submit | under-review | submitted, or null when it is not on the list
+        // Coordinator-side status: to-submit | under-review | rejected | submitted, or null when it is not on the list.
+        // "rejected" = the Dean sent a submitted schedule back (the reason is in "problem"); it also shows in Under Review.
         public static string CoStatus(BsonDocument d)
         {
             switch (StatusOf(d))
             {
                 case "generated":
                 case "declined":
-                case "rejected":
                     return "to-submit";
+                case "rejected":
+                    return "rejected";
                 case "under-review":
                     return "under-review";
                 case "submitted":
@@ -144,7 +148,7 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
         public static bool IsEditable(BsonDocument d)
         {
             string s = CoStatus(d);
-            return s == "to-submit" || s == "under-review";
+            return s == "to-submit" || s == "under-review" || s == "rejected";
         }
 
         public static void Log(string text)

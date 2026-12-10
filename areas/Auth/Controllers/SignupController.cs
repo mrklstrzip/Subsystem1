@@ -6,7 +6,7 @@ using System.Web.Mvc;
 using MongoDB.Bson;
 using MongoDB.Driver;
 using Subsystem1.Areas.CapstoneCoordinator.Models;
-using Subsystem1.Areas.Student.Models;
+using Subsystem1.Data;
 
 namespace Subsystem1.Areas.Auth.Controllers
 {
@@ -184,6 +184,7 @@ namespace Subsystem1.Areas.Auth.Controllers
                 { "program", program },
                 { "section", section },
                 { "adviserId", StudentDb.DocId(adviser) },
+                { "adviserName", StudentDb.PlainName(adviser) },
                 { "isActive", true },
                 { "signupSource", "coordinator-invite" },
                 { "invitedById", StudentDb.Str(invite, "invitedById") },

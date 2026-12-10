@@ -1,5 +1,5 @@
 /* Capstone Coordinator - privacy protection for the schedule / defense / conflict pop-ups.
-   Same idea as the student's Capstone Title view (student-submission.js):
+   Hides sensitive schedule details until the user chooses to reveal them:
    A website cannot detect a screenshot before it is taken, so the details are hidden (blurred)
    the moment one is ATTEMPTED:
      - Print Screen, the Windows / Cmd key (Win+Shift+S, Cmd+Shift+4 ...), Ctrl+P

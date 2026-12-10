@@ -6,7 +6,7 @@
     ViewBag.Title = "Defense Schedule";
 }
 
-<link href="@Url.Content("~/Content/css/capstonecoordinator/defenseschedule.css")?v=2.4" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/capstonecoordinator/defenseschedule.css")?v=2.9" rel="stylesheet" type="text/css" />
 
 <!-- Header Banner -->
 <div class="dashboard-header">
@@ -76,6 +76,12 @@
             </tr>
         </thead>
         <tbody>
+            @if (Model.DefenseTotalCount == 0)
+            {
+                <tr class="static-empty no-results-row">
+                    <td colspan="7">No defense schedule records yet.</td>
+                </tr>
+            }
             @foreach (var d in Model.Defenses)
             {
                 <tr class="clickable-row" tabindex="0" data-id="@d.Id" data-status="@d.Status">
@@ -95,6 +101,31 @@
             }
         </tbody>
     </table>
+</div>
+
+@{
+    int defenseShowingFrom = Model.DefenseTotalCount == 0 ? 0 : (Model.DefensePage - 1) * Model.DefensePageSize + 1;
+    int defenseShowingTo = Math.Min(Model.DefensePage * Model.DefensePageSize, Model.DefenseTotalCount);
+    int defenseFirstPage = Math.Max(1, Model.DefensePage - 2);
+    int defenseLastPage = Math.Min(Model.DefensePageCount, Model.DefensePage + 2);
+}
+<div class="schedule-pagination" aria-label="Defense schedule pages">
+    <span class="schedule-pagination-summary">Showing @defenseShowingFrom-@defenseShowingTo of @Model.DefenseTotalCount defenses</span>
+    <div class="schedule-pagination-controls">
+        @if (Model.DefensePage > 1)
+        {
+            <a class="schedule-page-link" href="@Url.Action("defenseschedule", "DefenseSchedule", new { area = "CapstoneCoordinator", page = Model.DefensePage - 1 })">Previous</a>
+        }
+        @for (int pageNumber = defenseFirstPage; pageNumber <= defenseLastPage; pageNumber++)
+        {
+            bool isCurrentPage = pageNumber == Model.DefensePage;
+            <a class="schedule-page-link @(isCurrentPage ? "active" : "")" href="@Url.Action("defenseschedule", "DefenseSchedule", new { area = "CapstoneCoordinator", page = pageNumber })" aria-current="@(isCurrentPage ? "page" : "")">@pageNumber</a>
+        }
+        @if (Model.DefensePage < Model.DefensePageCount)
+        {
+            <a class="schedule-page-link" href="@Url.Action("defenseschedule", "DefenseSchedule", new { area = "CapstoneCoordinator", page = Model.DefensePage + 1 })">Next</a>
+        }
+    </div>
 </div>
 
 <!-- ==========================================================
@@ -170,6 +201,17 @@
                     </div>
                 </div>
                 <span class="panel-footnote" id="mSubmittedNote"></span>
+                <div class="keyword-summary">
+                    <h4>Extracted Keywords</h4>
+                    <p id="mKeywordNote" class="panel-footnote"></p>
+                </div>
+<style>
+    .manuscript-keywords { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0; }
+    .manuscript-keywords[hidden] { display: none; }
+    .manuscript-keywords .kw-label { font-size: 11px; font-weight: 700; color: #596b84; letter-spacing: .4px; text-transform: uppercase; margin-right: 2px; }
+    .manuscript-keywords .kw-chip { display: inline-block; padding: 3px 10px; border-radius: 999px; border: 1px solid #d5dceb; background: #f1f5f9; color: #334155; font-size: 11px; font-weight: 600; }
+</style>
+
             </div>
 
             <div class="modal-panel panelists-panel">
@@ -200,7 +242,7 @@
     </div>
 </div>
 
-<script src="@Url.Content("~/Scripts/capstonecoordinator-app.js")?v=2.0"></script>
+<script src="@Url.Content("~/Scripts/capstonecoordinator-app.js")?v=9.5"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
     (function () {
@@ -311,6 +353,30 @@
             $("mSubmittedNote").textContent = d.dateSubmitted && d.dateSubmitted !== "-"
                 ? "Submitted " + d.dateSubmitted
                 : "";
+            var keywordSource = d.keywordSource === "pdf" ? "PDF" : d.keywordSource === "gemini-pdf" ? "PDF (Gemini extracted)" : d.keywordSource === "gemini-generated" ? "AI-suggested from PDF" : d.keywordSource === "submission-metadata" ? "submission metadata" : "";
+            $("mKeywordNote").textContent = d.keywords
+                ? "Panel matching terms" + (keywordSource ? " (" + keywordSource + ")" : "") + ": " + d.keywords + (d.keywordSource === "pdf-unavailable" ? " · PDF keywords could not be extracted; using submission metadata." : "")
+                : (d.keywordSource === "pdf-unavailable" ? "PDF keywords could not be extracted; panel matching uses the title and abstract." : "No manuscript keywords were found; panel matching used the title and abstract.");
+
+            // Keywords the system extracted, shown right under "Submitted ..." in the manuscript viewer
+            (function () {
+                var box = document.getElementById("mKeywords");
+                if (!box) return;
+                box.innerHTML = "";
+                var words = String(d.keywords || "").split(",").map(function (w) { return w.trim(); }).filter(Boolean);
+                box.hidden = words.length === 0;
+                if (!words.length) return;
+                var label = document.createElement("span");
+                label.className = "kw-label";
+                label.textContent = "Keywords";
+                box.appendChild(label);
+                words.forEach(function (w) {
+                    var chip = document.createElement("span");
+                    chip.className = "kw-chip";
+                    chip.textContent = w;
+                    box.appendChild(chip);
+                });
+            })();
             loadManuscript("/CapstoneCoordinator/CoordinatorApi/manuscript?id=" + encodeURIComponent(d.subsystem2Id || d.id || ""));
 
             var list = $("mPanelists");
@@ -415,8 +481,8 @@
         $("modalCloseBtn").addEventListener("click", closeModal);
         $("pdfPrev").addEventListener("click", function () { if (pdfPageNumber > 1) { pdfPageNumber--; renderPdfPage(); } });
         $("pdfNext").addEventListener("click", function () { if (pdfDocument && pdfPageNumber < pdfDocument.numPages) { pdfPageNumber++; renderPdfPage(); } });
-        $("pdfZoomOut").addEventListener("click", function () { pdfZoom = Math.max(.6, pdfZoom - .15); renderPdfPage(); });
-        $("pdfZoomIn").addEventListener("click", function () { pdfZoom = Math.min(2, pdfZoom + .15); renderPdfPage(); });
+        $("pdfZoomOut").addEventListener("click", function () { pdfZoom = Math.max(.5, pdfZoom / 1.2); renderPdfPage(); });
+        $("pdfZoomIn").addEventListener("click", function () { pdfZoom = Math.min(3, pdfZoom * 1.2); renderPdfPage(); });
         window.addEventListener("resize", function () { if (pdfDocument && overlay.classList.contains("open")) renderPdfPage(); });
 
         overlay.addEventListener("click", function (e) {

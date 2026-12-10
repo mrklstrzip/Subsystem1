@@ -9,6 +9,7 @@ using System.Text;
 using System.Web;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using MongoDB.Driver.GridFS;
 using Subsystem1.Data;
 
 namespace Subsystem1.Areas.CapstoneCoordinator.Models
@@ -36,6 +37,8 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
         public bool IsFiledImport { get; set; }
         public string RepositoryReference { get; set; }
         public string RepositoryState { get; set; }
+        public bool IsHistorical { get; set; }
+        public bool IsArchived { get; set; }
         public string RepositoryGridFsId { get; set; }
         public string RepositoryFileHash { get; set; }
         public string CloudFileId { get; set; }
@@ -82,7 +85,7 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
         public static List<ClearedSubmission> ReadCleared()
         {
             var filter = Builders<BsonDocument>.Filter.And(
-                Builders<BsonDocument>.Filter.In("subsystem3.Status", new[] { "Disseminated", "Filed" }),
+                Builders<BsonDocument>.Filter.In("subsystem3.Status", new[] { "Disseminated", "Filed", "Archived" }),
                 Builders<BsonDocument>.Filter.Exists("subsystem3.DisseminatedAt", true),
                 Builders<BsonDocument>.Filter.Ne("subsystem3.DisseminatedAt", BsonNull.Value));
 
@@ -98,6 +101,288 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                 .ToList();
         }
 
+        // Mirrors Subsystem 3's coordinator RepositoryGroups(): filed, staff-approved
+        // manuscripts that are published to the exclusive repository, plus eligible
+        // historical repository records. The coordinator reads these shared collections
+        // directly; no handoff copy or local cache is involved.
+        public static List<ClearedSubmission> ReadCompleted()
+        {
+            var completed = new List<ClearedSubmission>();
+            var filedFilter = Builders<BsonDocument>.Filter.And(
+                Builders<BsonDocument>.Filter.In("subsystem3.Status", new[] { "Filed", "Archived" }),
+                Builders<BsonDocument>.Filter.Exists("subsystem3.FiledAt", true),
+                Builders<BsonDocument>.Filter.Ne("subsystem3.FiledAt", BsonNull.Value));
+
+            foreach (BsonDocument submission in Collection().Find(filedFilter).ToList())
+            {
+                ClearedSubmission item = Map(submission);
+                BsonDocument state = Document(submission, "subsystem3");
+                BsonDocument repository = FindRepositoryRecord(item.Id);
+                BsonDocument info = Document(repository, "fileInfo");
+                BsonDocument catalog = Document(repository, "subsystem3Catalog");
+                if (repository == null ||
+                    !SameId(item.ApprovedManuscriptId, Str(info, "gridFsId")) ||
+                    !SameHash(item.ApprovedManuscriptHash, Str(info, "sha256Hash"))) continue;
+
+                item.IsArchived = IsArchived(repository, catalog, submission, state);
+                item.RepositoryState = First(Str(catalog, "RepositoryState"), First(Str(state, "RepositoryState"), Str(state, "Status")));
+                if (item.IsArchived) item.Status = "Archived";
+                completed.Add(item);
+            }
+
+            completed.AddRange(ReadFiledRepositoryCatalog());
+            // Current Subsystem 3 writes the live/published repository projection
+            // directly on repository_records (`isLive`). Read that projection too;
+            // newer records do not always have the legacy subsystem3Catalog shape.
+            completed.AddRange(ReadLiveRepositoryCatalog());
+            completed.AddRange(ReadFiledImports());
+            completed.AddRange(ReadHistoricalCompleted());
+            return completed
+                .GroupBy(x => x.Id, StringComparer.OrdinalIgnoreCase)
+                .Select(g => g.First())
+                .OrderByDescending(x => x.FiledAt ?? DateTime.MinValue)
+                .ToList();
+        }
+
+        // Includes filed catalog records that Subsystem 3 displays in its Repository
+        // Catalog even when PublishToExclusive is off. Only staff-approved, filed rows
+        // with an exact approved-file ID and hash match are eligible for these read-only lists.
+        private static List<ClearedSubmission> ReadFiledRepositoryCatalog()
+        {
+            var catalogFilter = Builders<BsonDocument>.Filter.And(
+                Builders<BsonDocument>.Filter.In("subsystem3Catalog.RepositoryState", new[] { "Filed", "Archived" }),
+                Builders<BsonDocument>.Filter.Exists("subsystem3Catalog.FiledAt", true),
+                Builders<BsonDocument>.Filter.Ne("subsystem3Catalog.FiledAt", BsonNull.Value),
+                Builders<BsonDocument>.Filter.Exists("subsystem3Catalog.MetadataApprovedAt", true),
+                Builders<BsonDocument>.Filter.Ne("subsystem3Catalog.MetadataApprovedAt", BsonNull.Value),
+                Builders<BsonDocument>.Filter.Exists("subsystem3Catalog.MetadataApprovedBy", true),
+                Builders<BsonDocument>.Filter.Ne("subsystem3Catalog.MetadataApprovedBy", ""));
+
+            var result = new List<ClearedSubmission>();
+            foreach (BsonDocument record in Db.Database.GetCollection<BsonDocument>("repository_records").Find(catalogFilter).ToList())
+            {
+                BsonDocument historical = Document(record, "subsystem3Historical");
+                string reference = Str(historical, "Reference");
+                const string subsystem2Prefix = "Subsystem 2 final approval ";
+                if (reference.StartsWith(subsystem2Prefix, StringComparison.Ordinal)) continue;
+
+                BsonDocument catalog = Document(record, "subsystem3Catalog");
+                BsonDocument fileInfo = Document(record, "fileInfo");
+                string approvedId = Str(catalog, "ApprovedManuscriptId");
+                string approvedHash = Str(catalog, "ApprovedManuscriptHash");
+                string gridFsId = Str(fileInfo, "gridFsId");
+                string fileHash = Str(fileInfo, "sha256Hash");
+                DateTime? filedAt = Date(catalog, "FiledAt");
+                DateTime? metadataApprovedAt = Date(catalog, "MetadataApprovedAt");
+                if (!filedAt.HasValue || !metadataApprovedAt.HasValue ||
+                    !SameId(approvedId, gridFsId) || !SameHash(approvedHash, fileHash)) continue;
+
+                BsonDocument cloudFile = FindCloudFile(approvedId);
+                if (cloudFile != null && (!SameId(Str(cloudFile, "_id"), approvedId) ||
+                    !SameHash(Str(cloudFile, "sha256"), approvedHash))) continue;
+
+                result.Add(new ClearedSubmission
+                {
+                    Id = Str(record, "_id"),
+                    Title = First(Str(record, "title"), Str(catalog, "Title")),
+                    Authors = String.Join("; ", StringValues(record, "authors", "Authors")),
+                    Abstract = First(Str(record, "abstract"), Str(catalog, "Abstract")),
+                    Keywords = StringValues(record, "keywords", "Keywords").Count > 0
+                        ? StringValues(record, "keywords", "Keywords")
+                        : StringValues(catalog, "Keywords", "keywords"),
+                    Adviser = First(Str(record, "adviserName"), Str(catalog, "Adviser")),
+                    Program = First(Str(record, "program"), Str(catalog, "Program")),
+                    Section = First(Str(record, "section"), Str(catalog, "Section")),
+                    Status = IsArchived(record, catalog) ? "Archived" : "Filed",
+                    RepositoryState = Str(catalog, "RepositoryState"),
+                    IsArchived = IsArchived(record, catalog),
+                    FiledAt = filedAt,
+                    ClearanceGroup = First(Str(catalog, "Name"), reference),
+                    ClearanceReference = reference,
+                    ApprovedManuscriptId = approvedId,
+                    ApprovedManuscriptName = First(Str(cloudFile, "filename"), Str(fileInfo, "fileName")),
+                    ApprovedManuscriptHash = approvedHash,
+                    RepositoryReference = reference,
+                    RepositoryGridFsId = gridFsId,
+                    RepositoryFileHash = fileHash,
+                    CloudFileId = Str(cloudFile, "_id"),
+                    CloudFileHash = Str(cloudFile, "sha256"),
+                    CloudFileLength = Str(cloudFile, "length"),
+                    MetadataApprovedAt = metadataApprovedAt,
+                    StaffReviewer = Str(catalog, "MetadataApprovedBy"),
+                    StaffReviewerId = Str(catalog, "MetadataApprovedBy"),
+                    StaffReviewAt = metadataApprovedAt,
+                    ValidationSummaries = new List<ValidationSummary>()
+                });
+            }
+            return result;
+        }
+
+        private static List<ClearedSubmission> ReadLiveRepositoryCatalog()
+        {
+            var result = new List<ClearedSubmission>();
+            var records = Db.Database.GetCollection<BsonDocument>("repository_records")
+                .Find(Builders<BsonDocument>.Filter.Eq("isLive", true))
+                .ToList();
+
+            foreach (BsonDocument record in records)
+            {
+                string groupId = Str(record, "subsystem3GroupId");
+                ObjectId groupObjectId;
+                BsonDocument submission = ObjectId.TryParse(groupId, out groupObjectId)
+                    ? Collection().Find(Builders<BsonDocument>.Filter.Eq("_id", groupObjectId)).FirstOrDefault()
+                    : null;
+                BsonDocument state = Document(submission, "subsystem3");
+                BsonDocument catalog = Document(record, "subsystem3Catalog");
+                BsonDocument fileInfo = Document(record, "fileInfo");
+                string gridFsId = Str(fileInfo, "gridFsId");
+                string fileHash = Str(fileInfo, "sha256Hash");
+                string approvedId = First(Str(catalog, "ApprovedManuscriptId"), gridFsId);
+                string approvedHash = First(Str(catalog, "ApprovedManuscriptHash"), fileHash);
+                DateTime? filedAt = Date(catalog, "FiledAt") ?? Date(record, "filedAt") ?? Date(record, "FiledAt");
+                DateTime? metadataApprovedAt = Date(catalog, "MetadataApprovedAt") ?? Date(record, "MetadataApprovedAt");
+                string metadataApprovedBy = First(Str(catalog, "MetadataApprovedBy"), Str(record, "MetadataApprovedBy"));
+                bool sourceIsCurrentAndApproved = submission != null &&
+                    String.Equals(Str(state, "Status"), "Filed", StringComparison.OrdinalIgnoreCase) &&
+                    Date(state, "FiledAt").HasValue && Date(state, "MetadataApprovedAt").HasValue &&
+                    !String.IsNullOrWhiteSpace(Str(state, "MetadataApprovedBy")) &&
+                    SameId(Str(state, "ApprovedManuscriptId"), gridFsId) &&
+                    SameHash(Str(state, "ApprovedManuscriptHash"), fileHash);
+
+                // `isLive` mirrors Subsystem 3's published Exclusive Repository list.
+                // New and historical catalog records may not have a matching live
+                // capstone_submissions row. `isLive` is set by Subsystem 3 only when
+                // RepositoryPolicy.Published and PublishToExclusive are both true.
+                if (IsArchived(record, catalog, state) || !filedAt.HasValue || !metadataApprovedAt.HasValue ||
+                    String.IsNullOrWhiteSpace(metadataApprovedBy) ||
+                    !SameId(approvedId, gridFsId) || !SameHash(approvedHash, fileHash)) continue;
+
+                ClearedSubmission item = sourceIsCurrentAndApproved
+                    ? Map(submission)
+                    : MapLiveRepositoryRecord(record, catalog, fileInfo, approvedId, approvedHash, filedAt, metadataApprovedAt, metadataApprovedBy);
+                if (item == null) continue;
+
+                BsonDocument cloudFile = FindCloudFile(approvedId);
+                if (cloudFile != null && (!SameId(Str(cloudFile, "_id"), approvedId) ||
+                    !SameHash(Str(cloudFile, "sha256"), approvedHash))) continue;
+
+                item.Id = First(groupId, item.Id);
+                item.IsArchived = false;
+                item.Status = "Filed";
+                item.RepositoryState = "Filed";
+                item.ApprovedManuscriptId = approvedId;
+                item.ApprovedManuscriptHash = approvedHash;
+                item.ApprovedManuscriptName = First(Str(cloudFile, "filename"), First(Str(fileInfo, "fileName"), item.ApprovedManuscriptName));
+                result.Add(item);
+            }
+
+            return result;
+        }
+
+        private static ClearedSubmission MapLiveRepositoryRecord(BsonDocument record, BsonDocument catalog,
+            BsonDocument fileInfo, string approvedId, string approvedHash, DateTime? filedAt,
+            DateTime? metadataApprovedAt, string metadataApprovedBy)
+        {
+            BsonDocument historical = Document(record, "subsystem3Historical");
+            string reference = Str(historical, "Reference");
+            return new ClearedSubmission
+            {
+                Id = First(Str(record, "subsystem3GroupId"), Str(record, "_id")),
+                Title = First(Str(record, "title"), Str(catalog, "Title")),
+                Authors = String.Join("; ", StringValues(record, "authors", "Authors").Count > 0
+                    ? StringValues(record, "authors", "Authors")
+                    : StringValues(catalog, "Authors", "authors")),
+                Abstract = First(Str(record, "abstract"), Str(catalog, "Abstract")),
+                Keywords = StringValues(record, "keywords", "Keywords").Count > 0
+                    ? StringValues(record, "keywords", "Keywords")
+                    : StringValues(catalog, "Keywords", "keywords"),
+                Adviser = First(Str(record, "adviserName"), Str(catalog, "Adviser")),
+                Program = First(Str(record, "program"), Str(catalog, "Program")),
+                Section = First(Str(record, "section"), Str(catalog, "Section")),
+                Status = "Filed",
+                RepositoryState = "Filed",
+                IsHistorical = historical != null,
+                IsArchived = false,
+                FiledAt = filedAt,
+                ClearanceGroup = First(Str(catalog, "Name"), reference),
+                ApprovedManuscriptId = approvedId,
+                ApprovedManuscriptName = Str(fileInfo, "fileName"),
+                ApprovedManuscriptHash = approvedHash,
+                RepositoryReference = reference,
+                RepositoryGridFsId = Str(fileInfo, "gridFsId"),
+                RepositoryFileHash = Str(fileInfo, "sha256Hash"),
+                MetadataApprovedAt = metadataApprovedAt,
+                StaffReviewer = metadataApprovedBy,
+                StaffReviewerId = metadataApprovedBy,
+                StaffReviewAt = metadataApprovedAt,
+                ValidationSummaries = new List<ValidationSummary>()
+            };
+        }
+
+        private static List<ClearedSubmission> ReadHistoricalCompleted()
+        {
+            var records = Db.Database.GetCollection<BsonDocument>("repository_records");
+            var filter = Builders<BsonDocument>.Filter.Exists("subsystem3Historical", true);
+            var result = new List<ClearedSubmission>();
+            foreach (BsonDocument record in records.Find(filter).ToList())
+            {
+                BsonDocument historical = Document(record, "subsystem3Historical");
+                string reference = Str(historical, "Reference");
+                if (reference.StartsWith("Subsystem 2 final approval ", StringComparison.Ordinal)) continue;
+
+                BsonDocument catalog = Document(record, "subsystem3Catalog");
+                BsonDocument fileInfo = Document(record, "fileInfo");
+                string approvedId = Str(catalog, "ApprovedManuscriptId");
+                string approvedHash = Str(catalog, "ApprovedManuscriptHash");
+                DateTime? filedAt = Date(catalog, "FiledAt");
+                DateTime? approvedAt = Date(catalog, "MetadataApprovedAt");
+                if (catalog == null || !IsFiledOrArchived(Str(catalog, "RepositoryState")) ||
+                    !filedAt.HasValue || !approvedAt.HasValue ||
+                    String.IsNullOrWhiteSpace(Str(catalog, "MetadataApprovedBy")) ||
+                    !SameId(approvedId, Str(fileInfo, "gridFsId")) ||
+                    !SameHash(approvedHash, Str(fileInfo, "sha256Hash"))) continue;
+
+                BsonDocument cloudFile = FindCloudFile(approvedId);
+                if (cloudFile != null && (!SameId(Str(cloudFile, "_id"), approvedId) ||
+                    !SameHash(Str(cloudFile, "sha256"), approvedHash))) continue;
+
+                result.Add(new ClearedSubmission
+                {
+                    Id = Str(record, "_id"),
+                    Title = First(Str(record, "title"), Str(catalog, "Title")),
+                    Authors = String.Join("; ", StringValues(record, "authors", "Authors")),
+                    Adviser = First(Str(record, "adviserName"), Str(catalog, "Adviser")),
+                    Program = First(Str(record, "program"), Str(catalog, "Program")),
+                    Section = First(Str(record, "section"), Str(catalog, "Section")),
+                    Status = IsArchived(record, catalog) ? "Archived" : "Historical",
+                    RepositoryState = "Historical",
+                    IsHistorical = true,
+                    IsArchived = IsArchived(record, catalog),
+                    FiledAt = filedAt,
+                    ClearanceGroup = First(Str(catalog, "Name"), reference),
+                    ApprovedManuscriptId = approvedId,
+                    ApprovedManuscriptHash = approvedHash,
+                    ApprovedManuscriptName = First(Str(cloudFile, "filename"), Str(fileInfo, "fileName")),
+                    RepositoryReference = reference,
+                    CloudFileId = Str(cloudFile, "_id"),
+                    CloudFileHash = Str(cloudFile, "sha256"),
+                    CloudFileLength = Str(cloudFile, "length")
+                });
+            }
+            return result;
+        }
+
+        private static BsonDocument FindRepositoryRecord(string submissionId)
+        {
+            var records = Db.Database.GetCollection<BsonDocument>("repository_records");
+            BsonDocument record = records.Find(Builders<BsonDocument>.Filter.Eq("subsystem3GroupId", submissionId)).FirstOrDefault();
+            if (record != null) return record;
+            ObjectId id;
+            return ObjectId.TryParse(submissionId, out id)
+                ? records.Find(Builders<BsonDocument>.Filter.Eq("submissionId", id)).FirstOrDefault()
+                : null;
+        }
+
         private static List<ClearedSubmission> ReadFiledImports()
         {
             const string referencePrefix = "Subsystem 2 final approval ";
@@ -105,7 +390,7 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                 Builders<BsonDocument>.Filter.Regex(
                     "subsystem3Historical.Reference",
                     new BsonRegularExpression("^" + System.Text.RegularExpressions.Regex.Escape(referencePrefix))),
-                Builders<BsonDocument>.Filter.Eq("subsystem3Catalog.RepositoryState", "Filed"),
+                Builders<BsonDocument>.Filter.In("subsystem3Catalog.RepositoryState", new[] { "Filed", "Archived" }),
                 Builders<BsonDocument>.Filter.Exists("subsystem3Catalog.RepositoryRevalidatedAt", true),
                 Builders<BsonDocument>.Filter.Ne("subsystem3Catalog.RepositoryRevalidatedAt", BsonNull.Value),
                 Builders<BsonDocument>.Filter.Exists("subsystem3Catalog.MetadataApprovedAt", true),
@@ -157,7 +442,7 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
             // and the imported repository file hash before the row is admitted.
             BsonDocument source = FindCurrentManuscript(currentId);
             if (source == null ||
-                !string.Equals(Str(catalog, "RepositoryState"), "Filed", StringComparison.Ordinal) ||
+                !IsFiledOrArchived(Str(catalog, "RepositoryState")) ||
                 !SameId(approvedId, repositoryId) ||
                 !SameId(gridFsId, repositoryId) ||
                 !SameHash(adviserHash, approvedHash) ||
@@ -201,7 +486,8 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                 Adviser = First(Str(sourceManuscript, "AdviserName"), Str(approval, "AdviserId")),
                 Program = First(Str(record, "program"), Str(catalog, "Program")),
                 Section = First(Str(record, "section"), Str(catalog, "Section")),
-                Status = "Filed",
+                Status = IsArchived(record, catalog) ? "Archived" : "Filed",
+                IsArchived = IsArchived(record, catalog),
                 FiledAt = filedAt,
                 IsFiledImport = true,
                 ClearanceGroup = First(Str(sourceManuscript, "GroupName"), First(Str(sourceManuscript, "GroupId"), Str(source, "groupId"))),
@@ -248,7 +534,18 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                 String.IsNullOrWhiteSpace(item.ApprovedManuscriptHash)) return null;
 
             BsonDocument cloudFile = FindCloudFile(item.ApprovedManuscriptId);
-            if (cloudFile == null || !SameId(Str(cloudFile, "_id"), item.ApprovedManuscriptId) ||
+            if (cloudFile == null)
+            {
+                ObjectId legacyId;
+                if (!ObjectId.TryParse(item.ApprovedManuscriptId, out legacyId)) return null;
+                BsonDocument legacy = Db.Database.GetCollection<BsonDocument>("subsystem3_files.files")
+                    .Find(Builders<BsonDocument>.Filter.Eq("_id", legacyId)).FirstOrDefault();
+                if (legacy == null) return null;
+                byte[] legacyBytes = new GridFSBucket(Db.Database, new GridFSBucketOptions { BucketName = "subsystem3_files" })
+                    .DownloadAsBytes(legacyId);
+                return SameHash(Hash(legacyBytes), item.ApprovedManuscriptHash) ? legacyBytes : null;
+            }
+            if (!SameId(Str(cloudFile, "_id"), item.ApprovedManuscriptId) ||
                 !SameHash(Str(cloudFile, "sha256"), item.ApprovedManuscriptHash)) return null;
 
             long length;
@@ -410,6 +707,8 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
                 Program = First(Str(state, "Program"), Str(clearance, "Program")),
                 Section = First(Str(state, "Section"), Str(clearance, "Section")),
                 Status = Str(state, "Status"),
+                RepositoryState = First(Str(state, "RepositoryState"), Str(state, "Status")),
+                IsArchived = IsArchived(submission, state),
                 DisseminatedAt = Date(state, "DisseminatedAt"),
                 FiledAt = Date(state, "FiledAt"),
                 ClearanceReference = Str(clearance, "Reference"),
@@ -483,6 +782,41 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
         {
             BsonValue value = Value(document, key);
             return value == null || value.IsBsonNull ? "" : value.ToString();
+        }
+
+        private static bool Bool(BsonDocument document, string key)
+        {
+            BsonValue value = Value(document, key);
+            return value != null && value.IsBoolean && value.AsBoolean;
+        }
+
+        private static bool IsFiledOrArchived(string state)
+        {
+            return string.Equals(state, "Filed", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(state, "Archived", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsArchived(params BsonDocument[] documents)
+        {
+            if (documents == null) return false;
+            foreach (BsonDocument document in documents)
+            {
+                if (document == null) continue;
+                if (string.Equals(Str(document, "RepositoryState"), "Archived", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(Str(document, "Status"), "Archived", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(Str(document, "ArchiveStatus"), "Archived", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(Str(document, "ArchiveState"), "Archived", StringComparison.OrdinalIgnoreCase) ||
+                    Bool(document, "IsArchived") || Bool(document, "isArchived") ||
+                    Bool(document, "Archived") || Bool(document, "archived") ||
+                    Date(document, "ArchivedAt").HasValue || Date(document, "ArchiveAt").HasValue)
+                    return true;
+
+                BsonDocument archive = Document(document, "Archive") ?? Document(document, "archive");
+                if (archive != null && (Bool(archive, "IsArchived") || Bool(archive, "Archived") ||
+                    string.Equals(Str(archive, "Status"), "Archived", StringComparison.OrdinalIgnoreCase) ||
+                    Date(archive, "ArchivedAt").HasValue || Date(archive, "At").HasValue)) return true;
+            }
+            return false;
         }
 
         private static DateTime? Date(BsonDocument document, string key)

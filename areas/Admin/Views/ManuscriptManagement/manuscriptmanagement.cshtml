@@ -1,0 +1,150 @@
+﻿@using System.Linq
+@using Subsystem1.Areas.CapstoneCoordinator.Models
+@model CoordinatorData
+@{
+    ViewBag.Title = "Manuscript Management";
+}
+
+<link href="@Url.Content("~/Content/css/capstonecoordinator/schedulemanagement.css")?v=5.3" rel="stylesheet" type="text/css" />
+
+<!-- Header Banner -->
+<div class="dashboard-header">
+    <div class="header-text">
+        <h1 class="page-title">Manuscript Management</h1>
+        <p class="welcome-text">View manuscripts and open a row to see its schedule</p>
+    </div>
+    <div class="header-bg-icon">
+        <i class="fa fa-file-lines"></i>
+    </div>
+</div>
+
+<!-- Controls Container Card -->
+<div class="controls-card">
+    <div class="search-container">
+        <div class="search">
+            <i class="fa fa-search"></i>
+            <input type="text" id="searchInput" placeholder="Search">
+        </div>
+    </div>
+
+    <div class="filter-wrapper">
+        <div class="custom-select-box">
+            <span class="filter-legend">Program</span>
+            <div class="select-selected">
+                <i class="fa-solid fa-graduation-cap"></i>
+                <span>All</span>
+                <i class="fa-solid fa-chevron-down chevron"></i>
+            </div>
+        </div>
+
+        <div class="custom-select-box">
+            <span class="filter-legend">Section</span>
+            <div class="select-selected">
+                <i class="fa-solid fa-people-group"></i>
+                <span>All</span>
+                <i class="fa-solid fa-chevron-down chevron"></i>
+            </div>
+        </div>
+
+        <!-- Status Filter Box -->
+        <div class="custom-select-box">
+            <span class="filter-legend">Status</span>
+            <div class="select-selected">
+                <i class="fa-solid fa-sliders"></i>
+                <span>All</span>
+                <i class="fa-solid fa-chevron-down chevron"></i>
+            </div>
+        </div>
+
+        <!-- Adviser Filter Box -->
+        <div class="custom-select-box">
+            <span class="filter-legend">Adviser</span>
+            <div class="select-selected">
+                <i class="fa-solid fa-chalkboard-user"></i>
+                <span>All</span>
+                <i class="fa-solid fa-chevron-down chevron"></i>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- Schedule Management Table Section -->
+<div class="schedule-management-card manuscript-table-card">
+    <table class="schedule-table" id="scheduleTable">
+        <thead>
+            <tr>
+                <th class="column-title manuscript-col">MANUSCRIPT</th>
+                <th class="column-title author-col">PROJECT MANAGER</th>
+                <th class="column-title section-col">SECTION</th>
+                <th class="column-title adviser-col">ADVISER</th>
+                <th class="column-title type-col">TYPE</th>
+                <th class="column-title date-col">DATE</th>
+                <th class="column-title dean-status-col">STATUS</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var s in Model.Schedules)
+            {
+                bool isRoster = s.Id.StartsWith("roster-", StringComparison.OrdinalIgnoreCase);
+                bool canOpen = !String.IsNullOrWhiteSpace(s.Title) && !isRoster;   // view only: a schedule is never generated from the Admin page
+                <tr @Html.Raw(canOpen ? "class=\"clickable-row\" tabindex=\"0\"" : "") data-id="@s.Id" data-sy="@s.SchoolYear" data-program="@s.Program" data-section="@s.Section" data-manuscript-status="@s.StatusLabel" data-dean-status="@s.StatusLabel" data-has-schedule="@(isRoster ? "false" : "true")" data-manuscript-id="@(isRoster ? s.Id.Substring(7) : "")">
+                    <td class="manuscript-title-cell">@s.Title</td>
+                    <td class="author-cell"><div class="manuscript-title-text">@s.Author</div></td>
+                    <td class="section-cell">
+                        @if (String.IsNullOrWhiteSpace(s.Badge))
+                        {
+                            <span class="status-empty">—</span>
+                        }
+                        else
+                        {
+                            <span class="program-badge @s.BadgeClass">@s.Badge</span>
+                        }
+                    </td>
+                    <td class="adviser-cell">@s.Adviser</td>
+                    <td class="type-cell">
+                        @if (String.IsNullOrWhiteSpace(s.Type))
+                        {
+                            <span class="status-empty">—</span>
+                        }
+                        else
+                        {
+                            <span class="defense-type-badge @s.TypeClass">@s.Type</span>
+                        }
+                    </td>
+                    <td class="date-cell">@s.SubmittedText</td>
+                    <td class="status-cell">
+                        <span class="status-badge @(s.StatusLabel == "Submitted" ? "submitted" : s.StatusLabel == "No manuscript" ? "no-manuscript" : "to-submit")">@s.StatusLabel</span>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<div class="schedule-pagination" id="schedulePagination" aria-label="Manuscript schedule pages">
+    <span class="schedule-pagination-summary" id="schedulePaginationSummary" aria-live="polite"></span>
+    <div class="schedule-pagination-controls" id="schedulePaginationControls"></div>
+</div>
+
+
+@Html.Partial("~/Areas/CapstoneCoordinator/Views/Shared/_ScheduleModal.cshtml", Model, new ViewDataDictionary { { "ScheduleApiBase", Url.Content("~/Admin/AdminApi/") }, { "ScheduleViewOnly", true } })
+
+<script src="@Url.Content("~/Scripts/capstonecoordinator-app.js")?v=9.5"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="@Url.Content("~/Scripts/coordinator-schedule-modal.js")?v=2.0"></script>
+<script>
+    (function () {
+        // clicking a row opens the pop-up of its schedule (view only, the data comes from the database)
+        var table = document.getElementById("scheduleTable");
+        function openFromEvent(e) {
+            var row = e.target.closest ? e.target.closest("tr.clickable-row") : null;
+            if (!row || row.getAttribute("data-has-schedule") !== "true") return;
+            CCSchedule.open(row.getAttribute("data-id"));
+        }
+        table.addEventListener("click", openFromEvent);
+        table.addEventListener("keydown", function (e) {
+            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openFromEvent(e); }
+        });
+    })();
+</script>
