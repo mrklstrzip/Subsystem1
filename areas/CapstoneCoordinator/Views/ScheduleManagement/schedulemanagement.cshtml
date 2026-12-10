@@ -29,6 +29,15 @@
 
     <div class="filter-wrapper">
         <div class="custom-select-box">
+            <span class="filter-legend">Program</span>
+            <div class="select-selected">
+                <i class="fa-solid fa-graduation-cap"></i>
+                <span>All</span>
+                <i class="fa-solid fa-chevron-down chevron"></i>
+            </div>
+        </div>
+
+        <div class="custom-select-box">
             <span class="filter-legend">Section</span>
             <div class="select-selected">
                 <i class="fa-solid fa-people-group"></i>
@@ -126,7 +135,7 @@
 
 @Html.Partial("_ScheduleModal", Model)
 
-<script src="@Url.Content("~/Scripts/capstonecoordinator-app.js")?v=9.1"></script>
+<script src="@Url.Content("~/Scripts/capstonecoordinator-app.js")?v=9.5"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="@Url.Content("~/Scripts/coordinator-schedule-modal.js")?v=2.0"></script>
 <script>

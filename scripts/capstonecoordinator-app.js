@@ -17,7 +17,7 @@
             emptyText: 'No schedules found',
             pageSize: 8,
             noun: 'titles',
-            filters: { section: true, status: ['Submitted', 'To be submitted', 'No manuscript'], adviser: true }
+            filters: { program: true, section: true, status: ['Submitted', 'To be submitted', 'No manuscript'], adviser: true }
         },
         {
             tableId: 'assessmentCasesTable',
@@ -111,16 +111,22 @@
         menu.className = 'custom-select-dropdown';
         menu.setAttribute('role', 'listbox');
 
-        var allOpts = [{ value: 'all', label: 'All' }].concat(options);
-        allOpts.forEach(function (o, i) {
-            var el = document.createElement('div');
-            el.className = 'select-option' + (i === 0 ? ' selected' : '');
-            el.setAttribute('role', 'option');
-            el.setAttribute('data-value', o.value);
-            el.textContent = o.label;
-            menu.appendChild(el);
-        });
+        function fill(list) {
+            menu.innerHTML = '';
+            [{ value: 'all', label: 'All' }].concat(list).forEach(function (o, i) {
+                var el = document.createElement('div');
+                el.className = 'select-option' + (i === 0 ? ' selected' : '');
+                el.setAttribute('role', 'option');
+                el.setAttribute('data-value', o.value);
+                el.textContent = o.label;
+                menu.appendChild(el);
+            });
+            label.textContent = 'All';
+        }
+        fill(options);
         box.appendChild(menu);
+        // lets another filter replace this dropdown's choices (Program -> Section)
+        box._setOptions = fill;
 
         function setOpen(on) {
             closeAllDropdowns(on ? box : null);
@@ -269,6 +275,8 @@
 
         // Filter boxes (matched by legend text: Program / Status / Adviser)
         var boxes = [];
+        var sectionBox = null, allSectionOptions = [];
+        var PROGRAM_PREFIX = { bsit: 'sbit', bsis: 'sbis', bscs: 'sbcs' };
         var allBoxes = document.querySelectorAll('.custom-select-box');
         for (var i = 0; i < allBoxes.length; i++) {
             (function (box) {
@@ -284,8 +292,11 @@
                 } else {
                     var rows = dataRows().map(rowInfo);
                     if (key === 'program') {
-                        options = unique(rows.map(function (r) { return r.program; })).sort()
-                            .map(function (c) { return { value: c, label: c.toUpperCase() }; });
+                        options = [
+                            { value: 'bsit', label: 'SBIT' },
+                            { value: 'bsis', label: 'SBIS' },
+                            { value: 'bscs', label: 'SBCS' }
+                        ];
                     } else if (key === 'action') {
                         var seenAction = {};
                         options = [];
@@ -295,8 +306,13 @@
                         });
                         options.sort(function (a, b) { return a.label.localeCompare(b.label); });
                     } else if (key === 'section') {
-                        options = unique(rows.map(function (r) { return r.section; })).sort()
-                            .map(function (section) { return { value: section, label: section.toUpperCase() }; });
+                        options = unique(rows.map(function (r) { return r.section; }))
+                            .filter(function (section) { return /^(SBIT|SBIS|SBCS)-4[A-Z0-9]*$/i.test(section); })
+                            .sort()
+                            .map(function (section) {
+                                var fourthYear = section.replace(/^(SBIT|SBIS|SBCS)-/i, '').toUpperCase();
+                                return { value: section, label: fourthYear };
+                            });
                     } else {   // adviser: keep the original capitalisation for the label
                         var seen = {};
                         options = [];
@@ -310,9 +326,19 @@
                     }
                 }
 
+                if (key === 'section') { sectionBox = box; allSectionOptions = options; }
+
                 buildDropdown(box, options, function (value) {
                     state[key] = value;
                     state.page = 1;
+                    // the Section list only shows the sections of the chosen Program
+                    if (key === 'program' && sectionBox) {
+                        var prefix = PROGRAM_PREFIX[value];
+                        sectionBox._setOptions(prefix
+                            ? allSectionOptions.filter(function (o) { return String(o.value).toLowerCase().indexOf(prefix + '-') === 0; })
+                            : allSectionOptions);
+                        state.section = 'all';
+                    }
                     apply();
                 });
                 boxes.push(box);

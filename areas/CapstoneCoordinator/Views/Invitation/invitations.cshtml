@@ -3,7 +3,7 @@
 }
 
 <link href="@Url.Content("~/Content/css/capstonecoordinator/conflictresult.css")?v=2.2" rel="stylesheet" type="text/css" />
-<link href="@Url.Content("~/Content/css/capstonecoordinator/invitations.css")?v=1.0" rel="stylesheet" type="text/css" />
+<link href="@Url.Content("~/Content/css/capstonecoordinator/invitations.css")?v=1.1" rel="stylesheet" type="text/css" />
 <link href="@Url.Content("~/Content/css/capstonecoordinator/cc-pagination.css")?v=1.0" rel="stylesheet" type="text/css" />
 
 <style>
@@ -109,10 +109,9 @@
                     </div>
                 </div>
                 <div class="inv-field">
-                    <label class="inv-label" for="invRole">Role</label>
-                    <select id="invRole" class="inv-select">
-                        <option value="project-manager">Project Manager</option>
-                    </select>
+                    <span class="inv-label" id="invRoleLabel">Role</span>
+                    <!-- Project Manager is the only role, so it is shown as plain text instead of a drop-down -->
+                    <div class="inv-role-static" id="invRole" data-role="project-manager" aria-labelledby="invRoleLabel">Project Manager</div>
                 </div>
             </div>
 

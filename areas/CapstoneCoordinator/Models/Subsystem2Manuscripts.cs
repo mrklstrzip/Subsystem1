@@ -131,7 +131,12 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
 
         private static IEnumerable<Record> SchedulableRecords(bool includeRevisionCase = true)
         {
-            return ReadRecords(includeRevisionCase)
+            return SchedulableRecords(ReadRecords(includeRevisionCase));
+        }
+
+        private static IEnumerable<Record> SchedulableRecords(IEnumerable<Record> records)
+        {
+            return records
                 .GroupBy(record => VersionGroupKey(record) + "|revision:" + record.Version.ToString(CultureInfo.InvariantCulture), StringComparer.OrdinalIgnoreCase)
                 .Select(group => group.OrderByDescending(record => record.Version)
                     .ThenByDescending(record => record.SubmittedAt)
@@ -185,6 +190,35 @@ namespace Subsystem1.Areas.CapstoneCoordinator.Models
         public static List<BsonDocument> SchedulingTitles()
         {
             return SchedulableRecords(false).Select(ToCoordinatorTitle).ToList();
+        }
+
+        public static void CoordinatorTitleLists(out List<BsonDocument> schedulingTitles, out List<BsonDocument> rosterTitles)
+        {
+            List<Record> records = ReadRecords(false);
+            schedulingTitles = SchedulableRecords(records).Select(ToCoordinatorTitle).ToList();
+            rosterTitles = records
+                .GroupBy(VersionGroupKey, StringComparer.OrdinalIgnoreCase)
+                .Select(group => group.OrderByDescending(record => record.Version)
+                    .ThenByDescending(record => record.SubmittedAt)
+                    .First())
+                .Select(ToCoordinatorTitle)
+                .ToList();
+        }
+
+        // Same as above, plus every submission/revision (not only the latest of each version group),
+        // so older schedules can still be matched to their manuscript.
+        public static void CoordinatorTitleLists(out List<BsonDocument> schedulingTitles, out List<BsonDocument> rosterTitles, out List<BsonDocument> allTitles)
+        {
+            List<Record> records = ReadRecords(false);
+            schedulingTitles = SchedulableRecords(records).Select(ToCoordinatorTitle).ToList();
+            rosterTitles = records
+                .GroupBy(VersionGroupKey, StringComparer.OrdinalIgnoreCase)
+                .Select(group => group.OrderByDescending(record => record.Version)
+                    .ThenByDescending(record => record.SubmittedAt)
+                    .First())
+                .Select(ToCoordinatorTitle)
+                .ToList();
+            allTitles = records.Select(ToCoordinatorTitle).ToList();
         }
 
         public static List<BsonDocument> RosterTitles()
